@@ -175,7 +175,7 @@ jobs:
           inputs: web-app/requirements.txt
           no-deps: true
 
-      - name: Test container security remediation helper
+      - name: Test container security gate
         run: python3 -m unittest discover -s scripts/security/tests -p 'test_*.py' -v
 
       - name: Run pytest with coverage gate

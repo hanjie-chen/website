@@ -24,7 +24,7 @@
 | `articles-sync/` | 知识库同步与笔记重建触发 | [README](./articles-sync/README.md) |
 | `nginx-modsecurity/` | HTTPS、反向代理、WAF 与日志面板入口 | [README](./nginx-modsecurity/README.md) |
 | `scripts/deploy/` | 生产初始化、部署与健康检查 | [README](./scripts/deploy/README.md) |
-| `scripts/security/` | 容器安全扫描与自动修复工具 | [README](./scripts/security/README.md) |
+| `scripts/security/` | 容器安全检查与漏洞例外策略 | [README](./scripts/security/README.md) |
 | `.github/workflows/` | CI/CD、内容同步与基础设施、安全自动化 | [README](./.github/workflows/README.md) |
 | `infra/` | Terraform 与 Ansible 配置 | [GCP Terraform](./infra/terraform/gcp/README.md) |
 | `compose.yml`、`compose.dev.yml` | 生产运行配置与本地开发覆盖配置 | — |
@@ -61,7 +61,8 @@ Workflow 职责、触发条件与维护说明见 [.github/workflows/README.md](.
 
 接口说明见 [web-app/README.md](./web-app/README.md)，TLS、WAF 与日志面板访问控制见 [nginx-modsecurity/README.md](./nginx-modsecurity/README.md)。
 
-容器扫描、自动修复与漏洞例外见 [scripts/security/README.md](./scripts/security/README.md)。
+容器更新由 Dependabot 提交 PR；每日漏洞扫描负责报警，CI 检查更新镜像的安全性与运行情况。
+扫描策略与漏洞例外见 [scripts/security/README.md](./scripts/security/README.md)。
 
 ## TODO
 

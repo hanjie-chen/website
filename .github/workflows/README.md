@@ -14,7 +14,7 @@ Scheduled times below use UTC. All scheduled workflows also accept manual dispat
 | [ci.yml](ci.yml) | Push to `main`, pull request targeting `main`, or manual dispatch | Validate code/configuration and candidate runtime; publish application images on successful `main` push checks |
 | [cd.yml](cd.yml) | Successful push-triggered `CI` completion on `main` | Deploy application images tagged with the CI commit SHA, validate production and clean up old images |
 | [content-sync.yml](content-sync.yml) | Manual or external `workflow_dispatch` | Sync the knowledge base on production, then run health and smoke checks |
-| [container-security.yml](container-security.yml) | Daily at 19:45 UTC (03:45 UTC+8 next day) | Scan pinned third-party images, propose security updates and check production image references |
+| [container-security.yml](container-security.yml) | Daily at 19:45 UTC (03:45 UTC+8 next day) | Scan pinned third-party images, report vulnerabilities and check production image references |
 | [infra-sync.yml](infra-sync.yml) | Sundays at 03:00 UTC (11:00 UTC+8) | Validate and plan GCP Terraform; automatically apply a plan containing changes |
 
 ## Application Delivery
@@ -63,20 +63,16 @@ owned by [scripts/deploy/README.md](../../scripts/deploy/README.md).
 
 The daily workflow scans pinned Nginx/ModSecurity and Dozzle images for actionable
 HIGH/CRITICAL vulnerabilities with available fixes, using the shared exception
-policy. It scans newer candidates and proposes accepted replacements through
-`container-security/remediate-pinned-images`; it does not merge or deploy them.
-Normal version updates are proposed separately by [Dependabot](../dependabot.yml).
+policy. It reports findings without modifying image references or creating PRs.
+Container version updates are proposed by [Dependabot](../dependabot.yml) on its
+daily schedule and pass the same CI security gate and runtime checks as other PRs.
+Urgent fixes can be proposed manually without waiting for Dependabot's cadence.
 
-When the remediation branch changes or its PR is created, the workflow explicitly
-dispatches CI for that branch. Candidate runtime validation happens in CI, after
-candidate vulnerability scanning. Review and merge are still required.
-
-Actionable findings intentionally fail the scan job even if a remediation PR was
-created. Read the job summary to distinguish findings from discovery, permission
-or runner errors. The security issue is updated while findings remain and closed
-by a subsequent clean scan. Reports are uploaded as `container-vulnerability-reports`.
-Scan policy, report contents and helper usage belong in the
-[security guide](../../scripts/security/README.md).
+Actionable findings intentionally fail the scan job. Read the job summary to
+distinguish findings from scanner, permission or runner errors. The security issue
+is updated while findings remain and closed by a subsequent clean scan. Reports
+are uploaded as `container-vulnerability-reports`. Scan policy, report contents
+and helper usage belong in the [security guide](../../scripts/security/README.md).
 
 A separate job compares running third-party image references with the production
 host's current `compose.yml`. It neither updates that checkout nor depends on the
@@ -99,13 +95,8 @@ SSH jobs expect the website checkout at `/home/plain/projects/website` on the
 production host, with Docker Compose and the deployment environment prepared.
 
 CI uses `GITHUB_TOKEN` with `packages: write` for GHCR publication. The security
-scan job grants `contents`, `issues`, `pull-requests` and `actions` write access
-for remediation and reporting. Terraform grants `id-token: write` for WIF.
-
-Enable **Settings > Actions > General > Allow GitHub Actions to create and approve
-pull requests** for automated remediation PRs. The workflow pushes its branch
-before creating the PR; a PR permission failure can therefore leave a branch
-without a PR. Inspect the remediation step logs when creation or dispatch fails.
+scan job's built-in token has `contents: read` and `issues: write` for checkout,
+labels and security reporting. Terraform grants `id-token: write` for WIF.
 
 Update this guide when triggers, publication rules, permissions or production
 coordination change. Keep script internals and report formatting in their

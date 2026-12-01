@@ -7,18 +7,44 @@ import argparse
 import json
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
-
-from container_remediation import RemediationError, load_policy, parse_image_reference
 
 
 IMAGE_PATTERN = re.compile(
     r"^\s*image:\s*(?:\"(?P<double>[^\"]+)\"|'(?P<single>[^']+)'|(?P<plain>[^\s#]+))"
 )
+DIGEST_PATTERN = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 
 class GateError(RuntimeError):
     """Raised when the comparison inputs cannot produce a safe gate decision."""
+
+
+@dataclass(frozen=True)
+class ImageReference:
+    repository: str
+    tag: str
+    digest: str | None
+
+
+def parse_image_reference(value: str) -> ImageReference:
+    """Parse repository:tag@digest while preserving an unqualified repository."""
+    reference, separator, digest = value.partition("@")
+    if separator and not DIGEST_PATTERN.fullmatch(digest):
+        raise GateError(f"Invalid image digest in {value!r}")
+
+    last_slash = reference.rfind("/")
+    last_colon = reference.rfind(":")
+    if last_colon <= last_slash:
+        raise GateError(f"Image reference must include an explicit tag: {value!r}")
+
+    repository = reference[:last_colon]
+    tag = reference[last_colon + 1 :]
+    if not repository or not tag:
+        raise GateError(f"Invalid image reference: {value!r}")
+
+    return ImageReference(repository=repository, tag=tag, digest=digest or None)
 
 
 def image_repository(reference: str) -> str:
@@ -48,12 +74,17 @@ def load_tracked_policies(config_path: Path) -> dict[str, dict[str, str]]:
         raise GateError(f"{config_path} must contain a non-empty 'images' object")
     if not all(isinstance(repository, str) and repository for repository in images):
         raise GateError(f"{config_path} contains an invalid image repository")
-    try:
-        return {
-            repository: load_policy(config_path, repository) for repository in images
-        }
-    except RemediationError as error:
-        raise GateError(str(error)) from error
+    policies = {}
+    for repository, policy in images.items():
+        if not isinstance(policy, dict) or not isinstance(policy.get("tag_regex"), str):
+            raise GateError(f"Invalid image policy for {repository!r}")
+        tag_regex = policy["tag_regex"]
+        try:
+            re.compile(tag_regex)
+        except re.error as error:
+            raise GateError(f"Invalid tag_regex for {repository!r}: {error}") from error
+        policies[repository] = {"tag_regex": tag_regex}
+    return policies
 
 
 def read_tracked_images(
@@ -78,7 +109,7 @@ def read_tracked_images(
             continue
         try:
             parsed = parse_image_reference(reference)
-        except RemediationError as error:
+        except GateError as error:
             raise GateError(
                 f"Invalid tracked image in {compose_path}: {error}"
             ) from error
