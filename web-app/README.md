@@ -328,6 +328,10 @@ the owner can do, such as writing down their own experience.
   Keep page links and disclosures usable without JavaScript; the mobile
   navigation menu needs `site-nav.js` to open, and the theme row stays hidden
   without scripts while the page follows the system theme.
+- Brief detail pages recognize roundup summaries by structure: an introduction,
+  a blank line, and two or three `- name：description` lines. Recognition does
+  not depend on introductory wording. Matching summaries use the existing list
+  layout; other summaries remain plain text. All summary text is HTML-escaped.
 - Font configuration lives in [font.css](static/font/font.css). The PingFang UI
   subset is preloaded; full fonts provide fallback coverage.
   [build_pingfang_ui_subset.py](scripts/build_pingfang_ui_subset.py) extracts

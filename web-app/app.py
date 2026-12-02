@@ -126,7 +126,6 @@ OFFICIAL_SOURCE_LABELS = {
     "claude.com": "Claude 官方",
 }
 
-COMMUNITY_ROUNDUP_PREFIX = "根据 Hacker News 部分评论："
 HOME_BRIEF_PREVIEW_ITEMS = 2
 
 
@@ -207,10 +206,10 @@ def _brief_preview(brief: dict | None, today: date, lang: str) -> dict | None:
 def _community_roundup_summary_view(summary: str) -> dict | None:
     """Return the structured display form for the generator's roundup format."""
     lead, separator, raw_items = summary.partition("\n\n")
-    if not separator or not lead.startswith(COMMUNITY_ROUNDUP_PREFIX):
+    if not separator:
         return None
 
-    intro = lead.removeprefix(COMMUNITY_ROUNDUP_PREFIX).strip()
+    intro = lead.strip()
     lines = raw_items.splitlines()
     if not intro or len(lines) not in {2, 3}:
         return None

@@ -610,13 +610,27 @@ def test_topbar_date_dock_only_renders_on_brief_detail_pages(client, app):
         assert 'class="site-nav-brand-mark"' in html, path
 
 
-def test_brief_route_renders_community_roundup_as_escaped_project_list(client, app):
+@pytest.mark.parametrize(
+    "introduction",
+    [
+        "以下是几位社区成员最近分享的项目。",
+        "根据 Hacker News 部分评论：以下是几位社区成员最近分享的项目。",
+    ],
+)
+@pytest.mark.parametrize("entry_count", [2, 3])
+def test_brief_route_renders_community_roundup_as_escaped_project_list(
+    client, app, introduction, entry_count
+):
     payload = brief_payload()
     payload["sections"]["ai"]["items"][0]["summary"] = (
-        "根据 Hacker News 部分评论：以下是几位社区成员最近分享的项目。\n\n"
+        f"{introduction}\n\n"
         "- <script>项目</script>：用 Git 追踪法律文本的修改。\n"
         "- ShopSpec：根据尺寸生成木工制作方案。"
     )
+    if entry_count == 3:
+        payload["sections"]["ai"]["items"][0]["summary"] += (
+            "\n- 账户地址变更：上传新地址的水电账单后通过审核。"
+        )
     with app.app_context():
         store_brief(app_module.Daily_Briefs_Directory, payload)
 
@@ -634,16 +648,41 @@ def test_brief_route_renders_community_roundup_as_escaped_project_list(client, a
         soup.select_one(".brief-summary--roundup .brief-summary-lead").get_text(
             strip=True
         )
-        == "根据 Hacker News 部分评论：以下是几位社区成员最近分享的项目。"
+        == introduction
     )
     assert [
         item.get_text(strip=True) for item in soup.select(".brief-summary-list li")
     ] == [
         "<script>项目</script>：用 Git 追踪法律文本的修改。",
         "ShopSpec：根据尺寸生成木工制作方案。",
-    ]
+        "账户地址变更：上传新地址的水电账单后通过审核。",
+    ][:entry_count]
     assert "&lt;script&gt;项目&lt;/script&gt;" in html
     assert "<script>项目</script>" not in html
+
+
+@pytest.mark.parametrize(
+    "summary",
+    [
+        "普通摘要，保留为段落。",
+        "介绍。\n\n这是第二段，不是列表。",
+        "介绍。\n\n- 项目一：说明。\n项目二：缺少列表标记。",
+        "介绍。\n\n- 项目一：说明。\n- 项目二缺少描述分隔符。",
+        "介绍。\n\n- 项目一：说明。\n- 项目二：",
+        "\n\n- 项目一：说明。\n- 项目二：说明。",
+    ],
+)
+def test_brief_route_keeps_unstructured_summaries_as_plain_text(client, summary):
+    payload = brief_payload()
+    payload["sections"]["ai"]["items"][0]["summary"] = summary
+    store_brief(app_module.Daily_Briefs_Directory, payload)
+
+    response = client.get("/zh/briefs/2026-07-25")
+    soup = BeautifulSoup(response.get_data(as_text=True), "html.parser")
+
+    assert response.status_code == 200
+    assert not soup.select(".brief-summary--roundup")
+    assert soup.select_one("p.brief-summary").get_text() == summary.strip()
 
 
 def test_brief_detail_keeps_generation_details_collapsed_and_summary_attribution_visible(
