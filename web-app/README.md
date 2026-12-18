@@ -56,7 +56,7 @@ The site has one owner. There is no public signup, password or email fallback.
 Public pages render the same HTML for every reader. Dozzle still has its own
 Cloudflare Access policy. Publishing and reindexing still require their own tokens.
 
-### First enrollment and recovery
+### First enrollment, additional devices and recovery
 
 Run this in the website checkout on the production host over SSH, in a private
 terminal. Do not send the output to CI logs, chat or a ticket.
@@ -69,17 +69,29 @@ Open the printed URL in a new tab within ten minutes. Anyone with the link
 can enroll a credential. The secret is in the URL fragment, which the home
 page removes and submits in a same-origin JSON request when you save a name.
 Requesting registration options consumes the grant. Finish within five minutes.
-Running the command again supersedes pending requests. Once a key exists,
+Running the command again supersedes earlier console links and unfinished
+registrations started with those links. Once a key exists,
 the ordinary command refuses to issue a link.
 
 After saving the first passkey, sign in and add an independent backup from
 Settings → Manage passkeys. To use an iPhone from a PC, choose another device
-in the browser's passkey prompt and scan its QR code. Each add or delete
-requires fresh verification. Deleting a key revokes its sessions. The site
+in the browser's passkey prompt and scan its QR code. Adding or deleting a key
+in Settings requires fresh verification. Deleting a key revokes its sessions. The site
 will not delete the last key. Removing a registration from the website does
 not erase the corresponding credential from a password manager.
 
-If all keys are inaccessible, run the same command with `--recover`. This
+If the new device cannot use an existing key, authorize one additional
+registration from the server terminal and open the link on that device:
+
+```sh
+docker compose exec -T web-app flask auth enroll --add
+```
+
+This requires an existing key on file. The link has the same time limits
+as first enrollment. It preserves all registered keys and active sessions.
+Sign in separately with the newly saved passkey.
+
+If all keys must be replaced, run `flask auth enroll --recover` instead. This
 immediately revokes sessions and cancels pending requests. The old keys remain
 valid until a **new** key is successfully enrolled, at which point it replaces
 all old keys and invalidates their sessions. Add a backup again.
@@ -113,8 +125,8 @@ Same-origin scripts, including any HTML in the owner's Notes, are trusted.
 The JSON POST endpoints under `/auth/` check the exact Origin. Registration
 and assertion challenges are short-lived and bound to a browser cookie.
 The server checks the RP ID, origin, challenge and user verification. The
-assertion purpose and deletion target are fixed before the prompt. Owner
-actions also require the initiating session. A new prompt in another tab can
+assertion purpose and deletion target are fixed before the prompt. Actions
+started in Settings also require the initiating session. A new prompt in another tab can
 supersede the current one.
 
 Production uses `https://hanjie-chen.com` and `/app/instance/owner.sqlite`

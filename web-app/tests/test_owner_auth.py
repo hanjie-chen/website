@@ -227,6 +227,56 @@ def test_management_requires_fresh_proof_and_binds_session(app, client, key):
     assert second.authenticate(client).status_code == 200
 
 
+def test_console_add_preserves_keys_sessions_and_pending_sign_in(app, client, key):
+    assert key.authenticate(client).status_code == 200
+    original = session(client)["keys"]
+    other = app.test_client()
+    options = post(other, "assert/options", purpose="login").json
+    pc = app.test_client()
+    token = grant(app, "--add")
+    assert session(client)["authenticated"]
+    second = Passkey(2)
+    assert second.register(pc, token).status_code == 200
+    assert not session(pc)["authenticated"]
+    assert post(pc, "register/options", name="PC", grant=token).status_code == 403
+    keys = session(client)["keys"]
+    assert len(keys) == 2
+    assert keys[:1] == original
+    assert (
+        post(other, "assert/finish", credential=key.response(options)).status_code
+        == 200
+    )
+    assert second.authenticate(pc).status_code == 200
+
+
+def test_console_add_requires_existing_key_and_excludes_recovery(app, client):
+    runner = app.test_cli_runner()
+    assert runner.invoke(args=["auth", "enroll", "--add"]).exit_code != 0
+    key = Passkey()
+    key.register(client, grant(app))
+    key.authenticate(client)
+    conflict = runner.invoke(args=["auth", "enroll", "--add", "--recover"])
+    assert conflict.exit_code == 2
+    assert session(client)["authenticated"]
+
+
+def test_console_add_expires_and_supersedes_older_requests(app, client, key, clock):
+    expired = grant(app, "--add")
+    clock[0] += 600
+    assert post(client, "register/options", name="PC", grant=expired).status_code == 403
+    unused = grant(app, "--add")
+    token = grant(app, "--add")
+    assert post(client, "register/options", name="PC", grant=unused).status_code == 403
+    options = post(client, "register/options", name="PC", grant=token).json
+    current = grant(app, "--add")
+    pc = Passkey(2)
+    assert (
+        post(client, "register/finish", credential=pc.response(options)).status_code
+        == 403
+    )
+    assert pc.register(client, current).status_code == 200
+
+
 def test_recovery(app, client, key):
     key.authenticate(client)
     token = grant(app, "--recover")

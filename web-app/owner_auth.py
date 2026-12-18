@@ -116,20 +116,36 @@ def _issue(
 
 @auth.cli.command("enroll")
 @click.option(
+    "--add", is_flag=True, help="Add a key and keep existing keys and sessions."
+)
+@click.option(
     "--recover",
     is_flag=True,
     help="Replace all existing keys on successful enrollment.",
 )
-def enroll(recover):
+def enroll(add, recover):
     """Print a private one-use link for the owner at the server console."""
+    if add and recover:
+        raise click.UsageError("Choose either --add or --recover.")
     with _transaction() as db:
-        if db.execute("SELECT 1 FROM keys").fetchone() and not recover:
+        enrolled = db.execute("SELECT 1 FROM keys LIMIT 1").fetchone()
+        if add and not enrolled:
             raise click.ClickException(
-                "Already enrolled. Add keys in Settings or use --recover if locked out."
+                "For the first key, run auth enroll without --add."
             )
-        db.execute("DELETE FROM pending")
+        if enrolled and not (add or recover):
+            raise click.ClickException(
+                "Already enrolled. Add a key in Settings or run auth enroll --add."
+            )
         if recover:
+            db.execute("DELETE FROM pending")
             db.execute("DELETE FROM sessions")
+        else:
+            # Supersede console links and their in-progress registrations only.
+            db.execute(
+                "DELETE FROM pending WHERE session IS NULL "
+                "AND purpose IN ('enroll','recover','register','replace')"
+            )
         grant = _issue(db, "recover" if recover else "enroll", ttl=600)
     click.echo(f"{current_app.config['AUTH_ORIGIN']}/zh/#enroll={grant}")
 

@@ -57,7 +57,7 @@ Workflow 职责、触发条件与维护说明见 [.github/workflows/README.md](.
 
 ## Security
 
-网站支持站主使用原生 Passkey 登录，没有公开注册、密码或邮箱登录入口。首次注册和紧急恢复由服务器命令授权，详见 [Passkey 操作说明](./web-app/README.md#owner-passkeys)。普通访客仍可直接阅读公开内容。
+网站支持站主使用原生 Passkey 登录，没有公开注册、密码或邮箱登录入口。服务器命令可授权首次注册、添加备用密钥和紧急恢复，详见 [Passkey 操作说明](./web-app/README.md#owner-passkeys)。普通访客仍可直接阅读公开内容。
 
 公开 Daily Brief API 提供只读访问；内容发布与笔记重建接口使用独立 token 鉴权，日志面板由 Cloudflare Access 保护。
 
