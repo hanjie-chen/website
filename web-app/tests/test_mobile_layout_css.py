@@ -13,6 +13,14 @@ def test_mobile_topbar_participates_in_document_flow():
     assert "padding-top: 0.75rem" in mobile_css
 
 
+def test_passkey_hold_controls_disable_ios_text_selection_and_callout():
+    css = (APP_DIR / "static/css/passkeys.css").read_text(encoding="utf-8")
+    rule = css.split("[data-auth-hold] {", maxsplit=1)[1].split("}", maxsplit=1)[0]
+
+    assert "-webkit-user-select: none;" in rule
+    assert "-webkit-touch-callout: none;" in rule
+
+
 def test_stylesheets_do_not_reimport_unversioned_shared_styles():
     # A later cached import can override the versioned navigation layout.
     import re

@@ -75,6 +75,7 @@
 
 [data-auth-hold] {
     -webkit-touch-callout: none;
+    -webkit-user-select: none;
     user-select: none;
 }
 
