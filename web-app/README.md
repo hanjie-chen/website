@@ -11,6 +11,7 @@ publishing endpoint.
 | Entry | Responsibility |
 | --- | --- |
 | [app.py](app.py) | Routes, authentication, page context and template helpers |
+| [owner_auth.py](owner_auth.py) | Owner enrollment, WebAuthn verification and browser sessions |
 | [config.py](config.py) | Environment configuration |
 | [models.py](models.py), [db_health.py](db_health.py) | Note metadata and deployment-time database assessment |
 | [import_notes.py](import_notes.py) | Note discovery, titles and dates, incremental import and deletion cleanup |
@@ -48,6 +49,80 @@ Production runs Gunicorn; development Compose mounts the source and runs Flask
 with debug enabled. Keep development imports away from production data volumes.
 Host initialization, deployment and health checks are documented in
 [scripts/deploy/README.md](../scripts/deploy/README.md).
+
+## Owner Passkeys
+
+The site has one owner. There is no public signup, password or email fallback.
+Public pages render the same HTML for every reader. Dozzle still has its own
+Cloudflare Access policy. Publishing and reindexing still require their own tokens.
+
+### First enrollment and recovery
+
+Run this in the website checkout on the production host over SSH, in a private
+terminal. Do not send the output to CI logs, chat or a ticket.
+
+```sh
+docker compose exec -T web-app flask auth enroll
+```
+
+Open the printed URL in a new tab within ten minutes. Anyone with the link
+can enroll a credential. The secret is in the URL fragment, which the home
+page removes and submits in a same-origin JSON request when you save a name.
+Requesting registration options consumes the grant. Finish within five minutes.
+Running the command again supersedes pending requests. Once a key exists,
+the ordinary command refuses to issue a link.
+
+After saving the first passkey, sign in and add an independent backup from
+Settings → Manage passkeys. To use an iPhone from a PC, choose another device
+in the browser's passkey prompt and scan its QR code. Each add or delete
+requires fresh verification. Deleting a key revokes its sessions. The site
+will not delete the last key. Removing a registration from the website does
+not erase the corresponding credential from a password manager.
+
+If all keys are inaccessible, run the same command with `--recover`. This
+immediately revokes sessions and cancels pending requests. The old keys remain
+valid until a **new** key is successfully enrolled, at which point it replaces
+all old keys and invalidates their sessions. Add a backup again.
+
+### Sign-in and session lifetime
+
+- Desktop: type `/login` and press Enter. The slash replaces the top-left
+  brand with a command input. Escape or clicking outside dismisses it.
+- Touch: hold the menu button for 550 ms (the settings control on wide screens),
+  then tap **Sign in with a passkey**. On a narrow screen a keyboard user can
+  also press Shift+Enter on the menu button.
+- A normal menu click while signed out never reveals the login action. No
+  browser preference survives logout. Once signed in, use Settings to manage
+  keys or sign out. Always sign out before leaving a shared machine.
+- A `platform` response gets a 30-day inactivity limit and a 90-day absolute
+  limit. Other or absent attachment values, including typical phone-assisted
+  sign-ins on a PC, get a fixed 24 hours. The browser reports attachment per
+  sign-in. It is an unsigned hint, not proof of device ownership or QR use.
+  Server-side expiry applies even if the browser keeps its cookie.
+
+### Authentication boundary
+
+[passkeys.js](static/passkeys.js) reads `GET /auth/session` on page load.
+A valid session read refreshes activity and returns the owner's key names and
+creation dates. Keep `/auth/*` out of shared caches. Responses use
+`private, no-store`. Auth cookies are host-only, scoped to `/auth`, Secure,
+HttpOnly and SameSite=Strict. Future private data must require a verified
+server session. Hiding a control in the browser does not protect an endpoint.
+Same-origin scripts, including any HTML in the owner's Notes, are trusted.
+
+The JSON POST endpoints under `/auth/` check the exact Origin. Registration
+and assertion challenges are short-lived and bound to a browser cookie.
+The server checks the RP ID, origin, challenge and user verification. The
+assertion purpose and deletion target are fixed before the prompt. Owner
+actions also require the initiating session. A new prompt in another tab can
+supersede the current one.
+
+Production uses `https://hanjie-chen.com` and `/app/instance/owner.sqlite`
+inside the persistent `webapp_instance` volume. Back up this file separately
+from rebuildable Notes. It stores public keys, session and grant digests and
+pending ceremonies. Development uses `https://localhost:8444` with trusted
+local TLS and `owner-dev.sqlite`. Use the development Compose overlay for
+its CLI. The credentials and databases are independent.
 
 ## Note Pipeline
 

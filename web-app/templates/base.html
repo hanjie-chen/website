@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="{{ asset_url('font/font.css') }}">
     <!-- pointed body color -->
     <link rel="stylesheet" href="{{ asset_url('css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/passkeys.css') }}">
     <link rel="stylesheet" href="{{ asset_url('css/docs-shell.css') }}">
     <link rel="stylesheet" href="{{ asset_url('css/article-details.css') }}">
     <!-- engage bockquote style -->
@@ -75,7 +76,9 @@
         {% endblock %}
 
     </main>
+    {% include "_passkeys_dialog.html" %}
     <script src="{{ asset_url('site-nav.js') }}"></script>
+    <script src="{{ asset_url('passkeys.js') }}"></script>
     <script src="{{ asset_url('theme-switcher.js') }}"></script>
     <script src="{{ asset_url('code-copy.js') }}"></script>
     <script src="{{ asset_url('article-toc.js') }}"></script>

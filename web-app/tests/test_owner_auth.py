@@ -1,0 +1,309 @@
+"""End-to-end WebAuthn fixtures: a discoverable ES256 key and real signatures."""
+
+import hashlib
+import json
+from datetime import datetime
+
+import cbor2
+import pytest
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from webauthn.helpers import bytes_to_base64url as b64
+
+import app as site
+import owner_auth as auth
+
+RP = "hanjie-chen.com"
+ORIGIN = f"https://{RP}"
+DAY = auth.DAY
+
+
+def post(client, path, **data):
+    response = client.post(
+        "/auth/" + path, base_url=ORIGIN, headers={"Origin": ORIGIN}, json=data
+    )
+    assert response.cache_control.no_store
+    return response
+
+
+def session(client):
+    response = client.get("/auth/session", base_url=ORIGIN)
+    assert response.cache_control.no_store
+    return response.json
+
+
+def grant(app, *flags):
+    cli = app.test_cli_runner().invoke(args=["auth", "enroll", *flags])
+    assert cli.exit_code == 0, cli.exception
+    assert cli.output.startswith(ORIGIN + "/zh/#enroll=")
+    return cli.output.strip().split("#enroll=")[1]
+
+
+def digest(data):
+    return hashlib.sha256(data).digest()
+
+
+class Passkey:
+    def __init__(self, index=1):
+        self.secret = ec.derive_private_key(index, ec.SECP256R1())
+        self.key_id = digest(bytes([index]))
+        self.counter = 0
+
+    def response(
+        self,
+        options,
+        *,
+        origin=ORIGIN,
+        rp=RP,
+        uv=True,
+        cross=False,
+        attachment="platform",
+    ):
+        creating = "user" in options
+        client_data = json.dumps(
+            {
+                "type": "webauthn.create" if creating else "webauthn.get",
+                "challenge": options["challenge"],
+                "origin": origin,
+                "crossOrigin": cross,
+            }
+        ).encode()
+        self.counter += 1
+        flags = 1 | (4 if uv else 0) | (64 if creating else 0)
+        data = digest(rp.encode()) + bytes([flags]) + self.counter.to_bytes(4)
+        body = {"clientDataJSON": b64(client_data)}
+        if creating:
+            self.handle = options["user"]["id"]
+            point = self.secret.public_key().public_numbers()
+            cose = cbor2.dumps(
+                {1: 2, 3: -7, -1: 1, -2: point.x.to_bytes(32), -3: point.y.to_bytes(32)}
+            )
+            data += bytes(16) + len(self.key_id).to_bytes(2) + self.key_id + cose
+            body["attestationObject"] = b64(
+                cbor2.dumps({"fmt": "none", "attStmt": {}, "authData": data})
+            )
+        else:
+            signature = self.secret.sign(
+                data + digest(client_data), ec.ECDSA(hashes.SHA256())
+            )
+            body.update(
+                userHandle=self.handle,
+                authenticatorData=b64(data),
+                signature=b64(signature),
+            )
+        return {
+            "id": b64(self.key_id),
+            "rawId": b64(self.key_id),
+            "type": "public-key",
+            "response": body,
+            "authenticatorAttachment": attachment,
+        }
+
+    def register(self, client, token):
+        options = post(client, "register/options", name="iPhone", grant=token)
+        assert options.status_code == 200
+        assert options.json["authenticatorSelection"]["residentKey"] == "required"
+        assert options.json["rp"]["id"] == RP
+        return post(client, "register/finish", credential=self.response(options.json))
+
+    def authenticate(self, client, purpose="login", target=None, **kwargs):
+        options = post(client, "assert/options", purpose=purpose, id=target)
+        assert options.status_code == 200
+        assert options.json["userVerification"] == "required"
+        assert not options.json.get("allowCredentials")
+        return post(
+            client, "assert/finish", credential=self.response(options.json, **kwargs)
+        )
+
+
+@pytest.fixture
+def key(app, client):
+    device = Passkey()
+    assert device.register(client, grant(app)).status_code == 200
+    return device
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch):
+    now = [1800000000]
+    monkeypatch.setattr(auth, "_now", lambda: now[0])
+    return now
+
+
+def test_single_use_enrollment(app, client, clock):
+    assert session(client) == {"keys": [], "authenticated": False, "temporary": False}
+    assert (
+        post(client, "register/options", name="x", grant="invalid").status_code == 403
+    )
+    expired = grant(app)
+    clock[0] += 600
+    assert post(client, "register/options", name="x", grant=expired).status_code == 403
+    token = grant(app)
+    assert Passkey().register(client, token).status_code == 200
+    assert not session(client)["authenticated"]
+    assert post(client, "register/options", name="x", grant=token).status_code == 403
+    assert app.test_cli_runner().invoke(args=["auth", "enroll"]).exit_code != 0
+
+
+@pytest.mark.parametrize(
+    "origin", [None, "https://other.example", "https://sub.hanjie-chen.com"]
+)
+def test_csrf(client, origin):
+    headers = {"Origin": origin} if origin else {}
+    for path in (
+        "assert/options",
+        "assert/finish",
+        "register/options",
+        "register/finish",
+        "logout",
+    ):
+        assert (
+            client.post(
+                "/auth/" + path, json={}, headers=headers, base_url=ORIGIN
+            ).status_code
+            == 403
+        )
+
+
+@pytest.mark.parametrize("attachment", ["cross-platform", None, "unknown"])
+def test_temporary_session(client, key, clock, attachment):
+    response = key.authenticate(client, attachment=attachment)
+    assert response.json["temporary"]
+    clock[0] += DAY - 1
+    assert session(client)["temporary"]
+    clock[0] += 1
+    assert not session(client)["authenticated"]
+
+
+def test_platform_session(client, key, clock):
+    result = key.authenticate(client)
+    assert not result.json["temporary"]
+    cookie = result.headers["Set-Cookie"]
+    for attr in (
+        "HttpOnly",
+        "Secure",
+        "SameSite=Strict",
+        "Path=/auth",
+        "Max-Age=7776000",
+    ):
+        assert attr in cookie
+    for interval in (29, 29, 29, 2):
+        clock[0] += interval * DAY
+        assert session(client)["authenticated"]
+    clock[0] += DAY
+    assert not session(client)["authenticated"]
+    key.authenticate(client)
+    clock[0] += 30 * DAY
+    assert not session(client)["authenticated"]
+
+
+def test_logout_revokes_session_and_pending_grant(client, key):
+    key.authenticate(client)
+    token = client.get_cookie(auth.SESSION, domain=RP, path="/auth").value
+    invite = key.authenticate(client, "add").json["grant"]
+    assert post(client, "logout").status_code == 200
+    client.set_cookie(auth.SESSION, token, domain=RP, path="/auth")
+    assert not session(client)["authenticated"]
+    assert post(client, "register/options", name="x", grant=invite).status_code == 403
+
+
+def test_management_requires_fresh_proof_and_binds_session(app, client, key):
+    assert post(client, "assert/options", purpose="add").status_code == 403
+    key.authenticate(client)
+    target = session(client)["keys"][0]["id"]
+    assert key.authenticate(client, "delete", target).status_code == 409
+    assert key.authenticate(client, "add", uv=False).status_code == 403
+    token = key.authenticate(client, "add").json["grant"]
+    other = app.test_client()
+    key.authenticate(other)
+    assert post(other, "register/options", name="x", grant=token).status_code == 403
+    second = Passkey(2)
+    assert second.register(client, token).status_code == 200
+    assert len(session(client)["keys"]) == 2
+    assert second.authenticate(client, "delete", target).status_code == 200
+    assert not session(other)["authenticated"]
+    assert not session(client)["authenticated"]
+    assert key.authenticate(client).status_code == 403
+    assert second.authenticate(client).status_code == 200
+
+
+def test_recovery(app, client, key):
+    key.authenticate(client)
+    token = grant(app, "--recover")
+    assert not session(client)["authenticated"]
+    replacement = Passkey(2)
+    assert replacement.register(client, token).status_code == 200
+    assert key.authenticate(client).status_code == 403
+    assert replacement.authenticate(client).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"uv": False},
+        {"origin": "https://fake.example"},
+        {"rp": "fake.example"},
+        {"cross": True},
+    ],
+)
+def test_verification_required(app, client, change):
+    opt = post(client, "register/options", name="x", grant=grant(app)).json
+    key = Passkey()
+    assert (
+        post(
+            client, "register/finish", credential=key.response(opt, **change)
+        ).status_code
+        == 403
+    )
+    assert key.register(client, grant(app)).status_code == 200
+    assert key.authenticate(client, **change).status_code == 403
+    assert not session(client)["authenticated"]
+
+
+def test_challenge_binding_and_replay(app, client, key, clock):
+    def signed():
+        return key.response(post(client, "assert/options", purpose="login").json)
+
+    def finish(body, browser=client):
+        return post(browser, "assert/finish", credential=body).status_code
+
+    first = signed()
+    assert finish(first, app.test_client()) == 403
+    clock[0] += auth.FLOW_TTL
+    assert finish(first) == 403
+    current = signed()
+    assert finish(first) == 403
+    assert finish(current) == 200
+    assert finish(current) == 403
+    broken = signed()
+    broken["response"]["signature"] = b64(b"invalid")
+    assert finish(broken) == 403
+    wrong = signed()
+    wrong["response"]["userHandle"] = b64(b"unknown")
+    assert finish(wrong) == 403
+
+
+def test_bad_requests_never_enroll_or_login(client):
+    assert post(client, "assert/options", purpose="unknown").status_code == 400
+    assert post(client, "register/options", name="", grant="x").status_code == 400
+    assert post(client, "register/finish", credential={}).status_code == 403
+    post(client, "assert/options", purpose="login")
+    assert post(client, "assert/finish", credential={}).status_code == 403
+    assert post(client, "assert/finish", credential=None).status_code == 400
+    assert not session(client)["authenticated"]
+
+
+def test_guest_shell_and_owner_shell_match(client, key, monkeypatch):
+    monkeypatch.setattr(site, "_console_now", lambda: datetime(2026, 12, 18, 10))
+    # The shared HTML never discloses credentials, even when a session is valid.
+    for lang in ("zh", "en"):
+        page = client.get(f"/{lang}/", base_url=ORIGIN)
+        assert b"data-site-command hidden" in page.data
+        assert b"data-auth-actions hidden" in page.data
+        assert b"/static/passkeys.js?v=" in page.data
+        assert b"/static/css/passkeys.css?v=" in page.data
+        assert b"iPhone" not in page.data
+        assert key.authenticate(client).status_code == 200
+        assert client.get(f"/{lang}/", base_url=ORIGIN).data == page.data
+        assert session(client)["keys"][0]["name"] == "iPhone"
+        assert post(client, "logout").status_code == 200

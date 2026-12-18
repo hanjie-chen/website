@@ -1,0 +1,197 @@
+.site-command {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.12rem;
+    min-height: 44px;
+}
+
+.site-command-status:not(:empty) {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: max-content;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+    background: var(--surface-popover);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.site-command-slash {
+    margin-left: 0.65rem;
+    color: var(--accent);
+    font-size: 1.15rem;
+}
+
+.site-command input {
+    width: clamp(5rem, 12vw, 9rem);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-strong);
+    caret-color: var(--current);
+}
+
+.site-command button,
+.site-auth-action {
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--text-soft);
+}
+
+.site-command button {
+    font-size: 0.75rem;
+    min-height: 32px;
+    padding-inline: 0.35rem;
+}
+
+.site-auth-actions {
+    padding-top: 0.4rem;
+    margin-top: 0.35rem;
+    border-top: 1px solid var(--border);
+}
+
+.site-auth-action {
+    display: block;
+    width: 100%;
+    min-height: 36px;
+    padding-inline: 0.35rem;
+    text-align: start;
+    white-space: nowrap;
+}
+
+.site-auth-action:hover,
+.site-command button:hover {
+    background: var(--surface-hover);
+    color: var(--text-strong);
+}
+
+.site-nav-dropdown .site-auth-action {
+    min-height: 44px;
+}
+
+[data-auth-hold] {
+    -webkit-touch-callout: none;
+    user-select: none;
+}
+
+.passkeys-dialog {
+    width: min(100% - 2rem, 28rem);
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 1.35rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 0.75rem;
+    background: var(--surface-popover);
+    color: var(--text);
+    box-shadow: 0 8px 24px var(--shadow-color-strong);
+}
+
+.passkeys-dialog::backdrop {
+    background: var(--backdrop);
+}
+
+.passkeys-dialog h2 {
+    margin: 0 2rem 1rem 0;
+    color: var(--text-strong);
+    font-size: 1.2rem;
+}
+
+.passkeys-dialog button,
+.passkeys-dialog input {
+    min-height: 44px;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 0.4rem;
+    background: var(--surface-popover);
+    color: inherit;
+}
+
+.passkeys-dialog button:hover:not(:disabled) {
+    background: var(--surface-hover);
+}
+
+.passkeys-dialog button:disabled {
+    color: var(--text-muted);
+}
+
+.passkeys-dialog :focus-visible,
+.site-auth-action:focus-visible,
+.site-command button:focus-visible {
+    outline: 2px solid var(--current);
+    outline-offset: 2px;
+}
+
+.site-command input:focus {
+    outline: none;
+    box-shadow: inset 0 -1px var(--current);
+}
+
+.passkeys-dialog form {
+    display: grid;
+    gap: 0.55rem;
+}
+
+.passkeys-dialog button[type="submit"] {
+    justify-self: start;
+}
+
+.passkeys-list {
+    list-style: none;
+    margin: 0 0 0.8rem;
+    padding: 0;
+}
+
+.passkeys-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8rem;
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--border);
+}
+
+.passkeys-list li > div {
+    overflow-wrap: anywhere;
+}
+
+.passkeys-list time,
+.passkeys-session,
+.passkeys-dialog [role="status"] {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.passkeys-list time {
+    display: block;
+}
+
+.passkeys-dialog [data-auth-dismiss] {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.7rem;
+    min-width: 44px;
+    color: var(--text-muted);
+    font-size: 1.3rem;
+    line-height: 1;
+    border: none;
+}
+
+.passkeys-list button,
+.passkeys-dialog [data-auth-add] {
+    border: none;
+    color: var(--current);
+    white-space: nowrap;
+}
+
+.passkeys-dialog [data-auth-add] {
+    margin-inline-start: -0.65rem;
+}
+
+.passkeys-list button {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}

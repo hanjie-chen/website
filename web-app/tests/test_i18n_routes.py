@@ -72,7 +72,9 @@ def test_homepage_is_a_console_without_landing_page_sections(client, path):
     assert response.status_code == 200
     assert soup.select_one("h1.home-greeting") is not None
     # One report, headed by the system's own sentence rather than a section label.
-    assert [heading["id"] for heading in soup.select("h2")] == ["home-brief-heading"]
+    assert [heading["id"] for heading in soup.select("main h2")] == [
+        "home-brief-heading"
+    ]
     for removed in (
         "Build, Learn, Document.",
         "PERSONAL SITE / KNOWLEDGE BASE",

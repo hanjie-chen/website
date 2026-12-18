@@ -32,6 +32,8 @@ def app(tmp_path):
 
     app_module.app.config.update(
         TESTING=True,
+        AUTH_DB=tmp_path / "owner.sqlite",
+        AUTH_ORIGIN="https://hanjie-chen.com",
         RENDERED_ARTICLES_FOLDER=str(test_rendered_path),
     )
     app_module.Rendered_Articles = str(test_rendered_path)

@@ -14,4 +14,9 @@
             {% endfor %}
         </div>
     </div>
+    <div class="site-auth-actions" data-auth-actions hidden>
+        <button class="site-auth-action" type="button" data-auth-login hidden>{{ t('auth.login') }}</button>
+        <button class="site-auth-action" type="button" data-auth-manage hidden>{{ t('auth.manage') }}</button>
+        <button class="site-auth-action" type="button" data-auth-logout hidden>{{ t('auth.logout') }}</button>
+    </div>
 </div>

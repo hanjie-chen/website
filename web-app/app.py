@@ -46,10 +46,12 @@ from import_notes import import_notes
 from models import Note, db
 from navigation import build_breadcrumbs, build_docs_context
 from note_views import build_note_toc, note_html_path, resolve_note_links
+from owner_auth import init_auth
 
 # Flask route layer for the public site and the internal reindex endpoint.
 app = Flask(__name__)
 app.json.ensure_ascii = False
+init_auth(app, IS_DEV)
 
 # configure the database uri
 app.config["SQLALCHEMY_DATABASE_URI"] = SQLALCHEMY_DATABASE_URI
