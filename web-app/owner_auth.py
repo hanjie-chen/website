@@ -249,6 +249,13 @@ def register_options():
         abort(403)
     with _transaction() as db:
         invite = _consume(db, grant, ("enroll", "recover", "grant"))
+        recover = invite["purpose"] == "recover"
+        excluded = []
+        if not recover:
+            excluded = [
+                PublicKeyCredentialDescriptor(id=r[0])
+                for r in db.execute("SELECT credential FROM keys")
+            ]
         options = generate_registration_options(
             rp_id=_rp_id(),
             rp_name="hanjie site",
@@ -259,15 +266,11 @@ def register_options():
                 require_resident_key=True,
                 user_verification=UV,
             ),
-            exclude_credentials=[
-                PublicKeyCredentialDescriptor(id=r[0])
-                for r in db.execute("SELECT credential FROM keys")
-            ],
+            exclude_credentials=excluded,
         )
-        purpose = "replace" if invite["purpose"] == "recover" else "register"
         token = _issue(
             db,
-            purpose,
+            "replace" if recover else "register",
             challenge=options.challenge,
             name=name.strip(),
             session=invite["session"],

@@ -277,6 +277,20 @@ def test_console_add_expires_and_supersedes_older_requests(app, client, key, clo
     assert pc.register(client, current).status_code == 200
 
 
+@pytest.mark.parametrize("mode", ["settings", "--add", "--recover"])
+def test_only_recovery_allows_replacing_an_existing_passkey(app, client, key, mode):
+    if mode == "settings":
+        key.authenticate(client)
+        token = key.authenticate(client, "add").json["grant"]
+    else:
+        token = grant(app, mode)
+
+    options = post(client, "register/options", name="iPhone", grant=token).json
+    assert options["user"]["id"] == key.handle
+    excluded = [item["id"] for item in options.get("excludeCredentials", [])]
+    assert excluded == ([] if mode == "--recover" else [b64(key.key_id)])
+
+
 def test_recovery(app, client, key):
     key.authenticate(client)
     token = grant(app, "--recover")

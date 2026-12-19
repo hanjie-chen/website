@@ -92,9 +92,14 @@ as first enrollment. It preserves all registered keys and active sessions.
 Sign in separately with the newly saved passkey.
 
 If all keys must be replaced, run `flask auth enroll --recover` instead. This
-immediately revokes sessions and cancels pending requests. The old keys remain
-valid until a **new** key is successfully enrolled, at which point it replaces
-all old keys and invalidates their sessions. Add a backup again.
+immediately revokes sessions and cancels pending requests. The server accepts
+old keys until registration succeeds, then replaces all of them and revokes
+their sessions. Add a backup again.
+
+Only recovery allows a password manager to overwrite an existing passkey
+for this account. This can happen before the server receives the new key.
+If registration is interrupted and you cannot sign in, run
+`flask auth enroll --recover` again to get a fresh link.
 
 ### Sign-in and session lifetime
 
