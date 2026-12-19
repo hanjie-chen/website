@@ -127,6 +127,10 @@ HttpOnly and SameSite=Strict. Future private data must require a verified
 server session. Hiding a control in the browser does not protect an endpoint.
 Same-origin scripts, including any HTML in the owner's Notes, are trusted.
 
+Auth endpoints reject percent-encoded paths to keep routing consistent with
+Cloudflare's exact path match. The check uses the raw URI supplied by Gunicorn
+or Werkzeug and ignores the query string. Missing raw URIs also return 400.
+
 The JSON POST endpoints under `/auth/` check the exact Origin. Registration
 and assertion challenges are short-lived and bound to a browser cookie.
 The server checks the RP ID, origin, challenge and user verification. The

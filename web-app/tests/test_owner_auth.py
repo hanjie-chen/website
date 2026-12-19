@@ -165,6 +165,29 @@ def test_csrf(client, origin):
         )
 
 
+@pytest.mark.parametrize("path", ["assert%2Foptions", "assert/%6Fptions"])
+def test_encoded_auth_path_rejected_before_creating_challenge(app, client, path):
+    response = post(client, path, purpose="login")
+    assert response.status_code == 400
+    assert not app.config["AUTH_DB"].exists()
+
+
+def test_path_check_only_applies_to_auth_paths(client):
+    assert client.get("/auth%2Fsession", base_url=ORIGIN).status_code == 400
+    assert client.get("/auth/session?q=a%20b", base_url=ORIGIN).status_code == 200
+    assert client.get("/zh/%61bout", base_url=ORIGIN).status_code == 200
+
+
+@pytest.mark.parametrize("uri, status", [("/auth/session", 200), (None, 400)])
+def test_auth_requires_a_raw_uri(client, uri, status):
+    response = client.get(
+        "/auth/session",
+        base_url=ORIGIN,
+        environ_overrides={"RAW_URI": None, "REQUEST_URI": uri},
+    )
+    assert response.status_code == status
+
+
 @pytest.mark.parametrize("attachment", ["cross-platform", None, "unknown"])
 def test_temporary_session(client, key, clock, attachment):
     response = key.authenticate(client, attachment=attachment)

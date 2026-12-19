@@ -152,6 +152,10 @@ def enroll(add, recover):
 
 @auth.before_request
 def check_request():
+    # Flask decodes paths that Cloudflare's exact rate-limit rule may not match.
+    uri = request.environ.get("RAW_URI") or request.environ.get("REQUEST_URI")
+    if not uri or "%" in uri.partition("?")[0]:
+        abort(400)
     if request.method == "POST":
         if request.headers.get("Origin") != current_app.config["AUTH_ORIGIN"]:
             abort(403)
