@@ -27,6 +27,7 @@
 | `scripts/security/` | 容器安全检查与漏洞例外策略 | [README](./scripts/security/README.md) |
 | `.github/workflows/` | CI/CD、内容同步与基础设施、安全自动化 | [README](./.github/workflows/README.md) |
 | `infra/gcp/` | GCP 云资源管理与主机初始化 | [README](./infra/gcp/README.md) |
+| `infra/cloudflare/` | DNS、SSL/TLS 和缓存规则 | [README](./infra/cloudflare/README.md) |
 | `compose.yml`、`compose.dev.yml` | 生产运行配置与本地开发覆盖配置 | — |
 
 ## Development & Deployment
@@ -38,7 +39,8 @@
 
 ## Infrastructure
 
-- [Terraform](./infra/gcp/README.md) 管理 GCP VM 和允许 Cloudflare 访问源站的 HTTPS 防火墙规则。
+- [GCP Terraform](./infra/gcp/README.md) 管理 VM 和允许 Cloudflare 访问源站的 HTTPS 防火墙规则。
+- [Cloudflare Terraform](./infra/cloudflare/README.md) 管理主域名和 `www` 的 DNS 记录、HTTPS 策略和静态资源缓存规则。它使用独立的远程 State，手动执行。源站 IP 变更时，先更新 GCP State，再同步 Cloudflare。
 - 在新的 Ubuntu VM 上，以部署用户运行 [bootstrap.sh](./infra/gcp/README.md#host-bootstrap)，安装 Docker Engine、Buildx 和 Compose，配置开机自启和用户权限。
 
 ## CI/CD
@@ -72,4 +74,4 @@ Workflow 职责、触发条件与维护说明见 [.github/workflows/README.md](.
 
 2. 为 [knowledge-base](https://github.com/hanjie-chen/knowledge-base) 仓库的文章用代码绘制封面（统一风格与比例，跟随深浅色），替换网上找的封面图。这是 knowledge-base 的工作，本站没有封面功能。
 
-3. 盘点 Cloudflare 配置并集中记录，评估将适合的配置纳入 Terraform 管理。
+3. 网站改版稳定后，重新评估 [Cloudflare 缓存规则](./infra/cloudflare/cache.tf)。

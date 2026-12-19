@@ -11,10 +11,12 @@ manually on a new Ubuntu VM before
 | [compute.tf](compute.tf) | `google_compute_instance.web`: existing VM, boot disk attachment, network and service account settings; metadata changes are ignored |
 | [firewall.tf](firewall.tf) | `google_compute_firewall.allow_cf_https`: allow TCP 443 from dynamically fetched Cloudflare IPv4 ranges |
 
-Default VPC firewall rules and Cloudflare account settings (Access, cache, TLS
-mode and rate limiting) are outside this configuration. The managed firewall
-rule adds an allow rule; it does not establish that other rules deny direct
-origin access. Only Cloudflare IPv4 ranges are fetched by this module.
+Default VPC firewall rules are outside this configuration. The managed firewall
+rule allows Cloudflare IPv4 ranges. Other rules could still allow direct access.
+
+[Cloudflare Terraform](../cloudflare/README.md) reads the `vm_external_ip`
+output from this state. If the VM address changes, update this state first,
+then plan and apply the DNS change from `infra/cloudflare`.
 
 ## State and Configuration
 
