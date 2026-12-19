@@ -23,10 +23,10 @@
 | `web-app/` | Flask 应用、模板、静态资源与测试 | [README](./web-app/README.md) |
 | `articles-sync/` | 知识库同步与笔记重建触发 | [README](./articles-sync/README.md) |
 | `nginx-modsecurity/` | HTTPS、反向代理、WAF 与日志面板入口 | [README](./nginx-modsecurity/README.md) |
-| `scripts/deploy/` | 生产初始化、部署与健康检查 | [README](./scripts/deploy/README.md) |
+| `scripts/deploy/` | 应用初始化、部署与健康检查 | [README](./scripts/deploy/README.md) |
 | `scripts/security/` | 容器安全检查与漏洞例外策略 | [README](./scripts/security/README.md) |
 | `.github/workflows/` | CI/CD、内容同步与基础设施、安全自动化 | [README](./.github/workflows/README.md) |
-| `infra/` | Terraform 与 Ansible 配置 | [GCP Terraform](./infra/terraform/gcp/README.md) |
+| `infra/gcp/` | GCP 云资源管理与主机初始化 | [README](./infra/gcp/README.md) |
 | `compose.yml`、`compose.dev.yml` | 生产运行配置与本地开发覆盖配置 | — |
 
 ## Development & Deployment
@@ -38,12 +38,8 @@
 
 ## Infrastructure
 
-基础设施配置位于 `infra/`
-
-- Terraform 管理 GCP VM 和允许 Cloudflare 访问源站的 HTTPS 防火墙规则。
-- Ansible 负责 host bootstrap，例如安装 Docker Engine。
-
-Terraform 的配置范围、authentication 与操作步骤见 [infra/terraform/gcp/README.md](./infra/terraform/gcp/README.md)。
+- [Terraform](./infra/gcp/README.md) 管理 GCP VM 和允许 Cloudflare 访问源站的 HTTPS 防火墙规则。
+- 在新的 Ubuntu VM 上，以部署用户运行 [bootstrap.sh](./infra/gcp/README.md#host-bootstrap)，安装 Docker Engine、Buildx 和 Compose，配置开机自启和用户权限。
 
 ## CI/CD
 

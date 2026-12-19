@@ -1,15 +1,15 @@
 # Deploy Scripts
 
-Production initialization, release deployment and validation helpers for the
-Docker Compose stack. GitHub Actions calls these scripts over SSH; trigger and
-credential setup live in the [workflow guide](../../.github/workflows/README.md).
+Application initialization, release deployment and validation for the Docker
+Compose stack. GitHub Actions runs deployment and validation over SSH.
+See the [workflow guide](../../.github/workflows/README.md) for triggers and credentials.
 
 ## Prerequisites
 
-Run commands from the repository root on the target host. Prepare Docker Compose,
-Bash, curl, Python 3, access to the configured images, production environment
-variables and Nginx TLS files. These scripts do not provision the host or create
-credentials. See [compose.yml](../../compose.yml),
+On a new GCP VM, complete [host bootstrap](../../infra/gcp/README.md#host-bootstrap)
+first. Run deployment commands from the repository root on the target host.
+Prepare Docker Compose, Bash, curl, Python 3, access to the configured images,
+production environment variables and Nginx TLS files. See [compose.yml](../../compose.yml),
 [application configuration](../../web-app/README.md#configuration) and
 [Nginx documentation](../../nginx-modsecurity/README.md).
 

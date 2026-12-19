@@ -114,5 +114,5 @@ manual invocations with them; avoid overlapping updates when troubleshooting.
 When editing shell scripts, run from the repository root:
 
 ```bash
-shellcheck -x scripts/deploy/*.sh articles-sync/*.sh
+shellcheck -x infra/gcp/*.sh scripts/deploy/*.sh articles-sync/*.sh
 ```

@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: infra/terraform/gcp
+        working-directory: infra/gcp
 
     steps:
       - name: Checkout

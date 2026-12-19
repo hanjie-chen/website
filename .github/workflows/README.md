@@ -29,6 +29,9 @@ The runtime job covers Compose, ShellCheck, Ruff, application, deployment image
 cleanup and security-helper tests, coverage, Nginx configuration, service health
 and smoke checks. Python `pip-audit` is advisory and does not block publication.
 
+CI checks [bootstrap.sh](../../infra/gcp/bootstrap.sh) with ShellCheck.
+[Host bootstrap](../../infra/gcp/README.md#host-bootstrap) is a manual step on the VM.
+
 The container gate normally scans changed pinned third-party image references.
 Policy changes or lack of a usable comparison revision cause a full tracked-image
 scan. Existing findings in unchanged images remain with the daily security
@@ -54,10 +57,10 @@ owned by [scripts/deploy/README.md](../../scripts/deploy/README.md).
   context, not a requested checkout revision. The sync service follows its
   configured source branch; see [articles-sync](../../articles-sync/README.md).
 - **Terraform Infra Sync** authenticates through GCP Workload Identity Federation
-  and operates in `infra/terraform/gcp`. A plan error fails the run, no changes
+  and operates in `infra/gcp`. A plan error fails the run, no changes
   skips apply, and detected changes are applied automatically from the saved
   plan. Manual dispatch follows the same behavior; it is not a plan-only mode.
-  Resource and backend details are in the [GCP guide](../../infra/terraform/gcp/README.md).
+  Resource and backend details are in the [GCP guide](../../infra/gcp/README.md).
 
 ## Container Security
 

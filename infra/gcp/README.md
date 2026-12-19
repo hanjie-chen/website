@@ -1,8 +1,8 @@
-# GCP Terraform
+# GCP Infrastructure
 
-Terraform configuration for the website's existing GCP environment. Application
-deployment is handled separately by the [deploy scripts](../../../scripts/deploy/README.md);
-VM bootstrap is in [infra/ansible](../../ansible/).
+Terraform manages the VM and firewall. Run [host bootstrap](#host-bootstrap)
+manually on a new Ubuntu VM before
+[initializing the application](../../scripts/deploy/README.md#initial-setup).
 
 ## Managed Resources
 
@@ -31,13 +31,13 @@ backend automatically.
 Local `terraform.tfvars` is Git-ignored. Any overrides used locally must also be
 supplied to automation when appropriate.
 
-## Local Workflow
+## Local Terraform Workflow
 
-Authenticate using local Application Default Credentials and run from this directory:
+From the repository root, authenticate with Application Default Credentials and review the plan.
 
 ```bash
 gcloud auth application-default login
-cd infra/terraform/gcp  # from the repository root
+cd infra/gcp  # from the repository root
 terraform init
 terraform validate
 terraform plan -out=tfplan
@@ -71,12 +71,41 @@ The other resource addresses are listed above. Use the actual resource IDs from
 the target project rather than copied historical IDs. Review configuration drift
 after import before applying any proposed changes.
 
-## Automation
+## Terraform Automation
 
-[infra-sync.yml](../../../.github/workflows/infra-sync.yml) uses GCP Workload
+[infra-sync.yml](../../.github/workflows/infra-sync.yml) uses GCP Workload
 Identity Federation with the `GCP_WIF_PROVIDER` and
 `GCP_TERRAFORM_SERVICE_ACCOUNT` Actions secrets. Both scheduled and manual runs
 validate, plan and automatically apply a saved plan when changes are detected.
 This can reconcile any managed resource, not only Cloudflare firewall CIDRs.
 Triggers, permissions and concurrency are documented in the
-[workflow guide](../../../.github/workflows/README.md).
+[workflow guide](../../.github/workflows/README.md).
+
+## Host Bootstrap
+
+On a new Ubuntu VM with systemd, sign in over SSH as the trusted deployment user
+with sudo access. From the repository root, run [bootstrap.sh](bootstrap.sh)
+without prefixing the command with `sudo`.
+
+```bash
+./infra/gcp/bootstrap.sh
+```
+
+The script uses sudo to remove conflicting distribution packages (including
+`containerd` and `runc`), install missing Docker Engine, CLI, containerd,
+Buildx and Compose packages from [Docker's Ubuntu repository](https://docs.docker.com/engine/install/ubuntu/),
+enable and start Docker, and add the invoking user to the
+[`docker` group](https://docs.docker.com/engine/install/linux-postinstall/).
+This group grants root-level access. Use a dedicated host.
+
+Reconnect over SSH after a group change, then verify without sudo.
+
+```bash
+docker info
+docker buildx version
+docker compose version
+```
+
+You can rerun bootstrap to restore missing packages, service startup or group
+membership. An already configured host skips package operations and does not
+restart Docker. Bootstrap does not invoke Compose or initialize the database.

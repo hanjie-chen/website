@@ -27,7 +27,7 @@
 - Run the smallest set of checks that covers this scope during development. Complete the project's required checks and resolve related failures before finishing.
 - Keep automated tests deterministic; do not call live external services from tests.
 - For documentation-only changes, review accuracy and run `git diff --check`; the full test suite is not required.
-- Shell script changes: run `shellcheck -x scripts/deploy/*.sh articles-sync/*.sh` when practical.
+- Shell script changes: run `shellcheck -x infra/gcp/*.sh scripts/deploy/*.sh articles-sync/*.sh` when practical.
 - Compose changes: validate both configurations with `docker compose -f compose.yml config --quiet` and `docker compose -f compose.yml -f compose.dev.yml config --quiet`.
 
 ## Git Workflow
