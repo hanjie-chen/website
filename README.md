@@ -40,7 +40,7 @@
 ## Infrastructure
 
 - [GCP Terraform](./infra/gcp/README.md) 管理 VM 和允许 Cloudflare 访问源站的 HTTPS 防火墙规则。
-- [Cloudflare Terraform](./infra/cloudflare/README.md) 管理主域名和 `www` 的 DNS 记录、HTTPS 策略和静态资源缓存规则。它使用独立的远程 State，手动执行。源站 IP 变更时，先更新 GCP State，再同步 Cloudflare。
+- [Cloudflare Terraform](./infra/cloudflare/README.md) 管理主域名和 `www` 的 DNS 记录、HTTPS 策略、静态资源缓存和 Passkey 验证请求限流。它使用独立的远程 State，手动执行。源站 IP 变更时，先更新 GCP State，再同步 Cloudflare。
 - 在新的 Ubuntu VM 上，以部署用户运行 [bootstrap.sh](./infra/gcp/README.md#host-bootstrap)，安装 Docker Engine、Buildx 和 Compose，配置开机自启和用户权限。
 
 ## CI/CD

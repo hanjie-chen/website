@@ -11,12 +11,18 @@ operates only on [GCP](../gcp/README.md).
 | [dns.tf](dns.tf) | Proxied apex A record pointing to the GCP VM and proxied `www` CNAME pointing to the apex. Both use automatic TTL. |
 | [tls.tf](tls.tf) | Full (strict), Always Use HTTPS, Automatic HTTPS Rewrites, minimum TLS 1.2 and TLS 1.3 enabled. |
 | [cache.tf](cache.tf) | The entire zone cache ruleset. The single rule makes paths starting with `/static/` eligible for caching with a 31-day edge TTL overriding origin TTL. |
+| [rate_limit.tf](rate_limit.tf) | The entire zone rate limiting ruleset. Each Cloudflare data center counts requests to `/auth/assert/options` per IP. More than five requests in ten seconds triggers a ten-second block on that path. |
 
 Keep all cache rules in the same ordered ruleset and preserve existing rule
 references when editing it. The zone-wide browser TTL (four hours at import)
 is separate. Review the cache policy after the site redesign.
 
-Cloudflare Access for `/web-log`, rate limits, WAF rules, certificate issuance,
+The limit covers starting a passkey sign-in or re-verifying to add or delete
+a key. It leaves session checks and assertion completion available. It reduces
+pressure on the 256 pending login slots without guaranteeing availability
+against traffic from multiple IPs. Keep any future rate limits in this ruleset.
+
+Cloudflare Access for `/web-log`, other WAF rules, certificate issuance,
 origin keys and other zone settings remain outside this configuration.
 
 ## State and credentials
@@ -31,8 +37,9 @@ plan files and logs private because they can contain the origin IP.
 Use Google Application Default Credentials with access to the Cloudflare
 state and read access to the GCP state. Supply `CLOUDFLARE_API_TOKEN` to the
 provider through the environment. For plans, use read permissions for the
-zone, DNS, zone settings and cache rules. For changes, grant the corresponding
-edit permissions only where needed. A Cloudflare CLI login alone does not
+zone, DNS, zone settings, cache rules and Zone WAF. For changes, grant the
+corresponding edit permissions only where needed, including Zone WAF Write
+for rate limiting changes. A Cloudflare CLI login alone does not
 configure the Terraform provider.
 
 ## Local workflow
@@ -54,7 +61,7 @@ from the same directory. An unchanged deployment should show no differences.
 
 ## Existing resource imports
 
-The eight managed objects are already in the remote state. Only import a
+The managed objects are already in the remote state. Only import a
 missing binding after checking the backend and the live object. Use the
 matching ID format for each resource.
 
@@ -63,6 +70,7 @@ terraform import cloudflare_dns_record.apex '<zone_id>/<apex_record_id>'
 terraform import cloudflare_dns_record.www '<zone_id>/<www_record_id>'
 terraform import 'cloudflare_zone_setting.tls["ssl"]' '<zone_id>/ssl'
 terraform import cloudflare_ruleset.cache 'zones/<zone_id>/<cache_ruleset_id>'
+terraform import cloudflare_ruleset.rate_limit 'zones/<zone_id>/<rate_limit_ruleset_id>'
 ```
 
 For the other TLS settings, use the same setting key from [tls.tf](tls.tf)
