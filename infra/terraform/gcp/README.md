@@ -10,11 +10,6 @@ VM bootstrap is in [infra/ansible](../../ansible/).
 | --- | --- |
 | [compute.tf](compute.tf) | `google_compute_instance.web`: existing VM, boot disk attachment, network and service account settings; metadata changes are ignored |
 | [firewall.tf](firewall.tf) | `google_compute_firewall.allow_cf_https`: allow TCP 443 from dynamically fetched Cloudflare IPv4 ranges |
-| [monitoring.tf](monitoring.tf) | `google_monitoring_uptime_check_config.website_https` and optional `google_monitoring_notification_channel.email[0]` |
-
-`notification_email_address` defaults to empty, so the email channel is not
-managed unless an address is supplied. Alert policies are not defined here;
-creating a channel alone does not configure an alert policy.
 
 Default VPC firewall rules and Cloudflare account settings (Access, cache, TLS
 mode and rate limiting) are outside this configuration. The managed firewall
@@ -29,19 +24,12 @@ the state bucket is required in addition to permissions for managed resources.
 Commit [.terraform.lock.hcl](.terraform.lock.hcl) when provider selections change.
 
 [variables.tf](variables.tf) contains the production project, location, existing
-VM/disk/network references and monitoring settings. Review these defaults before
+VM/disk/network references and firewall settings. Review these defaults before
 using another environment. Changing variables does not select a separate state
 backend automatically.
 
 Local `terraform.tfvars` is Git-ignored. Any overrides used locally must also be
-supplied to automation when appropriate; the current workflow does not inject
-`notification_email_address`. Review a plan before changing it back to empty,
-since this removes the configured email-channel instance from the resource set.
-
-`uptime_check_path` defaults to `/`, checking the public homepage through its
-language redirect. The check accepts a final 2xx response and validates TLS.
-It checks website entry availability, not article database health; article routes
-are covered separately by deployment smoke checks.
+supplied to automation when appropriate.
 
 ## Local Workflow
 

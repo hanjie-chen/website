@@ -40,7 +40,7 @@
 
 基础设施配置位于 `infra/`
 
-- Terraform 管理 GCP VM、允许 Cloudflare 访问 origin 的 HTTPS firewall rule，以及 uptime check。
+- Terraform 管理 GCP VM 和允许 Cloudflare 访问源站的 HTTPS 防火墙规则。
 - Ansible 负责 host bootstrap，例如安装 Docker Engine。
 
 Terraform 的配置范围、authentication 与操作步骤见 [infra/terraform/gcp/README.md](./infra/terraform/gcp/README.md)。
