@@ -66,9 +66,6 @@ Workflow 职责、触发条件与维护说明见 [.github/workflows/README.md](.
 
 ## TODO
 
-1. Website UI 改版：各页共用一套标题层级和阅读栏宽，逐页进行
-    - 404 页：套用站点外壳和主题；风格偏 Genshin，具体待讨论
+1. 为 [knowledge-base](https://github.com/hanjie-chen/knowledge-base) 仓库的文章用代码绘制封面（统一风格与比例，跟随深浅色），替换网上找的封面图。这是 knowledge-base 的工作，本站没有封面功能。
 
-2. 为 [knowledge-base](https://github.com/hanjie-chen/knowledge-base) 仓库的文章用代码绘制封面（统一风格与比例，跟随深浅色），替换网上找的封面图。这是 knowledge-base 的工作，本站没有封面功能。
-
-3. 网站改版稳定后，重新评估 [Cloudflare 缓存规则](./infra/cloudflare/cache.tf)。
+2. 网站改版稳定后，重新评估 [Cloudflare 缓存规则](./infra/cloudflare/cache.tf)。

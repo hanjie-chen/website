@@ -406,6 +406,17 @@ an email address. Each thing is said once; the repositories stand in for a
 projects section and a GitHub profile link. The copy was written with the owner
 and lives in `about.*` in `i18n.py`; change it only with the owner.
 
+## 404 Page
+
+Unknown HTML paths render inside the site shell, in the language of their
+prefix (the default language when the prefix is missing or unsupported). The
+page borrows one scene from the 7.1 event art: the brand's moon, risen and
+full, with an auspicious cloud drifting across it. The cloud is cut from the
+page colour and outlined in the moon's; it drifts only when reduced motion is
+off. Below it, one sentence says nothing is here, one link leads home, and a
+faint "原神！启动！" in the owner's words closes the page. API routes keep their
+JSON 404 bodies.
+
 ## Frontend Maintenance
 
 - [base.html](templates/base.html) and [_site_topbar.html](templates/_site_topbar.html)

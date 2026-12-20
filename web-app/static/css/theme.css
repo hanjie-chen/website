@@ -88,6 +88,12 @@
     --moon: light-dark(#b8781c, #e3a548);
     --moon-ring: light-dark(rgba(184, 120, 28, 0.55), transparent);
     --moon-glow: light-dark(transparent, rgba(227, 165, 72, 0.4));
+    /*
+     * The risen moon of the 404 page. At that size the mark's gilding is too
+     * heavy on paper, so the disc is a paler gold; a wide, soft light surrounds it.
+     */
+    --moon-disc: light-dark(#d9a552, #e3a548);
+    --moon-halo: light-dark(rgba(184, 120, 28, 0.1), rgba(227, 165, 72, 0.16));
 
     /* Code */
     --code-bg: light-dark(#f0ece3, #2a2824);

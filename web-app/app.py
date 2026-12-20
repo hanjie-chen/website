@@ -320,9 +320,11 @@ def _brief_generation_view(item: dict, language: str) -> list[dict]:
 def inject_template_helpers():
     # Keep template logic shallow: routes decide the language namespace, and
     # templates consume shared helpers for translated UI copy and asset URLs.
+    # An unsupported prefix such as /xx/notes still matches a route before it
+    # 404s, so the route's lang is checked like the path's.
     current_lang = None
     if request.view_args:
-        current_lang = request.view_args.get("lang")
+        current_lang = get_language_from_path(request.view_args.get("lang"))
 
     current_lang = current_lang or get_language_from_path(request.path)
     if current_lang is None:

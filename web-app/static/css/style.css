@@ -519,6 +519,106 @@ body {
     color: var(--text-faint);
 }
 
+/*
+ * 404: the brand's moon, risen and full, with a cloud drifting across it, as
+ * in the 7.1 event scenes. One sentence says nothing is here; one link leads
+ * home. The cloud is cut from the page colour and outlined in the moon's.
+ */
+.error-page-shell {
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 680px;
+    padding-block: 2rem 4rem;
+    text-align: center;
+}
+
+.error-scene {
+    position: relative;
+    width: 15rem;
+    height: 10.5rem;
+    margin-bottom: 2.25rem;
+}
+
+.error-moon {
+    position: absolute;
+    top: 0.75rem;
+    left: 50%;
+    width: 8.5rem;
+    height: 8.5rem;
+    margin-left: -4.25rem;
+    border-radius: 50%;
+    background: var(--moon-disc);
+    outline: 1px solid var(--moon-ring);
+    outline-offset: 0.6rem;
+    box-shadow:
+        0 0 1.5rem 0.25rem var(--moon-glow),
+        0 0 4rem 2rem var(--moon-halo);
+}
+
+.error-cloud {
+    position: absolute;
+    right: -0.5rem;
+    bottom: 0;
+    width: 12rem;
+    fill: var(--bg);
+    stroke: var(--moon);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.error-cloud-curl {
+    fill: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .error-cloud {
+        animation: error-cloud-drift 14s ease-in-out infinite alternate;
+    }
+}
+
+@keyframes error-cloud-drift {
+    from {
+        transform: translateX(0.6rem);
+    }
+
+    to {
+        transform: translateX(-1.4rem);
+    }
+}
+
+.error-heading {
+    margin: 0 0 0.6rem;
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.error-body {
+    margin: 0 0 1.5rem;
+    color: var(--text-muted);
+}
+
+.error-home-link {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.error-home-link:hover {
+    color: var(--accent-hover);
+}
+
+/* The owner's own words for getting lost, kept small: a joke, not a message. */
+.error-launch {
+    margin: 3rem 0 0;
+    color: var(--text-faint);
+    font-size: 0.85rem;
+}
+
+.error-home-link:focus-visible,
 .about-site-term:focus-visible,
 .about-facts a:focus-visible,
 .home-brief-title:focus-visible,
@@ -667,7 +767,8 @@ body {
     }
 
     .home-greeting,
-    .about-name {
+    .about-name,
+    .error-heading {
         font-size: 1.5rem;
     }
 }

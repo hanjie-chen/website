@@ -1,11 +1,33 @@
-<!DOCTYPE html>
-<html lang="{{ html_lang }}">
-<head>
-    <meta charset="UTF-8">
-    <title>{{ t("error.404.title") }}</title>
-</head>
-<body>
-    <h1>404 - {{ t("error.404.heading") }}</h1>
-    <p>{{ t("error.404.body") }}</p>
-</body>
-</html>
+{% extends "base.html"%}
+
+
+{% block title %}
+<title>{{ t("error.404.title") }}</title>
+{% endblock %}
+
+
+{% block navbar%}
+{% set active_page = None %}
+{% include "_site_topbar.html" %}
+{% endblock %}
+
+
+{% block main_content%}
+<div class="main-content">
+    {# Lost visitors get the site's moon, risen and full, with a cloud drifting past. See "404 Page" in README.md. #}
+    <div class="content-wrapper error-page-shell">
+        <div class="error-scene" aria-hidden="true">
+            <span class="error-moon"></span>
+            <svg class="error-cloud" viewBox="0 0 240 64">
+                <path d="M14 56 C4 56 2 42 14 40 C12 28 30 24 38 32 C44 16 70 12 82 26 C92 8 128 6 138 24 C150 12 176 16 178 32 C192 26 210 32 206 44 C222 42 232 56 218 56 Z" />
+                <path class="error-cloud-curl" d="M70 50 C58 48 56 32 70 30 C82 28 86 44 76 46 C70 47 68 40 73 39" />
+                <path class="error-cloud-curl" d="M148 50 C140 46 142 32 154 32 C164 32 166 44 158 46 C153 47 151 41 155 40" />
+            </svg>
+        </div>
+        <h1 class="error-heading">{{ t("error.404.heading") }}</h1>
+        <p class="error-body">{{ t("error.404.body") }}</p>
+        <a class="error-home-link" href="{{ url_for('index', lang=current_lang) }}">{{ t("error.404.home") }}</a>
+        <p class="error-launch" lang="zh-CN">原神！启动！</p>
+    </div>
+</div>
+{% endblock %}

@@ -153,9 +153,10 @@ TRANSLATIONS = {
         "about.site.notes.text": "是我的外置知识库：学到的东西和踩过的坑都记在这里，靠记录和复盘，让知识慢慢产生复利。",
         "about.source": "源码",
         "about.email": "邮件",
-        "error.404.title": "页面不存在",
-        "error.404.heading": "页面不存在",
-        "error.404.body": "你访问的地址不存在。请检查链接，或返回站点首页继续浏览。",
+        "error.404.title": "404 · 页面不存在",
+        "error.404.heading": "这里什么都没有",
+        "error.404.body": "地址可能写错了，或者这一页已经搬走。",
+        "error.404.home": "回到首页 →",
     },
     "en": {
         "language.short.zh": "中",
@@ -300,9 +301,10 @@ TRANSLATIONS = {
         "about.site.notes.text": " is my external knowledge base: what I learn and the pitfalls I hit go here, so that, through writing things down and reviewing them, knowledge compounds over time.",
         "about.source": "Source",
         "about.email": "Email",
-        "error.404.title": "Page Not Found",
-        "error.404.heading": "Page Not Found",
-        "error.404.body": "The requested URL was not found. Please check the link or return to the site homepage.",
+        "error.404.title": "404 · Page not found",
+        "error.404.heading": "Nothing here",
+        "error.404.body": "The address may be mistyped, or the page has moved.",
+        "error.404.home": "Back home →",
     },
 }
 

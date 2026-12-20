@@ -250,22 +250,29 @@ def test_set_language_rejects_protocol_relative_redirect_targets(client):
     assert response.headers["Location"] == "/en/"
 
 
-def test_localized_404_page_uses_english_copy(client):
-    response = client.get("/en/missing-page")
-    html = response.get_data(as_text=True)
+@pytest.mark.parametrize(
+    ("path", "lang", "heading", "home_link"),
+    [
+        ("/en/missing-page", "en", "Nothing here", "Back home →"),
+        ("/zh/missing-page", "zh", "这里什么都没有", "回到首页 →"),
+        # An unsupported prefix still matches a route, but falls back to zh.
+        ("/xx/notes", "zh", "这里什么都没有", "回到首页 →"),
+        ("/missing-page", "zh", "这里什么都没有", "回到首页 →"),
+    ],
+)
+def test_404_page_renders_in_site_shell(client, path, lang, heading, home_link):
+    response = client.get(path)
+    soup = BeautifulSoup(response.get_data(as_text=True), "html.parser")
 
     assert response.status_code == 404
-    assert "Page Not Found" in html
-    assert "requested URL was not found" in html
-
-
-def test_localized_404_page_uses_chinese_copy(client):
-    response = client.get("/zh/missing-page")
-    html = response.get_data(as_text=True)
-
-    assert response.status_code == 404
-    assert "页面不存在" in html
-    assert "你访问的地址不存在" in html
+    assert soup.select_one('meta[name="viewport"]') is not None
+    assert soup.title.get_text(strip=True).startswith("404 · ")
+    assert soup.select_one("a.site-nav-brand")["href"] == f"/{lang}/"
+    assert soup.select_one(".site-nav-link.is-active") is None
+    assert soup.select_one("h1.error-heading").get_text(strip=True) == heading
+    link = soup.select_one("a.error-home-link")
+    assert (link["href"], link.get_text(strip=True)) == (f"/{lang}/", home_link)
+    assert soup.select_one(".error-launch").get_text(strip=True) == "原神！启动！"
 
 
 @pytest.mark.parametrize(
