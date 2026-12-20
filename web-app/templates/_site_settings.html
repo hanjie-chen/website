@@ -14,9 +14,14 @@
             {% endfor %}
         </div>
     </div>
-    <div class="site-auth-actions" data-auth-actions hidden>
-        <button class="site-auth-action" type="button" data-auth-login hidden>{{ t('auth.login') }}</button>
-        <button class="site-auth-action" type="button" data-auth-manage hidden>{{ t('auth.manage') }}</button>
-        <button class="site-auth-action" type="button" data-auth-logout hidden>{{ t('auth.logout') }}</button>
+    {# passkeys.js shows this row once signed in, or after the owner holds the menu control. #}
+    <div class="site-settings-row" data-auth-actions hidden>
+        <span class="site-settings-label">{{ t('settings.account') }}</span>
+        <div class="site-auth-switcher" role="group" aria-label="{{ t('settings.account') }}">
+            <button class="site-auth-option" type="button" data-auth-login aria-label="{{ t('auth.login') }}" hidden>{{ t('auth.sign_in') }}</button>
+            <button class="site-auth-option" type="button" data-auth-manage aria-label="{{ t('auth.manage') }}" hidden>{{ t('auth.passkeys') }}</button>
+            <span class="site-option-separator" aria-hidden="true">/</span>
+            <button class="site-auth-option" type="button" data-auth-logout aria-label="{{ t('auth.logout') }}" hidden>{{ t('auth.logout_short') }}</button>
+        </div>
     </div>
 </div>

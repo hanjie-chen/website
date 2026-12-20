@@ -74,7 +74,7 @@ registrations started with those links. Once a key exists,
 the ordinary command refuses to issue a link.
 
 After saving the first passkey, sign in and add an independent backup from
-Settings → Manage passkeys. To use an iPhone from a PC, choose another device
+Settings → Account → Passkeys. To use an iPhone from a PC, choose another device
 in the browser's passkey prompt and scan its QR code. Adding or deleting a key
 in Settings requires fresh verification. Deleting a key revokes its sessions. The site
 will not delete the last key. Removing a registration from the website does
@@ -109,7 +109,7 @@ If registration is interrupted and you cannot sign in, run
   Anything else is answered on the same line. Escape or clicking outside
   dismisses it.
 - Touch: hold the menu button for 550 ms (the settings control on wide screens),
-  then tap **Sign in with a passkey**. On a narrow screen a keyboard user can
+  then tap **Sign in** on the Account row. On a narrow screen a keyboard user can
   also press Shift+Enter on the menu button.
 - A normal menu click while signed out never reveals the login action. No
   browser preference survives logout. Once signed in, use Settings to manage
@@ -436,6 +436,10 @@ the owner can do, such as writing down their own experience.
   passkeys.
   Removing a key asks once more in place, in the danger color, instead of a
   browser confirm. Below 560px the dialog rises from the bottom edge.
+- Account actions in Settings and the mobile menu are one more settings row,
+  written like the language and theme rows: an Account label and quiet text
+  options, Passkeys / Sign out once signed in, or Sign in alone after the hold.
+  Short visible labels keep the full action as their accessible name.
 - Brief detail pages recognize roundup summaries by structure: an introduction,
   a blank line, and two or three `- name：description` lines. Recognition does
   not depend on introductory wording. Matching summaries use the existing list

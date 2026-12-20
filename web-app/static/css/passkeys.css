@@ -53,46 +53,15 @@
     font-weight: 400;
 }
 
-.site-auth-action {
-    border: 0;
-    border-radius: 0.4rem;
-    background: transparent;
-    color: var(--text-soft);
-}
-
-.site-auth-actions {
-    padding-top: 0.4rem;
-    margin-top: 0.35rem;
-    border-top: 1px solid var(--border);
-}
-
-.site-auth-action {
-    display: block;
-    width: 100%;
-    min-height: 36px;
-    padding-inline: 0.35rem;
-    text-align: start;
-    white-space: nowrap;
-}
-
-.site-auth-action:hover {
-    background: var(--surface-hover);
-    color: var(--text-strong);
-}
-
-.site-nav-dropdown .site-auth-action {
-    min-height: 44px;
+/* Signed out, the account row offers only sign in, so the separator goes with manage. */
+.site-auth-switcher [data-auth-manage][hidden] + .site-option-separator {
+    display: none;
 }
 
 [data-auth-hold] {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
-}
-
-.site-auth-action:focus-visible {
-    outline: 2px solid var(--current);
-    outline-offset: 2px;
 }
 
 /*

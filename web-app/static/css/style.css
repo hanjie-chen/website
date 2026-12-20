@@ -275,14 +275,16 @@ body {
 
 /* Each row lists both options as quiet text; the current one is bold. */
 .site-language-switcher,
-.site-theme-switcher {
+.site-theme-switcher,
+.site-auth-switcher {
     display: inline-flex;
     align-items: center;
     white-space: nowrap;
 }
 
 .site-language-option,
-.site-theme-option {
+.site-theme-option,
+.site-auth-option {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -306,7 +308,8 @@ body {
 }
 
 .site-language-option:hover,
-.site-theme-option:hover {
+.site-theme-option:hover,
+.site-auth-option:hover {
     color: var(--text);
 }
 
@@ -318,7 +321,8 @@ body {
 
 .site-settings-toggle:focus-visible,
 .site-language-option:focus-visible,
-.site-theme-option:focus-visible {
+.site-theme-option:focus-visible,
+.site-auth-option:focus-visible {
     outline: 2px solid var(--current);
     outline-offset: 2px;
 }
@@ -514,7 +518,8 @@ body {
 }
 
 .site-nav-dropdown-settings .site-language-option,
-.site-nav-dropdown-settings .site-theme-option {
+.site-nav-dropdown-settings .site-theme-option,
+.site-nav-dropdown-settings .site-auth-option {
     min-width: 44px;
     min-height: 44px;
 }
