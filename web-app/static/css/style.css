@@ -57,6 +57,7 @@ body {
 }
 
 .site-nav-brand {
+    position: relative;
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -70,6 +71,23 @@ body {
 
 .site-nav-brand:hover {
     color: var(--text);
+}
+
+/*
+ * The name's fade overhangs the link and would notch an outline, so the ring
+ * is a box of its own, a little clear of the moon and the last letter.
+ */
+.site-nav-brand:focus-visible {
+    outline: none;
+}
+
+.site-nav-brand:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 0.3rem -0.5rem;
+    border-radius: 0.5rem;
+    outline: 2px solid var(--current);
+    pointer-events: none;
 }
 
 /* The moon: a glow in dark mode, a gilded halo ring in light mode. */

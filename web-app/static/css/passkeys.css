@@ -1,51 +1,63 @@
+/*
+ * The command line writes in the brand's place: the moon stays, the slash and
+ * what you type take the name's size, and the caret is the only field. A known
+ * command completes in muted text; anything else is answered on the same line.
+ */
 .site-command {
-    position: relative;
     display: flex;
     align-items: center;
-    gap: 0.12rem;
+    gap: 0.55rem;
     min-height: 44px;
+    font-size: 1.08rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: text;
 }
 
-.site-command-status:not(:empty) {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: max-content;
-    padding: 0.35rem 0.55rem;
-    border: 1px solid var(--border);
-    border-radius: 0.4rem;
-    background: var(--surface-popover);
-    color: var(--text-muted);
-    font-size: 0.8rem;
+.site-command-line {
+    display: flex;
+    align-items: baseline;
 }
 
+/* A slanted slash reaches its cell's corner, so a little air keeps the caret clear of it. */
 .site-command-slash {
-    margin-left: 0.65rem;
+    margin-right: 0.12em;
     color: var(--accent);
-    font-size: 1.15rem;
 }
 
+/* Monospace, so the field is exactly as wide as what it holds. */
 .site-command input {
-    width: clamp(5rem, 12vw, 9rem);
+    /* One pixel past the text holds the caret; the completion steps back over it. */
+    width: calc(var(--typed, 0) * 1ch + 1px);
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--text-strong);
+    color: var(--text);
+    font-weight: inherit;
     caret-color: var(--current);
 }
 
-.site-command button,
+.site-command input:focus {
+    outline: none;
+}
+
+.site-command-ghost {
+    margin-left: -1px;
+    color: var(--text-faint);
+}
+
+.site-command-status {
+    margin-left: 1.5ch;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 400;
+}
+
 .site-auth-action {
     border: 0;
     border-radius: 0.4rem;
     background: transparent;
     color: var(--text-soft);
-}
-
-.site-command button {
-    font-size: 0.75rem;
-    min-height: 32px;
-    padding-inline: 0.35rem;
 }
 
 .site-auth-actions {
@@ -63,8 +75,7 @@
     white-space: nowrap;
 }
 
-.site-auth-action:hover,
-.site-command button:hover {
+.site-auth-action:hover {
     background: var(--surface-hover);
     color: var(--text-strong);
 }
@@ -79,15 +90,9 @@
     user-select: none;
 }
 
-.site-auth-action:focus-visible,
-.site-command button:focus-visible {
+.site-auth-action:focus-visible {
     outline: 2px solid var(--current);
     outline-offset: 2px;
-}
-
-.site-command input:focus {
-    outline: none;
-    box-shadow: inset 0 -1px var(--current);
 }
 
 /*

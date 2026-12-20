@@ -327,11 +327,23 @@
 
   if (command) {
     const commandStatus = command.querySelector("[data-command-status]");
+    const commandGhost = command.querySelector("[data-command-ghost]");
+    const commandName = () => commandInput.value.trim().replace(/^\//, "").toLowerCase();
+    // The only command: a typed beginning of it is enough, and the rest shows in muted text.
+    const matchesLogin = () => commandName() !== "" && "login".startsWith(commandName());
+    const renderCommand = () => {
+      commandInput.style.setProperty("--typed", commandInput.value.length);
+      const complete = matchesLogin() && !/\s$/.test(commandInput.value);
+      commandGhost.textContent = complete ? "login".slice(commandName().length) : "";
+    };
+    // Closing returns focus to wherever the slash was pressed; from the page itself, nothing is focused.
+    let returnFocus = null;
     const closeCommand = (restoreFocus = false) => {
       command.hidden = true;
       brand.hidden = false;
       commandStatus.textContent = "";
-      if (restoreFocus) brand.focus();
+      if (restoreFocus && returnFocus?.isConnected) returnFocus.focus();
+      else if (restoreFocus) commandInput.blur();
     };
     const editable = (target) => target.isContentEditable || Boolean(target.closest("input, textarea, select"));
     const desktop = matchMedia("(min-width: 769px)");
@@ -343,9 +355,11 @@
       if (event.key !== "/" || event.repeat || event.altKey || event.ctrlKey || event.metaKey
         || event.defaultPrevented || editable(event.target) || !desktop.matches) return;
       event.preventDefault();
+      returnFocus = document.activeElement === document.body ? null : document.activeElement;
       brand.hidden = true;
       command.hidden = false;
       commandInput.value = "";
+      renderCommand();
       commandInput.focus();
     });
     desktop.addEventListener("change", () => {
@@ -354,14 +368,29 @@
     document.addEventListener("pointerdown", (event) => {
       if (!command.hidden && !command.contains(event.target)) closeCommand();
     });
-    commandInput.addEventListener("input", () => { commandStatus.textContent = ""; });
-    command.querySelector("[data-command-dismiss]").addEventListener("click", () => closeCommand(true));
+    commandInput.addEventListener("input", () => {
+      commandStatus.textContent = "";
+      renderCommand();
+    });
+    commandInput.addEventListener("keydown", (event) => {
+      const atEnd = commandInput.selectionStart === commandInput.value.length;
+      if (!commandGhost.textContent || !(event.key === "Tab" || (event.key === "ArrowRight" && atEnd))) return;
+      event.preventDefault();
+      commandInput.value += commandGhost.textContent;
+      renderCommand();
+    });
+    // The field is only as wide as its text, so a press anywhere on the line keeps typing there.
+    command.addEventListener("mousedown", (event) => {
+      if (event.target === commandInput) return;
+      event.preventDefault();
+      commandInput.focus();
+    });
     command.addEventListener("focusout", (event) => {
       if (event.relatedTarget && !command.contains(event.relatedTarget)) closeCommand();
     });
     command.addEventListener("submit", (event) => {
       event.preventDefault();
-      if (commandInput.value.trim().replace(/^\//, "") !== "login") {
+      if (!matchesLogin()) {
         commandStatus.textContent = dialog.dataset.commandHint;
         return;
       }

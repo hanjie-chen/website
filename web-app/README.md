@@ -103,8 +103,11 @@ If registration is interrupted and you cannot sign in, run
 
 ### Sign-in and session lifetime
 
-- Desktop: type `/login` and press Enter. The slash replaces the top-left
-  brand with a command input. Escape or clicking outside dismisses it.
+- Desktop: type `/login` and press Enter. The slash writes in place of the
+  brand name, beside the moon. Any beginning of the command is enough: the rest
+  shows in muted text, Tab or the right arrow fills it in, and Enter runs it.
+  Anything else is answered on the same line. Escape or clicking outside
+  dismisses it.
 - Touch: hold the menu button for 550 ms (the settings control on wide screens),
   then tap **Sign in with a passkey**. On a narrow screen a keyboard user can
   also press Shift+Enter on the menu button.

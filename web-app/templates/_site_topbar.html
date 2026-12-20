@@ -18,10 +18,13 @@
             </a>
             <form class="site-command" data-site-command hidden>
                 <span class="site-nav-brand-mark" aria-hidden="true"></span>
-                <span class="site-command-slash" aria-hidden="true">/</span>
-                <input aria-label="{{ t('auth.command') }}" type="text" autocomplete="off" spellcheck="false">
-                <button type="button" data-command-dismiss aria-label="{{ t('auth.close') }}">Esc</button>
-                <span class="site-command-status" role="status" data-command-status></span>
+                <span class="site-command-line">
+                    <span class="site-command-slash" aria-hidden="true">/</span>
+                    <input aria-label="{{ t('auth.command') }}" type="text" maxlength="16"
+                        autocomplete="off" autocapitalize="off" spellcheck="false">
+                    <span class="site-command-ghost" aria-hidden="true" data-command-ghost></span>
+                    <span class="site-command-status" role="status" data-command-status></span>
+                </span>
             </form>
         </div>
         {% if topbar_center is defined %}
