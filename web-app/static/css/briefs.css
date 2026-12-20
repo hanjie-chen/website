@@ -1,10 +1,7 @@
-/*
- * A reading page: the 46rem column of a note, shared by every line, inside a
- * 1rem gutter at every width.
- */
+/* A reading page: the 46rem column of a note, shared by every line, inside the page gutter. */
 .brief-shell {
-    width: min(100%, 48rem);
-    padding: 1.5rem 1rem 0;
+    width: min(100%, 46rem);
+    padding-top: 1.5rem;
 }
 
 .brief-header {

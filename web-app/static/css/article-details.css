@@ -136,6 +136,35 @@
   border-bottom: 0;
 }
 
+/*
+ * A phone cannot fit several columns of prose, so a table scrolls sideways
+ * across the full screen and starts on the text's line. Cells break only
+ * between words and phrases, never inside a Chinese word or a code span, so
+ * columns take their phrases' width instead of a letter's.
+ */
+@media (max-width: 767.98px) {
+  .article-body table {
+    display: block;
+    width: auto;
+    margin-inline: calc(-1 * var(--page-gutter));
+    padding-inline: var(--page-gutter);
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .article-body th {
+    white-space: nowrap;
+  }
+
+  .article-body td {
+    word-break: keep-all;
+  }
+
+  .article-body td code {
+    white-space: nowrap;
+  }
+}
+
 .article-toc-column {
   display: none;
 }

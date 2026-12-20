@@ -410,6 +410,12 @@ the owner can do, such as writing down their own experience.
   rather than utility classes. [site-nav.js](static/site-nav.js) drives the
   mobile navigation menu and closes it and the settings panel on an outside
   click, Escape or tabbing away.
+- Pages share one side margin, `--page-gutter` in `style.css`: the top bar's
+  padding plus its shell's, so text starts under the moon and ends under the
+  menu button. Page shells add no side padding of their own. Below 768px, note
+  code blocks and tables reach both screen edges while their content starts on
+  the text's line; tables scroll sideways, and their cells break only between
+  words and phrases. On touch screens the copy control stays visible.
 - UI translations live in `i18n.py`. Switching the page language translates the
   interface only: notes and Daily Brief summaries keep their own language.
 - Use `asset_url(...)` for direct template references to site assets. It appends

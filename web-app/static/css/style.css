@@ -2,6 +2,17 @@
 :root {
     /* Shared visual height for pills and buttons in the top bar. */
     --nav-control-height: 36px;
+    /*
+     * The page's side margin: the top bar's padding plus its shell's, so text
+     * starts under the moon and ends under the menu button.
+     */
+    --page-gutter: 1.25rem;
+}
+
+@media (min-width: 992px) {
+    :root {
+        --page-gutter: 1.75rem;
+    }
 }
 
 body {
@@ -327,12 +338,10 @@ body {
     outline-offset: 2px;
 }
 
-/* main-contnet hight */
+/* Below the fixed top bar; the content area takes the remaining height. */
 .main-content {
-    padding: 64px 0 2rem 0;
-    /* 添加适当的内边距 */
+    padding: 64px var(--page-gutter) 2rem;
     flex: 1 0 auto;
-    /* 让内容区域自动占据剩余空间 */
 }
 
 /*

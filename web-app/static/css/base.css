@@ -247,15 +247,4 @@ summary {
     display: flex;
     justify-content: center;
     width: 100%;
-    padding-inline: 0.75rem;
-}
-
-.content-wrapper {
-    padding-inline: 0.5rem;
-}
-
-@media (min-width: 992px) {
-    .content-wrapper {
-        padding-inline: 1rem;
-    }
 }

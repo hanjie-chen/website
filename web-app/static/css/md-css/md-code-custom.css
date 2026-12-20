@@ -52,6 +52,36 @@
   outline-offset: 2px;
 }
 
+/*
+ * Touch screens have no hover, so the copy control stays in view. It sits over
+ * the first line there, so it is opaque and clears a margin of the block's own
+ * fill around itself, leaving no cut-off glyphs at its edges.
+ */
+@media (hover: none) {
+  .code-copy-btn {
+    right: 0.45rem;
+    background: var(--surface-popover);
+    box-shadow: 0 0 0 0.45rem var(--code-bg);
+    opacity: 1;
+  }
+}
+
+/*
+ * On a phone a code block spans the screen: the fill reaches both edges, the
+ * code starts on the text's line, and long lines get the gutters' width too.
+ */
+@media (max-width: 767.98px) {
+  .article-body .codehilite {
+    margin-inline: calc(-1 * var(--page-gutter));
+    border-inline: 0;
+    border-radius: 0;
+  }
+
+  .article-body .codehilite pre {
+    padding-inline: var(--page-gutter);
+  }
+}
+
 .code-copy-btn.is-copied {
   background: var(--success-bg);
   border-color: var(--success-border);
@@ -71,6 +101,9 @@ th code {
   border-radius: 5px;
   font-size: 0.95em;
   font-weight: 500;
+  /* A span broken across lines keeps its padding and corners on each part. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 /* for title code */
