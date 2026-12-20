@@ -18,6 +18,9 @@
   const enroll = dialog.querySelector("[data-auth-enroll]");
   const keyList = dialog.querySelector("[data-auth-keys]");
   const views = dialog.querySelectorAll("[data-auth-view]");
+  const dismiss = dialog.querySelector("[data-auth-dismiss]");
+  const retry = dialog.querySelector("[data-auth-retry]");
+  const retryLabel = retry.textContent;
   let grant = bootstrapGrant;
   let creationOptions;
   let session = { authenticated: false, keys: [] };
@@ -70,13 +73,15 @@
     });
     showStatus("");
     if (!dialog.open) dialog.showModal();
+    // The login view hides while the device prompt is open, so it starts on the close control.
     const activeView = dialog.querySelector("[data-auth-view]:not([hidden])");
-    (activeView.querySelector("input") || activeView.querySelector("button"))?.focus();
+    (activeView.querySelector("input, button:not([data-auth-retry], [hidden])") || dismiss).focus();
   }
 
   async function run(action, onError) {
     if (working) return;
     working = true;
+    dialog.dataset.busy = "";
     showStatus(dialog.dataset.working);
     try {
       await action();
@@ -88,6 +93,7 @@
       showStatus(message);
     } finally {
       working = false;
+      delete dialog.dataset.busy;
     }
   }
 
@@ -143,36 +149,76 @@
     return request("assert/finish", { credential });
   }
 
+  // After a fresh enrollment the login view offers to sign in rather than to retry.
+  function showLoginAction(label = retryLabel) {
+    retry.textContent = label;
+    retry.hidden = false;
+  }
+
   function login() {
     if (working) return;
+    showLoginAction();
     showView("login");
     run(async () => {
       await assertIdentity("login");
       location.reload();
+    }, (error) => {
+      // Retrying cannot help a browser without passkeys.
+      if (error.message === "unavailable") retry.hidden = true;
+    }).then(() => {
+      if (dialog.open && !retry.closest("[hidden]")) retry.focus();
     });
+  }
+
+  function actionButton(label) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    return button;
   }
 
   function renderKeys() {
     dialog.querySelector("[data-auth-temporary]").hidden = !session.temporary;
     const formatter = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "medium" });
+    const { deleteLabel, confirmDelete, cancelLabel } = dialog.dataset;
     keyList.replaceChildren(...session.keys.map((key) => {
       const row = document.createElement("li");
       const details = document.createElement("div");
       const name = document.createElement("span");
       const time = document.createElement("time");
       const date = new Date(key.created * 1000);
+      details.className = "passkeys-key";
+      name.className = "passkeys-key-name";
       name.textContent = key.name;
       time.dateTime = date.toISOString();
       time.textContent = formatter.format(date);
       details.append(name, time);
       row.append(details);
       if (session.keys.length > 1) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = dialog.dataset.deleteLabel;
-        button.setAttribute("aria-label", `${dialog.dataset.deleteLabel} ${key.name}`);
-        button.addEventListener("click", () => {
-          if (working || !window.confirm(dialog.dataset.confirmDelete)) return;
+        // Removal asks once more in place: the first press turns the button into its confirmation.
+        const actions = document.createElement("div");
+        const cancel = actionButton(cancelLabel);
+        const remove = actionButton(deleteLabel);
+        actions.className = "passkeys-key-actions";
+        const confirming = (on) => {
+          cancel.hidden = !on;
+          remove.toggleAttribute("data-confirming", on);
+          remove.textContent = on ? confirmDelete : deleteLabel;
+          remove.setAttribute("aria-label", `${remove.textContent} ${key.name}`);
+        };
+        row.resetConfirm = () => confirming(false);
+        confirming(false);
+        cancel.addEventListener("click", () => {
+          confirming(false);
+          remove.focus();
+        });
+        remove.addEventListener("click", () => {
+          if (working) return;
+          if (!remove.hasAttribute("data-confirming")) {
+            keyList.querySelectorAll("li").forEach((other) => other.resetConfirm?.());
+            confirming(true);
+            return;
+          }
           run(async () => {
             await assertIdentity("delete", key.id);
             await refreshSession();
@@ -184,7 +230,8 @@
             }
           });
         });
-        row.append(button);
+        actions.append(cancel, remove);
+        row.append(actions);
       }
       return row;
     }));
@@ -196,6 +243,7 @@
     run(async () => {
       await refreshSession();
       if (!session.authenticated) {
+        showLoginAction(dialog.dataset.signInLabel);
         showView("login");
         return;
       }
@@ -212,8 +260,8 @@
     }, () => { showView("manage"); });
   }
 
-  dialog.querySelector("[data-auth-retry]").addEventListener("click", login);
-  dialog.querySelector("[data-auth-dismiss]").addEventListener("click", () => {
+  retry.addEventListener("click", login);
+  dismiss.addEventListener("click", () => {
     if (!working) dialog.close();
   });
   dialog.addEventListener("cancel", (event) => {
@@ -260,6 +308,7 @@
         renderKeys();
         showView("manage");
       } else {
+        showLoginAction(dialog.dataset.signInLabel);
         showView("login");
         showStatus(dialog.dataset.enrolled);
       }

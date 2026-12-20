@@ -1,3 +1,4 @@
+{# One surface for every passkey task: a title, one line in the site's voice, then the view's content and at most one primary action. #}
 <dialog class="passkeys-dialog" aria-labelledby="passkeys-title" data-auth-dialog
     data-error="{{ t('auth.error') }}"
     data-cancelled="{{ t('auth.cancelled') }}"
@@ -6,24 +7,30 @@
     data-command-hint="{{ t('auth.command_hint') }}"
     data-delete-label="{{ t('auth.delete') }}"
     data-confirm-delete="{{ t('auth.confirm_delete') }}"
+    data-cancel-label="{{ t('auth.cancel') }}"
     data-registration-expired="{{ t('auth.registration_expired') }}"
-    data-enrolled="{{ t('auth.enrolled') }}">
-    <h2 id="passkeys-title"></h2>
-    <section data-auth-view="login" data-title="{{ t('auth.login') }}" hidden>
-        <button type="button" data-auth-retry>{{ t('auth.continue') }}</button>
+    data-enrolled="{{ t('auth.enrolled') }}"
+    data-sign-in-label="{{ t('auth.sign_in') }}">
+    <div class="passkeys-header">
+        <h2 id="passkeys-title"></h2>
+        <button class="passkeys-close" type="button" data-auth-dismiss aria-label="{{ t('auth.close') }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg>
+        </button>
+    </div>
+    <p class="passkeys-status" data-auth-status role="status" hidden></p>
+    <section class="passkeys-view" data-auth-view="login" data-title="{{ t('auth.login') }}" hidden>
+        <button class="passkeys-primary" type="button" data-auth-retry>{{ t('auth.retry') }}</button>
     </section>
-    <section data-auth-view="manage" data-title="{{ t('auth.manage') }}" hidden>
-        <p class="passkeys-session" data-auth-temporary hidden>{{ t('auth.temporary') }}</p>
+    <section class="passkeys-view" data-auth-view="manage" data-title="{{ t('auth.manage') }}" hidden>
+        <p class="passkeys-note" data-auth-temporary hidden>{{ t('auth.temporary') }}</p>
         <ul class="passkeys-list" data-auth-keys></ul>
-        <button type="button" data-auth-add>{{ t('auth.add') }}</button>
+        <button class="passkeys-primary" type="button" data-auth-add>{{ t('auth.add') }}</button>
     </section>
-    <section data-auth-view="enroll" data-title="{{ t('auth.add') }}" hidden>
-        <form data-auth-enroll>
+    <section class="passkeys-view" data-auth-view="enroll" data-title="{{ t('auth.add') }}" hidden>
+        <form class="passkeys-form" data-auth-enroll>
             <label for="passkey-name">{{ t('auth.name') }}</label>
             <input id="passkey-name" name="name" maxlength="64" required autocomplete="off">
-            <button type="submit">{{ t('auth.save') }}</button>
+            <button class="passkeys-primary" type="submit">{{ t('auth.save') }}</button>
         </form>
     </section>
-    <p data-auth-status role="status" hidden></p>
-    <button type="button" data-auth-dismiss aria-label="{{ t('auth.close') }}">×</button>
 </dialog>

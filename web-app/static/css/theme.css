@@ -73,6 +73,9 @@
     --accent-wash: light-dark(rgba(154, 95, 14, 0.05), rgba(227, 165, 72, 0.06));
 
     --current: light-dark(#2e6b5e, #72b8a6);
+    /* A dialog's one primary action is filled with pine; text on it reads in paper or charcoal. */
+    --current-hover: light-dark(#245a4f, #8cc8b8);
+    --on-current: light-dark(#fdfcf9, #1c1b19);
     --current-wash: light-dark(rgba(46, 107, 94, 0.06), rgba(114, 184, 166, 0.06));
     --current-tint: light-dark(rgba(46, 107, 94, 0.1), rgba(114, 184, 166, 0.1));
     --current-tint-strong: light-dark(rgba(46, 107, 94, 0.14), rgba(114, 184, 166, 0.15));
@@ -104,6 +107,7 @@
     --syntax-operator: light-dark(#00769e, #56b6c2);
 
     /* Status */
+    --danger: light-dark(#b91c1c, #f87171);
     --success-bg: light-dark(rgba(34, 197, 94, 0.14), rgba(34, 197, 94, 0.18));
     --success-border: light-dark(rgba(22, 163, 74, 0.45), rgba(34, 197, 94, 0.45));
     --success-text: light-dark(#166534, #dcfce7);

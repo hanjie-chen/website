@@ -424,6 +424,15 @@ the owner can do, such as writing down their own experience.
   Keep page links and disclosures usable without JavaScript; the mobile
   navigation menu needs `site-nav.js` to open, and the theme row stays hidden
   without scripts while the page follows the system theme.
+- The passkey dialog ([_passkeys_dialog.html](templates/_passkeys_dialog.html))
+  takes the settings panel's surface: a title with a quiet close control, one
+  status line under it in the site's voice, the view's content, then at most
+  one primary action filled with pine. While the device prompt is open the
+  login view only speaks. Its action returns when the prompt ends: retry after
+  a failure, sign in after a first enrollment, none when the browser has no
+  passkeys.
+  Removing a key asks once more in place, in the danger color, instead of a
+  browser confirm. Below 560px the dialog rises from the bottom edge.
 - Brief detail pages recognize roundup summaries by structure: an introduction,
   a blank line, and two or three `- name：description` lines. Recognition does
   not depend on introductory wording. Matching summaries use the existing list
@@ -499,14 +508,14 @@ on both backgrounds.
   hover fill of note rows, which are links.
 - **Pine** (`--current-*`, `#2e6b5e` / `#72b8a6`) marks where you are and what
   responds to you within a page: the table-of-contents track, the chevron on
-  the current folder and on hovered rows, hover feedback on cards, and focus
-  rings.
+  the current folder and on hovered rows, hover feedback on cards, focus
+  rings, and the fill of a dialog's one primary action.
 
 The top bar keeps a single color, the moon. Its current page shows in bold with
 a neutral rule, and its controls hover with a neutral fill.
 
 Choose by role rather than looks: text that leads somewhere or deserves
-attention takes amber, and state takes pine. Warning, caution and success
+attention takes amber, and state takes pine. Warning, caution, danger and success
 colors carry fixed meanings and stay independent of both accents. Code uses One Light
 and One Dark syntax colors. To try another accent, change only the two accent
 token groups in `theme.css`.
