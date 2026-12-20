@@ -395,6 +395,17 @@ For direction only, not as planned work: the owner might later leave ideas
 here, let agents claim the ones they can do, and be reminded of the ones only
 the owner can do, such as writing down their own experience.
 
+## About
+
+The About page is the personal system's outward window, for anyone who lands
+on it. It is not a hiring page: no résumé, avatar, skill cards or status pills.
+It shares the homepage column, with the name and a one-line tagline in the
+greeting's places, then one sentence on the site and one line each for Home,
+Daily Brief and Notes (linking to those pages), then the source repositories and
+an email address. Each thing is said once; the repositories stand in for a
+projects section and a GitHub profile link. The copy was written with the owner
+and lives in `about.*` in `i18n.py`; change it only with the owner.
+
 ## Frontend Maintenance
 
 - [base.html](templates/base.html) and [_site_topbar.html](templates/_site_topbar.html)

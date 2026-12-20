@@ -45,40 +45,41 @@ def test_favicon_links_let_browsers_prefer_the_theme_aware_svg(client):
     assert not icons["/static/icon/moon.svg"].has_attr("sizes")
 
 
-def test_about_page_renders_english_hiring_profile_content(client):
-    response = client.get("/en/about")
-    html = response.get_data(as_text=True)
+@pytest.mark.parametrize(
+    ("lang", "tagline", "terms"),
+    [
+        ("zh", "上海 AI 驾驶员，做开发和云运维。", ["首页", "简报", "笔记"]),
+        (
+            "en",
+            "AI pilot in Shanghai, working on development and cloud operations.",
+            ["Home", "Daily Brief", "Notes"],
+        ),
+    ],
+)
+def test_about_page_introduces_owner_and_site(client, lang, tagline, terms):
+    response = client.get(f"/{lang}/about")
+    soup = BeautifulSoup(response.get_data(as_text=True), "html.parser")
 
     assert response.status_code == 200
-    assert "about-hero-name-primary" in html
-    assert "Hanjie Chen" in html
-    assert "Download Resume" in html
-    assert "Coming Soon" in html
-    assert "Codex" in html
-    assert "Why I Write" in html
-    assert "Who I Am" in html
-    assert "How I Work" in html
-    assert "github.com/hanjie-chen" in html
-    assert "Personal Website as a Production-style System" in html
-    assert "github.com/hanjie-chen/website" in html
-    assert "我是谁" not in html
-    assert "我如何工作" not in html
-
-
-def test_about_page_renders_chinese_hiring_profile_content(client):
-    response = client.get("/zh/about")
-    html = response.get_data(as_text=True)
-
-    assert response.status_code == 200
-    assert "about-hero-name-primary" in html
-    assert "Hanjie Chen" in html
-    assert "PROFILE / HIRING PAGE" in html
-    assert "Download Resume" in html
-    assert "Coming Soon" in html
-    assert "Contact Me" in html
-    assert "Open to opportunities" in html
-    assert "Shanghai CN / Remote-friendly" in html
-    assert "为什么写博客" in html
-    assert "我是谁" in html
-    assert "我如何工作" in html
-    assert "下载简历" not in html
+    assert soup.title.get_text(strip=True) == "About"
+    assert soup.select_one("h1.about-name").get_text(strip=True) == (
+        "陈翰杰 / Hanjie Chen"
+    )
+    assert soup.select_one(".about-tagline").get_text(strip=True) == tagline
+    site_links = soup.select("a.about-site-term")
+    assert [(link["href"], link.get_text(strip=True)) for link in site_links] == [
+        (f"/{lang}/", terms[0]),
+        (f"/{lang}/briefs", terms[1]),
+        (f"/{lang}/notes", terms[2]),
+    ]
+    fact_links = [link["href"] for link in soup.select(".about-facts a")]
+    assert fact_links == [
+        "https://github.com/hanjie-chen/website",
+        "https://github.com/hanjie-chen/daily-brief",
+        "https://github.com/hanjie-chen/knowledge-base",
+        "mailto:hanjie-chen@outlook.com",
+    ]
+    # The hiring page is gone: no avatar, cards, buttons or résumé.
+    html = str(soup.select_one(".about-page-shell"))
+    for removed in ("<img", "<button", "about-panel", "Resume", "Plain"):
+        assert removed not in html

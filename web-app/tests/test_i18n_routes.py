@@ -163,37 +163,6 @@ def test_about_page_marks_about_link_active(client):
     assert all(link.get_text(strip=True) == "About" for link in links)
 
 
-def test_chinese_about_page_keeps_hero_overline_and_removes_duplicate_section_overlines(
-    client,
-):
-    response = client.get("/zh/about")
-    html = response.get_data(as_text=True)
-
-    assert response.status_code == 200
-    assert '<p class="about-overline">PROFILE / HIRING PAGE</p>' in html
-    assert "Download Resume" in html
-    assert "Coming Soon" in html
-    assert "Contact Me" in html
-    assert "Open to opportunities" in html
-    assert "Shanghai CN / Remote-friendly" in html
-    assert html.count('class="about-overline"') == 1
-    assert "<h2>我是谁</h2>" in html
-    assert "<h2>我如何工作</h2>" in html
-    assert "<h2>联系我</h2>" in html
-
-
-def test_english_about_page_keeps_single_section_titles_after_overline_cleanup(client):
-    response = client.get("/en/about")
-    html = response.get_data(as_text=True)
-
-    assert response.status_code == 200
-    assert '<p class="about-overline">Profile / Hiring Page</p>' in html
-    assert html.count('class="about-overline"') == 1
-    assert "<h2>Who I Am</h2>" in html
-    assert "<h2>How I Work</h2>" in html
-    assert "<h2>Contact</h2>" in html
-
-
 @pytest.mark.parametrize("path", ["/zh/", "/en/about"])
 def test_pages_render_without_footer(client, path):
     response = client.get(path)

@@ -2,12 +2,7 @@
 
 
 {% block title %}
-<title>About Me - Plain</title>
-{% endblock %}
-
-
-{% block extra_styles %}
-<link rel="stylesheet" href="{{ asset_url('css/about-me.css') }}">
+<title>{{ t("nav.about") }}</title>
 {% endblock %}
 
 
@@ -19,176 +14,40 @@
 
 {% block main_content%}
 <div class="main-content">
+    {# The site's outward window: who runs it, what the system is, where to reach him. See "About" in README.md. #}
     <div class="content-wrapper about-page-shell">
-        <section class="about-hero about-panel">
-            <div class="about-hero-layout">
-                <div class="about-hero-intro">
-                    <p class="about-overline">{{ t("about.hero.overline") }}</p>
-                    <h1 class="about-hero-title">
-                        <span class="about-hero-name-primary">陈翰杰</span>
-                        <span class="about-hero-name-divider">/</span>
-                        <span class="about-hero-name-secondary">Hanjie Chen</span>
-                    </h1>
-                    <p class="about-hero-subtitle">{{ t("about.hero.subtitle") }}</p>
-                    <p class="about-hero-copy">
-                        {{ t("about.hero.copy1") }}
-                    </p>
-                    <p class="about-hero-copy">
-                        {{ t("about.hero.copy2") }}
-                    </p>
-                    <p class="about-hero-copy">
-                        {{ t("about.hero.copy3") }}
-                    </p>
-                    <div class="about-cta-group">
-                        <button class="about-btn-primary" type="button" disabled aria-disabled="true">
-                            {{ t("about.hero.resume") }}
-                            <span class="about-btn-note">{{ t("about.hero.resume_note") }}</span>
-                        </button>
-                        <a class="about-btn-secondary" href="#contact">{{ t("about.hero.contact") }}</a>
-                    </div>
-                </div>
-                <div class="about-hero-aside">
-                    <img alt="avatar" class="about-avatar"
-                        src="{{ asset_url('images/headavatar/head_avatar_problem.png') }}">
-                    <div class="about-status-list">
-                        <div class="about-status-pill">
-                            <span class="about-status-label">{{ t("about.status.focus") }}</span>
-                            <span class="about-status-value">{{ t("about.status.focus_value") }}</span>
-                        </div>
-                        <div class="about-status-pill">
-                            <span class="about-status-label">{{ t("about.status.status") }}</span>
-                            <span class="about-status-value">{{ t("about.status.status_value") }}</span>
-                        </div>
-                        <div class="about-status-pill">
-                            <span class="about-status-label">{{ t("about.status.location") }}</span>
-                            <span class="about-status-value">{{ t("about.status.location_value") }}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <header class="about-header">
+            <h1 class="about-name">陈翰杰 / Hanjie Chen</h1>
+            <p class="about-tagline">{{ t("about.tagline") }}</p>
+        </header>
+
+        <section class="about-site">
+            <p class="about-lead">{{ t("about.site.lead") }}</p>
+            <ul class="about-site-list">
+                {% for key, endpoint in [('home', 'index'), ('briefs', 'brief_latest'), ('notes', 'note_index')] %}
+                <li>
+                    <a class="about-site-term" href="{{ url_for(endpoint, lang=current_lang) }}">{{ t("about.site." ~ key ~ ".term") }}</a>
+                    {{- t("about.site." ~ key ~ ".text") }}
+                </li>
+                {% endfor %}
+            </ul>
         </section>
 
-        <section class="about-section about-panel">
-            <div class="about-section-heading">
-                <h2>{{ t("about.who.title") }}</h2>
+        <dl class="about-facts">
+            <div>
+                <dt>{{ t("about.source") }}</dt>
+                <dd>
+                    {% for repo in ['website', 'daily-brief', 'knowledge-base'] %}
+                    {%- if not loop.first %}<span class="about-facts-separator" aria-hidden="true"> · </span>{% endif -%}
+                    <a href="https://github.com/hanjie-chen/{{ repo }}" target="_blank" rel="noopener noreferrer">{{ repo }}</a>
+                    {%- endfor %}
+                </dd>
             </div>
-            <div class="about-grid-two">
-                <div class="about-info-card">
-                    <p>{{ t("about.who.p1") }}</p>
-                    <p>{{ t("about.who.p2") }}</p>
-                </div>
-                <div class="about-info-card">
-                    <p>{{ t("about.who.p3") }}</p>
-                    <p>{{ t("about.who.p4") }}</p>
-                </div>
+            <div>
+                <dt>{{ t("about.email") }}</dt>
+                <dd><a href="mailto:hanjie-chen@outlook.com">hanjie-chen@outlook.com</a></dd>
             </div>
-        </section>
-
-        <section class="about-section about-panel">
-            <div class="about-section-heading">
-                <h2>{{ t("about.how.title") }}</h2>
-            </div>
-            <div class="about-grid-two">
-                <div class="about-info-card">
-                    <p>{{ t("about.how.p1") }}</p>
-                    <p>{{ t("about.how.p2") }}</p>
-                </div>
-                <div class="about-info-card">
-                    <p>{{ t("about.how.p3") }}</p>
-                    <p>{{ t("about.how.p4") }}</p>
-                </div>
-            </div>
-        </section>
-
-        <section class="about-section about-panel">
-            <div class="about-section-heading">
-                <h2>{{ t("about.work.title") }}</h2>
-            </div>
-            <div class="about-skill-grid">
-                <article class="about-skill-card">
-                    <h3>{{ t("about.work.card1.title") }}</h3>
-                    <p>{{ t("about.work.card1.desc") }}</p>
-                </article>
-                <article class="about-skill-card">
-                    <h3>{{ t("about.work.card2.title") }}</h3>
-                    <p>{{ t("about.work.card2.desc") }}</p>
-                </article>
-                <article class="about-skill-card">
-                    <h3>{{ t("about.work.card3.title") }}</h3>
-                    <p>{{ t("about.work.card3.desc") }}</p>
-                </article>
-            </div>
-        </section>
-
-        <section class="about-section about-panel">
-            <div class="about-section-heading">
-                <h2>{{ t("about.projects.title") }}</h2>
-            </div>
-            <article class="about-project-card about-project-card-featured">
-                <div class="about-project-meta">github.com/hanjie-chen/website</div>
-                <h3>{{ t("about.projects.featured.title") }}</h3>
-                <p>
-                    {{ t("about.projects.featured.desc") }}
-                </p>
-                <p class="about-project-tags">Flask · Docker Compose · Nginx · Cloudflare · GCP · CI/CD · Terraform</p>
-            </article>
-        </section>
-
-        <section class="about-section about-panel">
-            <div class="about-section-heading">
-                <h2>{{ t("about.current.title") }}</h2>
-            </div>
-            <div class="about-status-grid">
-                <article class="about-mini-card">
-                    <h3>{{ t("about.current.card1.title") }}</h3>
-                    <p>{{ t("about.current.card1.desc") }}</p>
-                </article>
-                <article class="about-mini-card">
-                    <h3>{{ t("about.current.card2.title") }}</h3>
-                    <p>{{ t("about.current.card2.desc") }}</p>
-                </article>
-                <article class="about-mini-card">
-                    <h3>{{ t("about.current.card3.title") }}</h3>
-                    <p>{{ t("about.current.card3.desc") }}</p>
-                </article>
-                <article class="about-mini-card">
-                    <h3>{{ t("about.current.card4.title") }}</h3>
-                    <p>{{ t("about.current.card4.desc") }}</p>
-                </article>
-            </div>
-        </section>
-
-        <section class="about-section about-panel">
-            <div class="about-section-heading">
-                <h2>{{ t("about.write.title") }}</h2>
-            </div>
-            <div class="about-essay">
-                <p>{{ t("about.write.p1") }}</p>
-                <p>{{ t("about.write.p2") }}</p>
-                <p>{{ t("about.write.p3") }}</p>
-                <p>{{ t("about.write.p4") }}</p>
-                <p>{{ t("about.write.p5") }}</p>
-                <p>{{ t("about.write.p6") }}</p>
-                <p>{{ t("about.write.p7") }}</p>
-                <p>{{ t("about.write.p8") }}</p>
-            </div>
-        </section>
-
-        <section class="about-section about-panel" id="contact">
-            <div class="about-section-heading">
-                <h2>{{ t("about.contact.title") }}</h2>
-            </div>
-            <div class="about-contact-grid">
-                <a class="about-contact-card" href="mailto:hanjie-chen@outlook.com">
-                    <span class="about-contact-label">{{ t("about.contact.email") }}</span>
-                    <span class="about-contact-value">hanjie-chen@outlook.com</span>
-                </a>
-                <a class="about-contact-card" href="https://github.com/hanjie-chen" target="_blank" rel="noreferrer">
-                    <span class="about-contact-label">{{ t("about.contact.github") }}</span>
-                    <span class="about-contact-value">github.com/hanjie-chen</span>
-                </a>
-            </div>
-        </section>
+        </dl>
     </div>
 </div>
 {% endblock %}
