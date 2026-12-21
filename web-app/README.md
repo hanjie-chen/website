@@ -106,14 +106,22 @@ If registration is interrupted and you cannot sign in, run
 - Desktop: type `/login` and press Enter. The slash writes in place of the
   brand name, beside the moon. Any beginning of the command is enough: the rest
   shows in muted text, Tab or the right arrow fills it in, and Enter runs it.
-  Anything else is answered on the same line. Escape or clicking outside
-  dismisses it.
+  Anything else is answered on the same line. If the server confirms you are
+  already signed in, that is the answer too, with no passkey prompt and no
+  change to the session. Escape or clicking outside dismisses it.
 - Touch: hold the menu button for 550 ms (the settings control on wide screens),
   then tap **Sign in** on the Account row. On a narrow screen a keyboard user can
-  also press Shift+Enter on the menu button.
+  also press Shift+Enter on the menu button. Holding always opens the panel and
+  rechecks the session. When already signed in, the row offers **Passkeys** and
+  **Sign out** instead, and a stale **Sign in** button switches to them when
+  tapped, with no passkey prompt.
 - A normal menu click while signed out never reveals the login action. No
   browser preference survives logout. Once signed in, use Settings to manage
   keys or sign out. Always sign out before leaving a shared machine.
+- The site is a personal dashboard to open from anywhere, so session length
+  follows whose device it is. A passkey on the owner's own device keeps a long
+  session; scanning the QR code with a phone is for an unfamiliar computer and
+  keeps a short one.
 - A `platform` response gets a 30-day inactivity limit and a 90-day absolute
   limit. Other or absent attachment values, including typical phone-assisted
   sign-ins on a PC, get a fixed 24 hours. The browser reports attachment per

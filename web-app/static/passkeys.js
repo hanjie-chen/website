@@ -59,6 +59,12 @@
     renderActions();
   }
 
+  // Ask the server before a sign-in prompt: this page may predate a sign-in elsewhere
+  // or an expired session. If it cannot answer, the sign-in attempt reports the failure.
+  function checkSignedIn() {
+    return refreshSession().then(() => session.authenticated, () => false);
+  }
+
   function showStatus(message) {
     status.textContent = message;
     status.hidden = !message;
@@ -321,7 +327,11 @@
     });
   });
 
-  document.querySelectorAll("[data-auth-login]").forEach((button) => button.addEventListener("click", login));
+  document.querySelectorAll("[data-auth-login]").forEach((button) => button.addEventListener("click", async () => {
+    // Already signed in, the row has just swapped to its other actions, which is the answer.
+    if (await checkSignedIn()) button.parentElement.querySelector("[data-auth-manage]").focus();
+    else if (!dialog.open) login();
+  }));
   document.querySelectorAll("[data-auth-manage]").forEach((button) => button.addEventListener("click", manage));
   document.querySelectorAll("[data-auth-logout]").forEach((button) => button.addEventListener("click", signOut));
 
@@ -388,10 +398,17 @@
     command.addEventListener("focusout", (event) => {
       if (event.relatedTarget && !command.contains(event.relatedTarget)) closeCommand();
     });
-    command.addEventListener("submit", (event) => {
+    command.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!matchesLogin()) {
         commandStatus.textContent = dialog.dataset.commandHint;
+        return;
+      }
+      const typed = commandInput.value;
+      const signedIn = await checkSignedIn();
+      if (command.hidden || dialog.open || commandInput.value !== typed) return;
+      if (signedIn) {
+        commandStatus.textContent = dialog.dataset.signedIn;
         return;
       }
       closeCommand(true);
@@ -404,16 +421,17 @@
     let holdTimer;
     let suppressClick = false;
     let start;
+    // Opens on the account row as last known, then corrects it once the server answers.
     const reveal = () => {
-      if (session.authenticated) return;
       revealedLogin = button;
       open();
       renderActions();
+      refreshSession().catch(() => {});
     };
     toggle.dataset.authHold = "";
     toggle.addEventListener("pointerdown", (event) => {
       suppressClick = false;
-      if (session.authenticated || !event.isPrimary || event.button !== 0
+      if (!event.isPrimary || event.button !== 0
         || (touchOnly && event.pointerType !== "touch")) return;
       start = [event.clientX, event.clientY];
       holdTimer = setTimeout(() => {
@@ -446,10 +464,10 @@
     }, true);
     if (!touchOnly) {
       toggle.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" && event.shiftKey && !session.authenticated) {
+        if (event.key === "Enter" && event.shiftKey) {
           event.preventDefault();
           reveal();
-          button.focus();
+          button.parentElement.querySelector("button:not([hidden])").focus();
         }
       });
     }
