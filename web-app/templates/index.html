@@ -17,7 +17,8 @@
     {# The homepage is the system speaking to its owner; see "Homepage" in README.md. #}
     <div class="content-wrapper home-page-shell">
         <h1 class="home-greeting">
-            <span class="home-greeting-text">{{ greeting.text }}</span>
+            {# passkeys.js adds the name once the server confirms the owner is signed in. #}
+            <span class="home-greeting-text">{{ greeting.text }}<span data-owner-name hidden>{{ t("home.greeting.owner") }}</span></span>
             <time class="home-greeting-date" datetime="{{ greeting.date }}">{{ greeting.date_label }}</time>
         </h1>
 

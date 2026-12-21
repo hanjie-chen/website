@@ -383,7 +383,10 @@ immutable. Use the date and `hn_item_id` together to identify an item.
 
 The homepage is the interface between the site's owner and their personal
 system: the system speaking to its owner. It is not a news page and not an
-introduction to the site. The time-of-day greeting opens that voice.
+introduction to the site. The time-of-day greeting opens that voice. Visitors
+read the same page, greeted without a name; once the server confirms the owner
+is signed in, `passkeys.js` adds the name to the greeting. Being called by name
+is how the homepage shows the sign-in state.
 
 Today the system is the Daily Brief workflow (a scheduled pipeline with fixed
 LLM steps, not an agent), the knowledge base and the site itself. A module

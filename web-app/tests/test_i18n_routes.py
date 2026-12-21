@@ -278,12 +278,12 @@ def test_404_page_renders_in_site_shell(client, path, lang, heading, home_link):
 @pytest.mark.parametrize(
     ("hour", "minute", "zh_greeting", "en_greeting"),
     [
-        (4, 59, "晚上好，hanjie", "Good evening, hanjie"),
-        (5, 0, "早上好，hanjie", "Good morning, hanjie"),
-        (11, 59, "早上好，hanjie", "Good morning, hanjie"),
-        (12, 0, "下午好，hanjie", "Good afternoon, hanjie"),
-        (17, 59, "下午好，hanjie", "Good afternoon, hanjie"),
-        (18, 0, "晚上好，hanjie", "Good evening, hanjie"),
+        (4, 59, "晚上好", "Good evening"),
+        (5, 0, "早上好", "Good morning"),
+        (11, 59, "早上好", "Good morning"),
+        (12, 0, "下午好", "Good afternoon"),
+        (17, 59, "下午好", "Good afternoon"),
+        (18, 0, "晚上好", "Good evening"),
     ],
 )
 def test_console_greeting_follows_time_of_day(hour, minute, zh_greeting, en_greeting):
@@ -294,13 +294,15 @@ def test_console_greeting_follows_time_of_day(hour, minute, zh_greeting, en_gree
 
 
 @pytest.mark.parametrize(
-    ("path", "expected"),
+    ("path", "expected", "owner_name"),
     [
-        ("/zh/", "下午好，hanjie 10月5日 星期一"),
-        ("/en/", "Good afternoon, hanjie Mon, Oct 5"),
+        ("/zh/", "下午好 10月5日 星期一", "，hanjie"),
+        ("/en/", "Good afternoon Mon, Oct 5", ", hanjie"),
     ],
 )
-def test_homepage_opens_with_greeting_and_date(client, monkeypatch, path, expected):
+def test_homepage_opens_with_greeting_and_date(
+    client, monkeypatch, path, expected, owner_name
+):
     monkeypatch.setattr(
         app_module,
         "_console_now",
@@ -309,6 +311,9 @@ def test_homepage_opens_with_greeting_and_date(client, monkeypatch, path, expect
     soup = BeautifulSoup(client.get(path).get_data(as_text=True), "html.parser")
     greeting = soup.select_one("h1.home-greeting")
 
+    # Every reader gets the same page; the name waits hidden for the signed-in owner.
+    name = greeting.select_one("[data-owner-name][hidden]").extract()
+    assert name.get_text() == owner_name
     assert " ".join(greeting.get_text().split()) == expected
     assert greeting.select_one("time")["datetime"] == "2026-10-05"
 

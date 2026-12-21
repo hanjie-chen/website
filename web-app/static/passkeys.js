@@ -43,7 +43,9 @@
     return response.json();
   }
 
-  function renderActions() {
+  function renderSession() {
+    const ownerName = document.querySelector("[data-owner-name]");
+    if (ownerName) ownerName.hidden = !session.authenticated;
     document.querySelectorAll("[data-auth-actions]").forEach((actions) => {
       const login = actions.querySelector("[data-auth-login]");
       const revealed = login === revealedLogin && !session.authenticated;
@@ -56,7 +58,7 @@
 
   async function refreshSession() {
     session = await request("session");
-    renderActions();
+    renderSession();
   }
 
   // Ask the server before a sign-in prompt: this page may predate a sign-in elsewhere
@@ -428,7 +430,7 @@
     const reveal = () => {
       revealedLogin = button;
       open();
-      renderActions();
+      renderSession();
       refreshSession().catch(() => {});
     };
     toggle.dataset.authHold = "";
@@ -463,7 +465,7 @@
         return;
       }
       revealedLogin = null;
-      renderActions();
+      renderSession();
     }, true);
     if (!touchOnly) {
       toggle.addEventListener("keydown", (event) => {
