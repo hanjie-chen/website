@@ -79,9 +79,8 @@
     });
     showStatus("");
     if (!dialog.open) dialog.showModal();
-    // The login view hides while the device prompt is open, so it starts on the close control.
     const activeView = dialog.querySelector("[data-auth-view]:not([hidden])");
-    (activeView.querySelector("input, button:not([data-auth-retry], [hidden])") || dismiss).focus();
+    (activeView.querySelector("input, button:not([hidden])") || dismiss).focus();
   }
 
   async function run(action, onError) {
@@ -161,18 +160,22 @@
     retry.hidden = false;
   }
 
+  // The device's own prompt says what to do, so the dialog opens only to explain a failure.
   function login() {
     if (working) return;
-    showLoginAction();
-    showView("login");
+    dialog.close();
     run(async () => {
       await assertIdentity("login");
       location.reload();
+      // Stay busy until the reload replaces the page.
+      await new Promise(() => {});
     }, (error) => {
+      // Cancelled or timed out, which browsers do not tell apart: the way in is still there.
+      if (error.name === "NotAllowedError") return;
+      showLoginAction();
       // Retrying cannot help a browser without passkeys.
       if (error.message === "unavailable") retry.hidden = true;
-    }).then(() => {
-      if (dialog.open && !retry.closest("[hidden]")) retry.focus();
+      showView("login");
     });
   }
 

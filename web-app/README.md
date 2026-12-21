@@ -466,10 +466,11 @@ JSON 404 bodies.
 - The passkey dialog ([_passkeys_dialog.html](templates/_passkeys_dialog.html))
   takes the settings panel's surface: a title with a quiet close control, one
   status line under it in the site's voice, the view's content, then at most
-  one primary action filled with pine. While the device prompt is open the
-  login view only speaks. Its action returns when the prompt ends: retry after
-  a failure, sign in after a first enrollment, none when the browser has no
-  passkeys.
+  one primary action filled with pine. Signing in goes straight to the device's
+  own prompt, and success reloads the page. The dialog opens only when a sign-in
+  fails, to say why and offer a retry (none when the browser has no passkeys).
+  Cancelling, which browsers do not tell apart from a timeout, shows nothing.
+  After a first enrollment the dialog offers to sign in.
   Removing a key asks once more in place, in the danger color, instead of a
   browser confirm. Below 560px the dialog rises from the bottom edge.
 - Account actions in Settings and the mobile menu are one more settings row,

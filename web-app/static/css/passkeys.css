@@ -174,8 +174,7 @@
     background: var(--current-hover);
 }
 
-/* While the device prompt is open, the login view only speaks; its action returns when the prompt ends. */
-.passkeys-dialog[data-busy] [data-auth-view="login"],
+/* Without its action, the login view only speaks. */
 [data-auth-view="login"]:has(> [data-auth-retry][hidden]) {
     display: none;
 }
