@@ -71,7 +71,7 @@ services:
   nginx-modsecurity:
     # Production third-party images use a human-readable stable tag plus an
     # immutable multi-platform digest. Updates enter through reviewed PRs.
-    image: owasp/modsecurity-crs:4-nginx-alpine-202612181212@sha256:ca3f39c5032186456ee9ada762977e43ab6351b2409119234da24d0bb8f5cdfe
+    image: owasp/modsecurity-crs:4-nginx-alpine-202612200312@sha256:f6a6cbe6f1e23a36429038752e946a8f7c9a77496f794463918157846adc2ce1
     container_name: nginx-modsecurity
     ports:
       - "80:80"
