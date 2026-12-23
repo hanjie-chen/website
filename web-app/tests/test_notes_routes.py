@@ -323,17 +323,19 @@ def test_view_note_renders_nested_toc_markup(client, app):
     body = response.get_data(as_text=True)
 
     assert response.status_code == 200
-    assert "data-article-toc" in body
-    assert 'data-toc-id="intro"' in body
-    assert 'data-toc-id="setup"' in body
-    assert 'data-toc-id="git-add"' in body
-    assert "article-toc-subtree" in body
-    # Narrow screens get a folded copy that the scroll tracking leaves alone.
     soup = BeautifulSoup(body, "html.parser")
+    contents = soup.select_one("nav[data-article-toc]")
+    links = [link["href"] for link in contents.select("[data-toc-link]")]
+    assert links == ["#intro", "#setup"]
+    assert contents.select_one("li li a")["href"] == "#setup"
+    # The side contents need no visible label, only an accessible name.
+    assert contents["aria-label"] == "本页目录"
+    assert "本页目录" not in contents.get_text()
+    # Narrow screens get a folded copy that the scroll tracking leaves alone.
     disclosure = soup.select_one("details.article-toc-disclosure")
     assert disclosure.summary.get_text(strip=True) == "本页目录"
-    assert disclosure.select_one('a[href="#git-add"]') is not None
-    assert disclosure.select("[data-toc-node], [data-toc-link]") == []
+    assert disclosure.select_one('a[href="#setup"]') is not None
+    assert disclosure.select("[data-toc-link]") == []
 
 
 def test_view_note_includes_image_preview_modal_and_script(client, app):

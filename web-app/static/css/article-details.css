@@ -29,9 +29,7 @@
   }
 }
 
-.article-body h2[id],
-.article-body h3[id],
-.article-body h4[id] {
+.article-body :is(h2, h3, h4, h5, h6)[id] {
   scroll-margin-top: 88px;
 }
 
@@ -181,7 +179,8 @@
 .article-toc {
   position: sticky;
   top: 84px;
-  padding-top: 0.25rem;
+  /* The first entry sits on the breadcrumb's line. */
+  margin-top: -0.25rem;
   max-height: calc(100vh - 108px);
   overflow-y: auto;
   overflow-x: hidden;
@@ -191,13 +190,6 @@
 .article-toc::-webkit-scrollbar {
   width: 0;
   height: 0;
-}
-
-.article-toc-title {
-  margin: 0 0 0.6rem;
-  padding-left: 0.75rem;
-  font-size: 0.8rem;
-  color: var(--text-subtle);
 }
 
 /* The contents ride a faint track; the section being read lights its stretch.
@@ -218,54 +210,37 @@
   margin: 0;
 }
 
-.article-toc-subtree {
-  display: none;
-}
-
-.article-toc-item.is-expanded > .article-toc-subtree,
-.article-toc-disclosure .article-toc-subtree {
-  display: block;
-}
-
 .article-toc-list .article-toc-link {
   display: block;
   margin-left: -1px;
   padding: 0.3rem 0.5rem 0.3rem 0.75rem;
   border: 0;
   border-left: 2px solid transparent;
-  color: var(--text-subtle);
-  font-size: 0.86rem;
+  color: var(--text-soft);
+  font-size: 0.875rem;
   line-height: 1.4;
   text-decoration: none;
   overflow-wrap: anywhere;
   transition: color 0.2s ease, border-color 0.2s ease;
 }
 
+/* Both levels share one size; indentation and a quieter color set the second apart. */
+.article-toc-list .article-toc-link.level-2 {
+  padding-left: 1.75rem;
+  color: var(--text-subtle);
+}
+
 .article-toc-list .article-toc-link:hover {
   color: var(--text-strong);
 }
 
-.article-toc-item.is-current-branch > .article-toc-link:not(.is-active) {
+.article-toc-list .article-toc-link.is-current-branch {
   color: var(--text-emphasis);
 }
 
 .article-toc-list .article-toc-link.is-active {
   border-left-color: var(--current);
   color: var(--text-strong);
-}
-
-.article-toc-list .article-toc-link.level-1 {
-  color: var(--text-soft);
-  font-size: 0.9rem;
-}
-
-.article-toc-list .article-toc-link.level-2 {
-  padding-left: 1.5rem;
-}
-
-.article-toc-list .article-toc-link.level-3 {
-  padding-left: 2.25rem;
-  font-size: 0.82rem;
 }
 
 /* Narrow screens have no side column: the same contents fold under the meta line. */

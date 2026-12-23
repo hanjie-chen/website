@@ -9,8 +9,8 @@ from bs4 import BeautifulSoup
 from custom_md_extensions.note_link_extension import NOTE_LINK_PREFIX
 
 # The title is the note's single `#` heading and leaves the body, so the body's
-# outline starts at `##`. Those levels show as 1-3 in the table of contents.
-TOC_HEADINGS = ("h2", "h3", "h4")
+# outline starts below it.
+BODY_HEADINGS = ("h2", "h3", "h4", "h5", "h6")
 
 
 def _slugify_heading(text: str) -> str:
@@ -20,51 +20,40 @@ def _slugify_heading(text: str) -> str:
 
 
 def build_note_toc(note_content: str):
-    """Add stable heading ids and return a shallow TOC tree for note pages."""
-    soup = BeautifulSoup(note_content, "html.parser")
-    toc_items = []
-    slug_counts = {}
-    current_top = None
-    current_middle = None
+    """Add stable heading ids and return the outline shown beside the note.
 
-    for heading in soup.find_all(TOC_HEADINGS):
-        heading_text = heading.get_text(" ", strip=True)
-        if not heading_text:
+    The outline lists the two highest heading levels the note uses, whichever
+    they are: notes may start at `###`. Deeper headings only get ids.
+    """
+    soup = BeautifulSoup(note_content, "html.parser")
+    headings = []
+    slug_counts = {}
+
+    for heading in soup.find_all(BODY_HEADINGS):
+        text = heading.get_text(" ", strip=True)
+        if not text:
             continue
 
-        base_slug = _slugify_heading(heading_text)
-        slug_counts[base_slug] = slug_counts.get(base_slug, 0) + 1
-        heading_id = (
-            base_slug
-            if slug_counts[base_slug] == 1
-            else f"{base_slug}-{slug_counts[base_slug]}"
-        )
+        slug = _slugify_heading(text)
+        slug_counts[slug] = slug_counts.get(slug, 0) + 1
+        count = slug_counts[slug]
+        heading["id"] = slug if count == 1 else f"{slug}-{count}"
+        headings.append((heading.name, heading["id"], text))
 
-        heading["id"] = heading_id
-        toc_item = {
-            "id": heading_id,
-            "text": heading_text,
-            "level": TOC_HEADINGS.index(heading.name) + 1,
-            "children": [],
-        }
-
-        if toc_item["level"] == 1:
-            toc_items.append(toc_item)
+    listed = sorted({name for name, _, _ in headings})[:2]
+    toc_items = []
+    current_top = None
+    for name, heading_id, text in headings:
+        if name not in listed:
+            continue
+        level = listed.index(name) + 1
+        toc_item = {"id": heading_id, "text": text, "level": level, "children": []}
+        if level == 1:
             current_top = toc_item
-            current_middle = None
-        elif toc_item["level"] == 2:
-            if current_top is not None:
-                current_top["children"].append(toc_item)
-            else:
-                toc_items.append(toc_item)
-            current_middle = toc_item
+        if level == 1 or current_top is None:
+            toc_items.append(toc_item)
         else:
-            if current_middle is not None:
-                current_middle["children"].append(toc_item)
-            elif current_top is not None:
-                current_top["children"].append(toc_item)
-            else:
-                toc_items.append(toc_item)
+            current_top["children"].append(toc_item)
 
     return str(soup), toc_items
 

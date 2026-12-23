@@ -452,6 +452,13 @@ JSON 404 bodies.
 - Note text is 1.125rem (18px) from 768px up, where dense Chinese strokes read
   too small at 1rem and about 41 characters fill the 46rem line. Phones keep
   1.02rem. Code blocks and inline code scale with it.
+- A note's contents list sits to its right from 1100px up: the left side means
+  the place in the knowledge base, the right side the place in the note. It lists
+  the two highest heading levels the note uses, whichever they are, and never
+  expands or collapses, so only the mark of the current section moves. Deeper
+  headings get ids but no entry. Both levels share one size, set apart by
+  indentation and color. The side list has no visible label; narrower screens
+  fold the same list under the meta line, where the label is its control.
 - UI translations live in `i18n.py`. Switching the page language translates the
   interface only: notes and Daily Brief summaries keep their own language.
 - Use `asset_url(...)` for direct template references to site assets. It appends

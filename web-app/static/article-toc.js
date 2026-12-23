@@ -4,15 +4,18 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
-  const nodes = Array.from(toc.querySelectorAll("[data-toc-node]"));
-  const sections = nodes
-    .map((node) => {
-      const link = node.querySelector("[data-toc-link]");
-      const id = link.getAttribute("href")?.slice(1);
-      const section = id ? document.getElementById(id) : null;
-      return section ? { id, link, node, section } : null;
+  const sections = Array.from(toc.querySelectorAll("[data-toc-link]"))
+    .map((link) => {
+      const id = link.getAttribute("href").slice(1);
+      const parentItem = link.parentElement.parentElement.closest("li");
+      return {
+        id,
+        link,
+        parentLink: parentItem?.querySelector("[data-toc-link]"),
+        section: document.getElementById(id),
+      };
     })
-    .filter(Boolean);
+    .filter(({ section }) => section);
 
   if (sections.length === 0) {
     return;
@@ -20,49 +23,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let activeId = null;
 
-  const expandSubtree = (node) => {
-    if (!node) {
-      return;
-    }
-
-    node.classList.add("is-expanded");
-    node
-      .querySelectorAll("[data-toc-node]")
-      .forEach((childNode) => childNode.classList.add("is-expanded"));
-  };
-
-  const findScopeRoot = (node) => {
-    const rootAncestor = node.parentElement?.closest(
-      '[data-toc-node][data-toc-level="1"]'
-    );
-    return rootAncestor || node;
-  };
-
   const setActive = (nextActiveId) => {
-    sections.forEach(({ id, link, node }) => {
-      link.classList.toggle("is-active", id === nextActiveId);
-      node.classList.remove("is-expanded", "is-current-branch");
+    const active = sections.find(({ id }) => id === nextActiveId);
+    sections.forEach(({ link }) => {
+      link.classList.toggle("is-active", link === active?.link);
+      link.classList.toggle("is-current-branch", link === active?.parentLink);
     });
-
-    const activeEntry = sections.find(({ id }) => id === nextActiveId);
-    if (activeEntry) {
-      // Keep the current reading branch highlighted for orientation.
-      activeEntry.link.classList.add("is-active");
-
-      let currentNode = activeEntry.node;
-      while (currentNode?.matches("[data-toc-node]")) {
-        currentNode.classList.add("is-current-branch");
-        currentNode = currentNode.parentElement?.closest("[data-toc-node]");
-      }
-
-      // Once the reader is inside an h1 section, expose that whole subtree.
-      expandSubtree(findScopeRoot(activeEntry.node));
-
-      activeEntry.link.scrollIntoView({
-        block: "nearest",
-        inline: "nearest",
-      });
-    }
+    active?.link.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
 
   // The section being read is the last one whose heading has passed the
