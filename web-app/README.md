@@ -463,9 +463,14 @@ JSON 404 bodies.
   contents as a rail of dashes halfway down the right edge: long and short for
   the two levels, pine for the section being read. Dashes near the pointer grow
   in a wave, and the one under it shows its title and jumps on click. A panel
-  with the whole list was tried and covered the text. Phones and touch screens
-  below 1100px fold the list under the meta line instead, with a visible label
-  as its control.
+  with the whole list was tried and covered the text.
+- Narrower screens, and touch screens below 1100px, get a round button in the
+  bottom right corner, within the thumb's reach and clear of the top bar. It
+  leaves while the page moves and returns once it rests after scrolling back a
+  little, at the top or at the end: phones spend a tap on a gliding page on
+  stopping it, so a button shown then would miss its first tap. It opens the list as a sheet from the bottom edge, a native
+  popover, so it opens without JavaScript and closes on an outside tap or
+  Escape; choosing a section closes it too.
 - UI translations live in `i18n.py`. Switching the page language translates the
   interface only: notes and Daily Brief summaries keep their own language.
 - Use `asset_url(...)` for direct template references to site assets. It appends

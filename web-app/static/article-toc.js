@@ -4,19 +4,22 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
-  // Portrait screens show the same entries, in the same order, as dashes.
+  // The same entries, in the same order, are dashes on portrait screens and a
+  // sheet on touch screens.
   const rail = document.querySelector("[data-article-toc-rail]");
+  const sheet = document.querySelector("[data-article-toc-sheet]");
   const dashes = Array.from(rail.querySelectorAll("a"));
+  const sheetLinks = Array.from(sheet.querySelectorAll("a"));
 
-  const sections = Array.from(toc.querySelectorAll("[data-toc-link]"))
+  const sections = Array.from(toc.querySelectorAll("a"))
     .map((link, index) => {
       const id = link.getAttribute("href").slice(1);
       const parentItem = link.parentElement.parentElement.closest("li");
       return {
         id,
         link,
-        dash: dashes[index],
-        parentLink: parentItem?.querySelector("[data-toc-link]"),
+        copies: [dashes[index], sheetLinks[index]],
+        parentLink: parentItem?.querySelector("a"),
         section: document.getElementById(id),
       };
     })
@@ -45,10 +48,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const setActive = (nextActiveId) => {
     const active = sections.find(({ id }) => id === nextActiveId);
-    sections.forEach(({ link, dash }) => {
+    sections.forEach(({ link, copies }) => {
       link.classList.toggle("is-active", link === active?.link);
       link.classList.toggle("is-current-branch", link === active?.parentLink);
-      dash.classList.toggle("is-active", link === active?.link);
+      copies.forEach((copy) => copy.classList.toggle("is-active", link === active?.link));
     });
     active?.link.scrollIntoView({ block: "nearest", inline: "nearest" });
     placeMark();
@@ -120,6 +123,40 @@ document.addEventListener("DOMContentLoaded", () => {
     dashes.forEach((dash) => dash.style.removeProperty("--growth"));
   });
 
+  sheet.addEventListener("click", (event) => {
+    if (event.target.closest("a")) {
+      selectClicked(event);
+      sheet.hidePopover();
+    }
+  });
+  sheet.addEventListener("toggle", () => {
+    sheet.querySelector(".is-active")?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  });
+
+  // Browsers spend a tap on a gliding page on stopping it, so the button only
+  // shows while the page rests, when a tap reaches it: after scrolling back a
+  // little, at the top and at the end.
+  const button = document.querySelector("[data-article-toc-button]");
+  let lastScrollY = window.scrollY;
+  let scrolledBack = 0;
+  let restTimer = 0;
+  const showButtonAtRest = () => {
+    const shown = window.scrollY < 80 || scrolledBack > 24 || atPageEnd();
+    button.classList.toggle("is-away", !shown);
+  };
+  const updateButton = () => {
+    const delta = window.scrollY - lastScrollY;
+    if (delta === 0) {
+      return;
+    }
+    lastScrollY = window.scrollY;
+    scrolledBack = delta < 0 ? scrolledBack - delta : 0;
+    button.classList.add("is-away");
+    window.clearTimeout(restTimer);
+    restTimer = window.setTimeout(showButtonAtRest, 150);
+  };
+
+  window.addEventListener("scroll", updateButton, { passive: true });
   window.addEventListener("scroll", scheduleUpdate, { passive: true });
   window.addEventListener("resize", scheduleUpdate);
   update();

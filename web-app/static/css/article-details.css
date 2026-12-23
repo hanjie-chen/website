@@ -173,7 +173,9 @@
 }
 
 .article-toc-column,
-.article-toc-rail {
+.article-toc-rail,
+.article-toc-button,
+.article-toc-sheet {
   display: none;
 }
 
@@ -213,14 +215,10 @@
 
 /* Selectors carry two classes so prose list and link styles never reach them. */
 .article-toc .article-toc-list,
-.article-toc-disclosure .article-toc-list {
+.article-toc-sheet .article-toc-list {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-.article-toc-disclosure .article-toc-item {
-  margin: 0;
 }
 
 .article-toc-list .article-toc-link {
@@ -251,43 +249,6 @@
 
 .article-toc-list .article-toc-link.is-active {
   color: var(--text-strong);
-}
-
-/* Without a side column or a pointer for the rail, the same contents fold under
-   the meta line. */
-.article-toc-disclosure {
-  margin-top: 1.25rem;
-}
-
-.article-toc-disclosure summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--text-subtle);
-  font-size: 0.875rem;
-  list-style: none;
-  cursor: pointer;
-}
-
-.article-toc-disclosure summary::-webkit-details-marker {
-  display: none;
-}
-
-.article-toc-disclosure summary::after {
-  content: "▾";
-  transition: transform 0.2s ease;
-}
-
-.article-toc-disclosure[open] summary::after {
-  transform: rotate(180deg);
-}
-
-.article-toc-disclosure summary:hover {
-  color: var(--text-strong);
-}
-
-.article-toc-disclosure nav {
-  margin-top: 0.75rem;
 }
 
 /* Full-viewport dialog so a click outside the content lands on the dialog itself. */
@@ -459,15 +420,130 @@ html:has(.image-preview[open]) {
   .article-toc-dash:is(:hover, :focus-visible) .article-toc-dash-title {
     opacity: 1;
   }
+}
 
-  .article-toc-disclosure {
-    display: none;
+/*
+ * Without room for the side column or a pointer for the rail, a button in the
+ * thumb's corner opens the contents as a sheet from the bottom edge. Its lines
+ * repeat the rail: one long, two short, pine for the first.
+ */
+@media (max-width: 859.98px), (max-width: 1099.98px) and (hover: none) {
+  .article-toc-button {
+    position: fixed;
+    z-index: 20;
+    right: var(--page-gutter);
+    bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    display: grid;
+    align-content: center;
+    justify-items: end;
+    gap: 5px;
+    width: 46px;
+    height: 46px;
+    padding: 0 13px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface-popover);
+    box-shadow: 0 4px 16px var(--shadow-color-strong);
+    cursor: pointer;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s;
+  }
+
+  .article-toc-button span {
+    width: 11px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--text-soft);
+  }
+
+  .article-toc-button span:first-child {
+    width: 18px;
+    background: var(--current);
+  }
+
+  .article-toc-button.is-away {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s 0.2s;
+  }
+
+  .article-toc-sheet {
+    box-sizing: border-box;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 32rem;
+    max-height: 70dvh;
+    margin: 0 auto;
+    padding: 0.75rem var(--page-gutter) calc(1rem + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+    background: var(--surface-popover);
+    transform: translateY(100%);
+    transition: transform 0.28s cubic-bezier(0.3, 0.7, 0.2, 1),
+      display 0.28s allow-discrete, overlay 0.28s allow-discrete;
+  }
+
+  .article-toc-sheet::backdrop {
+    background: var(--backdrop);
+    opacity: 0;
+    transition: opacity 0.28s ease, display 0.28s allow-discrete,
+      overlay 0.28s allow-discrete;
+  }
+
+  .article-toc-sheet:popover-open {
+    display: block;
+    transform: none;
+  }
+
+  .article-toc-sheet:popover-open::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .article-toc-sheet:popover-open {
+      transform: translateY(100%);
+    }
+
+    .article-toc-sheet:popover-open::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* Rows a finger can hit, with room at the left for the chevron. */
+  .article-toc-sheet .article-toc-link {
+    position: relative;
+    padding: 0.7rem 0 0.7rem 1.1rem;
+    font-size: 1rem;
+  }
+
+  .article-toc-sheet .article-toc-link.level-2 {
+    padding-left: 2.1rem;
+  }
+
+  .article-toc-sheet .article-toc-link.is-active::before {
+    top: 1.05rem;
+    left: 0;
+  }
+}
+
+/* The page holds still behind the sheet. Only on touch: hiding a desktop
+   scrollbar would rewrap the text. */
+@media (max-width: 1099.98px) and (hover: none) {
+  html:has(.article-toc-sheet:popover-open) {
+    overflow: hidden;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .article-toc-dash::before,
-  .article-toc-dash-title {
+  .article-toc-dash-title,
+  .article-toc-button,
+  .article-toc-button.is-away,
+  .article-toc-sheet,
+  .article-toc-sheet::backdrop {
     transition: none;
   }
 }
@@ -477,10 +553,6 @@ html:has(.image-preview[open]) {
     display: block;
     align-self: stretch;
     max-width: 16rem;
-  }
-
-  .article-toc-disclosure {
-    display: none;
   }
 }
 

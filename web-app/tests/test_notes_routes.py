@@ -325,7 +325,7 @@ def test_view_note_renders_nested_toc_markup(client, app):
     assert response.status_code == 200
     soup = BeautifulSoup(body, "html.parser")
     contents = soup.select_one("nav[data-article-toc]")
-    links = [link["href"] for link in contents.select("[data-toc-link]")]
+    links = [link["href"] for link in contents.select("a")]
     assert links == ["#intro", "#setup"]
     assert contents.select_one("li li a")["href"] == "#setup"
     # The side contents need no visible label, only an accessible name.
@@ -337,11 +337,13 @@ def test_view_note_renders_nested_toc_markup(client, app):
         ("#intro", "Intro"),
         ("#setup", "Setup"),
     ]
-    # Phones get a folded copy that the scroll tracking leaves alone.
-    disclosure = soup.select_one("details.article-toc-disclosure")
-    assert disclosure.summary.get_text(strip=True) == "本页目录"
-    assert disclosure.select_one('a[href="#setup"]') is not None
-    assert disclosure.select("[data-toc-link]") == []
+    # Touch screens get a button that opens the same entries as a sheet.
+    button = soup.select_one("button[data-article-toc-button]")
+    sheet = soup.select_one("nav[data-article-toc-sheet]")
+    assert button["aria-label"] == "本页目录"
+    assert button["popovertarget"] == sheet["id"]
+    assert sheet.has_attr("popover")
+    assert [link["href"] for link in sheet.select("a")] == links
 
 
 def test_view_note_includes_image_preview_modal_and_script(client, app):

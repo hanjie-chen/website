@@ -94,7 +94,8 @@
  */
 .docs-tree-link::before,
 .notes-row::before,
-.article-toc-mark {
+.article-toc-mark,
+.article-toc-sheet .article-toc-link.is-active::before {
   content: "";
   position: absolute;
   width: 0.45rem;
@@ -336,7 +337,7 @@
   color: var(--text-muted);
 }
 
-/* The folded directory for narrow screens, styled like a note's folded contents. */
+/* The folded directory for narrow screens. */
 .notes-directory-disclosure {
   margin-bottom: 1.25rem;
 }

@@ -1,15 +1,14 @@
 {% extends "base.html"%}
 
-{# tracked: the side contents follow scrolling; the folded copy is a plain list. #}
-{% macro render_toc_items(items, tracked=true) %}
+{% macro render_toc_items(items) %}
 <ol class="article-toc-list">
     {% for item in items %}
     <li class="article-toc-item">
-        <a href="#{{ item.id }}" class="article-toc-link level-{{ item.level }}"{% if tracked %} data-toc-link{% endif %}>
+        <a href="#{{ item.id }}" class="article-toc-link level-{{ item.level }}">
             {{ item.text }}
         </a>
         {% if item.children %}
-        {{ render_toc_items(item.children, tracked) }}
+        {{ render_toc_items(item.children) }}
         {% endif %}
     </li>
     {% endfor %}
@@ -69,14 +68,6 @@
                         {%- endif %}
                     </p>
                     {% endif %}
-                    {% if toc_items %}
-                    <details class="article-toc-disclosure">
-                        <summary>{{ t("note.toc.title") }}</summary>
-                        <nav aria-label="{{ t('note.toc.title') }}">
-                            {{ render_toc_items(toc_items, tracked=false) }}
-                        </nav>
-                    </details>
-                    {% endif %}
                 </header>
                 {{ note_content|safe }}
             </article>
@@ -100,6 +91,15 @@
     {{ render_rail_link(child) }}
     {% endfor %}
     {% endfor %}
+</nav>
+
+<button type="button" class="article-toc-button" aria-label="{{ t('note.toc.title') }}"
+    popovertarget="article-toc-sheet" data-article-toc-button>
+    <span></span><span></span><span></span>
+</button>
+<nav class="article-toc-sheet" id="article-toc-sheet" aria-label="{{ t('note.toc.title') }}" popover
+    data-article-toc-sheet>
+    {{ render_toc_items(toc_items) }}
 </nav>
 {% endif %}
 
