@@ -55,6 +55,28 @@ def build_breadcrumbs(category_path: str, lang: str | None = None):
     return breadcrumbs
 
 
+# Characters the line above a note's title holds on a 360px phone.
+PHONE_TRAIL_WIDTH = 38
+
+
+def phone_trail_start(breadcrumbs: list[dict]) -> int:
+    """Return the first level that fits on a phone beside the note's date.
+
+    Leading levels go first, as the nearest folders say the most about a note;
+    the last one always stays.
+    """
+    separator = len(" / ")
+    date_width = len("2026-01-01")
+    for start in range(len(breadcrumbs)):
+        fold_width = len("…") + separator if start else 0
+        labels_width = sum(
+            len(crumb["label"]) + separator for crumb in breadcrumbs[start:]
+        )
+        if fold_width + labels_width + date_width <= PHONE_TRAIL_WIDTH:
+            return start
+    return max(len(breadcrumbs) - 1, 0)
+
+
 def _note_sort_key(note):
     # Most recently touched first; notes without history sink to the end.
     touched = note.updated_date or note.rollout_date or date.min

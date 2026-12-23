@@ -452,6 +452,11 @@ JSON 404 bodies.
 - Note text is 1.125rem (18px) from 768px up, where dense Chinese strokes read
   too small at 1rem and about 41 characters fill the 46rem line. Phones keep
   1.02rem. Code blocks and inline code scale with it.
+- A note opens with two lines: its folders and the date it last changed, set
+  small, then its title, so the title runs straight into the text. Folder pages
+  read in the same order. Below 768px the first line never wraps: the server
+  keeps the nearest folders that fit (`phone_trail_start`) and folds the rest
+  into a `…` link.
 - A note's contents list sits to its right from 1100px up: the left side means
   the place in the knowledge base, the right side the place in the note. It lists
   the two highest heading levels the note uses, whichever they are, and never

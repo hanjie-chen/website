@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from navigation import build_breadcrumbs, build_docs_context
+from navigation import build_breadcrumbs, build_docs_context, phone_trail_start
 
 TEST_DATE = date(2026, 1, 1)
 
@@ -77,6 +77,19 @@ def test_note_breadcrumbs_link_every_category_above_the_note():
             "url": "/en/notes/category/cloud-infra/terraform",
         },
     ]
+
+
+@pytest.mark.parametrize(
+    ("category", "start"),
+    [
+        ("", 0),
+        ("devops/k8s/01-objects", 0),
+        ("devops/linux-learn/services/ssh", 2),
+        ("a/folder-name-longer-than-any-phone-line", 1),
+    ],
+)
+def test_phone_trail_drops_leading_levels_until_it_fits(category, start):
+    assert phone_trail_start(build_breadcrumbs(category, lang="en")) == start
 
 
 @pytest.mark.parametrize("lang", ["", "en-US", "fr", " zh "])

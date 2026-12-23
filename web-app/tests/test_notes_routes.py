@@ -305,8 +305,9 @@ def test_view_note_uses_chinese_shell_labels(client, app):
 
     assert response.status_code == 200
     assert "作者" not in body
-    assert '发布 <time datetime="2026-01-01">' in body
-    assert '更新 <time datetime="2026-02-01">' in body
+    # Only the later of the two dates shows.
+    assert '<time datetime="2026-01-01">' not in body
+    assert '<time datetime="2026-02-01">' in body
     assert "本页目录" in body
 
 
@@ -419,9 +420,10 @@ def test_view_note_leaves_category_browsing_to_breadcrumbs(client, app):
         "/zh/notes/category/tests/shared"
     )
     assert "Primary Note" not in trail.get_text()
-    # Released and last updated on the same day: the date shows once.
-    assert body.count('<time datetime="2026-01-01">') == 1
-    assert "更新" not in body
+    # The folders and the date share one line above the title.
+    header = BeautifulSoup(body, "html.parser").select_one(".article-header")
+    assert header.select_one(".article-meta + h1") is not None
+    assert header.select_one(".article-meta time")["datetime"] == "2026-01-01"
 
 
 def test_note_page_keeps_internal_links_in_same_language_namespace(client, app):
@@ -443,6 +445,28 @@ def test_note_page_keeps_internal_links_in_same_language_namespace(client, app):
     assert 'href="/en/notes/category/tests/category"' in body
 
 
+def test_view_note_folds_a_long_trail_for_phones(client, app):
+    with app.app_context():
+        note = _insert_note(
+            title="Deep Note",
+            category="devops/docker-learn/03-images/popular-images",
+            file_path="devops/docker-learn/03-images/popular-images/deep.md",
+        )
+        _write_html(note, "<p>Deep</p>")
+
+    body = client.get(f"/zh/notes/{note.id}").get_data(as_text=True)
+    trail = BeautifulSoup(body, "html.parser").select_one("nav.docs-breadcrumb")
+
+    fold = trail.select_one("a.is-fold")
+    assert fold["href"] == "/zh/notes/category/devops/docker-learn/03-images"
+    assert fold["aria-label"] == "03-images"
+    assert [a.get_text() for a in trail.select("a.is-folded")] == [
+        "devops",
+        "docker-learn",
+        "03-images",
+    ]
+
+
 def test_view_note_shows_only_the_dates_it_knows(client, app):
     with app.app_context():
         undated = _insert_note(
@@ -462,10 +486,10 @@ def test_view_note_shows_only_the_dates_it_knows(client, app):
 
     body = client.get(f"/zh/notes/{undated.id}").get_data(as_text=True)
     meta = BeautifulSoup(body, "html.parser").select_one(".article-meta")
-    assert " ".join(meta.get_text().split()) == "更新 2026-03-04"
+    assert " ".join(meta.time.parent.get_text().split()) == "更新 2026-03-04"
 
     body = client.get(f"/zh/notes/{bare.id}").get_data(as_text=True)
-    assert BeautifulSoup(body, "html.parser").select_one(".article-meta") is None
+    assert BeautifulSoup(body, "html.parser").select_one(".article-meta time") is None
 
 
 def test_view_note_points_links_between_notes_at_their_pages(client, app):

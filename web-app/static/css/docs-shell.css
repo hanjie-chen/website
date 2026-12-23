@@ -141,10 +141,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.2rem 0.45rem;
-  margin-bottom: 0.9rem;
-  font-size: 0.875rem;
-  line-height: 1.5;
+  gap: inherit;
+}
+
+.docs-breadcrumb .is-fold {
+  display: none;
 }
 
 /* Scoped to the trail so prose link styles inside .article-body do not apply. */
@@ -182,10 +183,6 @@
 .article-page-title::before,
 .article-page-title::after {
   content: none;
-}
-
-.article-header .article-page-title {
-  margin-bottom: 0.75rem;
 }
 
 /*
@@ -424,6 +421,28 @@
   .docs-page-title,
   .article-header .article-page-title {
     font-size: 1.85rem;
+  }
+
+  /* One line on phones: the server picks the levels that fit, and a folder name
+     too long for the line on its own is cut short. */
+  .article-meta,
+  .docs-breadcrumb {
+    flex-wrap: nowrap;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .docs-breadcrumb .is-fold {
+    display: inline;
+  }
+
+  .docs-breadcrumb .is-folded {
+    display: none;
+  }
+
+  .docs-breadcrumb .docs-breadcrumb-link:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .notes-content .notes-title {

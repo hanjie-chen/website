@@ -44,7 +44,7 @@ from i18n import (
 )
 from import_notes import import_notes
 from models import Note, db
-from navigation import build_breadcrumbs, build_docs_context
+from navigation import build_breadcrumbs, build_docs_context, phone_trail_start
 from note_views import build_note_toc, note_html_path, resolve_note_links
 from owner_auth import init_auth
 
@@ -524,12 +524,14 @@ def view_note(lang, note_id):
 
     note_content = resolve_note_links(note_content, note_url_for_path)
     note_content, toc_items = build_note_toc(note_content)
+    breadcrumbs = build_breadcrumbs(note.category, lang=current_lang)
     return render_template(
         "note_details.html",
         note=note,
         note_content=note_content,
         toc_items=toc_items,
-        breadcrumbs=build_breadcrumbs(note.category, lang=current_lang),
+        breadcrumbs=breadcrumbs,
+        trail_start=phone_trail_start(breadcrumbs),
     )
 
 

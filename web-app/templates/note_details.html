@@ -42,32 +42,39 @@
         <div class="docs-layout article-layout">
             <article class="article-body">
                 <header class="article-header">
-                    {% if breadcrumbs %}
-                    <nav class="docs-breadcrumb" aria-label="Breadcrumb">
-                        {% for crumb in breadcrumbs %}
-                        {% if not loop.first %}
-                        <span class="docs-breadcrumb-separator" aria-hidden="true">/</span>
+                    {# Where the note sits and when it last changed, on one line. #}
+                    {% set shown_date = note.updated_date or note.rollout_date %}
+                    {% if breadcrumbs or shown_date %}
+                    <div class="article-meta">
+                        {% if breadcrumbs %}
+                        <nav class="docs-breadcrumb" aria-label="Breadcrumb">
+                            {# Phones fold the levels before trail_start into a link to the last of them. #}
+                            {% if trail_start %}
+                            {% set folded = breadcrumbs[trail_start - 1] %}
+                            <a href="{{ folded.url }}" class="docs-breadcrumb-link is-fold" aria-label="{{ folded.label }}">…</a>
+                            <span class="docs-breadcrumb-separator is-fold" aria-hidden="true">/</span>
+                            {% endif %}
+                            {% for crumb in breadcrumbs %}
+                            {% set folded_class = " is-folded" if loop.index0 < trail_start else "" %}
+                            <a href="{{ crumb.url }}" class="docs-breadcrumb-link{{ folded_class }}">{{ crumb.label }}</a>
+                            {% if not loop.last %}
+                            <span class="docs-breadcrumb-separator{{ folded_class }}" aria-hidden="true">/</span>
+                            {% endif %}
+                            {% endfor %}
+                        </nav>
                         {% endif %}
-                        <a href="{{ crumb.url }}" class="docs-breadcrumb-link">{{ crumb.label }}</a>
-                        {% endfor %}
-                    </nav>
+                        {% if breadcrumbs and shown_date %}
+                        <span class="docs-breadcrumb-separator" aria-hidden="true">·</span>
+                        {% endif %}
+                        {% if shown_date %}
+                        <span>
+                            <span class="visually-hidden">{{ t("note.meta.updated" if note.updated_date else "note.meta.published") }}</span>
+                            <time datetime="{{ shown_date }}">{{ shown_date }}</time>
+                        </span>
+                        {% endif %}
+                    </div>
                     {% endif %}
                     <h1 class="article-page-title">{{ note.title }}</h1>
-                    {# Each date shows only when known; an update on the release day adds nothing. #}
-                    {% set show_updated = note.updated_date and note.updated_date != note.rollout_date %}
-                    {% if note.rollout_date or show_updated %}
-                    <p class="article-meta">
-                        {%- if note.rollout_date %}
-                        {{ t("note.meta.published") }} <time datetime="{{ note.rollout_date }}">{{ note.rollout_date }}</time>
-                        {%- endif %}
-                        {%- if note.rollout_date and show_updated %}
-                        <span class="article-meta-separator" aria-hidden="true">·</span>
-                        {%- endif %}
-                        {%- if show_updated %}
-                        {{ t("note.meta.updated") }} <time datetime="{{ note.updated_date }}">{{ note.updated_date }}</time>
-                        {%- endif %}
-                    </p>
-                    {% endif %}
                 </header>
                 {{ note_content|safe }}
             </article>
