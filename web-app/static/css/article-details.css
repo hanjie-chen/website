@@ -172,7 +172,8 @@
   }
 }
 
-.article-toc-column {
+.article-toc-column,
+.article-toc-rail {
   display: none;
 }
 
@@ -252,7 +253,8 @@
   color: var(--text-strong);
 }
 
-/* Narrow screens have no side column: the same contents fold under the meta line. */
+/* Without a side column or a pointer for the rail, the same contents fold under
+   the meta line. */
 .article-toc-disclosure {
   margin-top: 1.25rem;
 }
@@ -379,6 +381,95 @@ html:has(.image-preview[open]) {
   margin: 0.9rem 0 0;
   text-align: center;
   color: var(--text-emphasis);
+}
+
+/*
+ * A portrait monitor has no room for the side column, but enough for a dash per
+ * heading, halfway down the right edge: long for the first level, short for the
+ * second, pine for the section being read. Dashes near the pointer grow (the
+ * script sets --growth from 0 to 1) and the one under it shows its title.
+ */
+@media (min-width: 860px) and (max-width: 1099.98px) and (hover: hover) {
+  .article-toc-rail {
+    display: block;
+    position: fixed;
+    z-index: 20;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+  }
+
+  .article-toc-dash {
+    --dash-width: 18px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    width: 3.75rem;
+    height: 14px;
+    padding-right: var(--page-gutter);
+  }
+
+  .article-toc-dash.level-2 {
+    --dash-width: 10px;
+  }
+
+  .article-toc-dash::before {
+    content: "";
+    width: calc(var(--dash-width) + var(--growth, 0) * 16px);
+    height: 2px;
+    border-radius: 2px;
+    background: var(--text-faint);
+    opacity: calc(0.55 + var(--growth, 0) * 0.45);
+    transition: width 0.14s ease-out, height 0.14s ease-out, opacity 0.14s ease-out,
+      background-color 0.2s ease;
+  }
+
+  .article-toc-dash:is(:hover, :focus-visible)::before {
+    height: 3px;
+    background: var(--text-strong);
+    opacity: 1;
+  }
+
+  .article-toc-dash.is-active::before {
+    background: var(--current);
+    opacity: 1;
+  }
+
+  /* The page color fades out around the title, so it stays readable where a long
+     one reaches over the text. */
+  .article-toc-dash-title {
+    position: absolute;
+    right: calc(100% + 0.75rem);
+    max-width: 20rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-strong);
+    background: var(--bg);
+    box-shadow: 0 0 0.5rem 0.5rem var(--bg);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+  }
+
+  .article-toc-dash:is(:hover, :focus-visible) .article-toc-dash-title {
+    opacity: 1;
+  }
+
+  .article-toc-disclosure {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .article-toc-dash::before,
+  .article-toc-dash-title {
+    transition: none;
+  }
 }
 
 @media (min-width: 1100px) {

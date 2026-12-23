@@ -331,7 +331,13 @@ def test_view_note_renders_nested_toc_markup(client, app):
     # The side contents need no visible label, only an accessible name.
     assert contents["aria-label"] == "本页目录"
     assert "本页目录" not in contents.get_text()
-    # Narrow screens get a folded copy that the scroll tracking leaves alone.
+    # Portrait screens get one dash per entry, in the same order.
+    dashes = soup.select("nav[data-article-toc-rail] a")
+    assert [(dash["href"], dash.get_text(strip=True)) for dash in dashes] == [
+        ("#intro", "Intro"),
+        ("#setup", "Setup"),
+    ]
+    # Phones get a folded copy that the scroll tracking leaves alone.
     disclosure = soup.select_one("details.article-toc-disclosure")
     assert disclosure.summary.get_text(strip=True) == "本页目录"
     assert disclosure.select_one('a[href="#setup"]') is not None

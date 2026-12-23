@@ -1,6 +1,6 @@
 {% extends "base.html"%}
 
-{# tracked: the side contents follow scrolling; the narrow-screen copy is a plain list. #}
+{# tracked: the side contents follow scrolling; the folded copy is a plain list. #}
 {% macro render_toc_items(items, tracked=true) %}
 <ol class="article-toc-list">
     {% for item in items %}
@@ -14,6 +14,11 @@
     </li>
     {% endfor %}
 </ol>
+{% endmacro %}
+
+{# One dash for a heading; its title shows beside it on hover or focus. #}
+{% macro render_rail_link(item) %}
+<a href="#{{ item.id }}" class="article-toc-dash level-{{ item.level }}"><span class="article-toc-dash-title">{{ item.text }}</span></a>
 {% endmacro %}
 
 
@@ -85,6 +90,18 @@
         </div>
     </div>
 </div>
+
+{% if toc_items %}
+{# Outside .content-wrapper, whose entrance animation would stop it from staying fixed. #}
+<nav class="article-toc-rail" aria-label="{{ t('note.toc.title') }}" data-article-toc-rail>
+    {% for item in toc_items %}
+    {{ render_rail_link(item) }}
+    {% for child in item.children %}
+    {{ render_rail_link(child) }}
+    {% endfor %}
+    {% endfor %}
+</nav>
+{% endif %}
 
 <dialog class="image-preview" aria-label="{{ t('note.image_preview.label') }}" data-image-preview-modal>
     <div class="image-preview-content">

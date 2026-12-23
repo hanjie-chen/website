@@ -458,8 +458,14 @@ JSON 404 bodies.
   expands or collapses: only the pine chevron moves, sliding down one column to
   the section being read, with no track or frame around the list. Deeper
   headings get ids but no entry. Both levels share one size, set apart by
-  indentation and color. The side list has no visible label; narrower screens
-  fold the same list under the meta line, where the label is its control.
+  indentation and color. The side list has no visible label.
+- From 860px to 1100px, a portrait monitor's width, a pointer device gets the
+  contents as a rail of dashes halfway down the right edge: long and short for
+  the two levels, pine for the section being read. Dashes near the pointer grow
+  in a wave, and the one under it shows its title and jumps on click. A panel
+  with the whole list was tried and covered the text. Phones and touch screens
+  below 1100px fold the list under the meta line instead, with a visible label
+  as its control.
 - UI translations live in `i18n.py`. Switching the page language translates the
   interface only: notes and Daily Brief summaries keep their own language.
 - Use `asset_url(...)` for direct template references to site assets. It appends
