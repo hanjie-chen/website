@@ -455,7 +455,8 @@ JSON 404 bodies.
 - A note's contents list sits to its right from 1100px up: the left side means
   the place in the knowledge base, the right side the place in the note. It lists
   the two highest heading levels the note uses, whichever they are, and never
-  expands or collapses, so only the mark of the current section moves. Deeper
+  expands or collapses: only the pine chevron moves, sliding down one column to
+  the section being read, with no track or frame around the list. Deeper
   headings get ids but no entry. Both levels share one size, set apart by
   indentation and color. The side list has no visible label; narrower screens
   fold the same list under the meta line, where the label is its control.
@@ -564,9 +565,9 @@ on both backgrounds.
   supplementary admonitions (note, tip, important), highlighted labels, and the
   hover fill of note rows, which are links.
 - **Pine** (`--current-*`, `#2e6b5e` / `#72b8a6`) marks where you are and what
-  responds to you within a page: the table-of-contents track, the chevron on
-  the current folder and on hovered rows, hover feedback on cards, focus
-  rings, and the fill of a dialog's one primary action.
+  responds to you within a page: the chevron on the current folder, on the
+  section being read in a note's contents and on hovered rows, hover feedback on
+  cards, focus rings, and the fill of a dialog's one primary action.
 
 The top bar keeps a single color, the moon. Its current page shows in bold with
 a neutral rule, and its controls hover with a neutral fill.

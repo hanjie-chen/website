@@ -22,6 +22,21 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   let activeId = null;
+  const mark = document.createElement("span");
+  mark.className = "article-toc-mark";
+  mark.setAttribute("aria-hidden", "true");
+
+  const placeMark = () => {
+    const link = toc.querySelector(".is-active");
+    if (!link) {
+      return;
+    }
+    mark.style.transform = `translateY(${link.offsetTop}px)`;
+    // Joining the page already in place keeps the first position from sliding.
+    if (!mark.isConnected) {
+      toc.append(mark);
+    }
+  };
 
   const setActive = (nextActiveId) => {
     const active = sections.find(({ id }) => id === nextActiveId);
@@ -30,6 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
       link.classList.toggle("is-current-branch", link === active?.parentLink);
     });
     active?.link.scrollIntoView({ block: "nearest", inline: "nearest" });
+    placeMark();
   };
 
   // The section being read is the last one whose heading has passed the
@@ -89,4 +105,6 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("scroll", scheduleUpdate, { passive: true });
   window.addEventListener("resize", scheduleUpdate);
   update();
+  // Entries move when the column's width or the font changes how they wrap.
+  new ResizeObserver(placeMark).observe(toc.querySelector("ol"));
 });

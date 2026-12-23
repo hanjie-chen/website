@@ -181,6 +181,8 @@
   top: 84px;
   /* The first entry sits on the breadcrumb's line. */
   margin-top: -0.25rem;
+  /* Room for the mark, which hangs outside the text. */
+  padding-left: 0.875rem;
   max-height: calc(100vh - 108px);
   overflow-y: auto;
   overflow-x: hidden;
@@ -192,13 +194,23 @@
   height: 0;
 }
 
-/* The contents ride a faint track; the section being read lights its stretch.
-   Selectors carry two classes so prose list and link styles never reach them. */
-.article-toc > .article-toc-list,
-.article-toc-disclosure nav > .article-toc-list {
-  border-left: 1px solid var(--border-subtle);
+/* The pine chevron beside the section being read (its shape is in
+   docs-shell.css). It keeps one column at the left for both levels, level with
+   an entry's first line; the script moves it from entry to entry. */
+.article-toc-mark {
+  top: calc(0.3rem + (0.875rem * 1.4 - 0.7rem) / 2);
+  left: 0;
+  pointer-events: none;
+  transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .article-toc-mark {
+    transition: none;
+  }
+}
+
+/* Selectors carry two classes so prose list and link styles never reach them. */
 .article-toc .article-toc-list,
 .article-toc-disclosure .article-toc-list {
   list-style: none;
@@ -212,21 +224,19 @@
 
 .article-toc-list .article-toc-link {
   display: block;
-  margin-left: -1px;
-  padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+  padding: 0.3rem 0.5rem 0.3rem 0;
   border: 0;
-  border-left: 2px solid transparent;
   color: var(--text-soft);
   font-size: 0.875rem;
   line-height: 1.4;
   text-decoration: none;
   overflow-wrap: anywhere;
-  transition: color 0.2s ease, border-color 0.2s ease;
+  transition: color 0.2s ease;
 }
 
 /* Both levels share one size; indentation and a quieter color set the second apart. */
 .article-toc-list .article-toc-link.level-2 {
-  padding-left: 1.75rem;
+  padding-left: 1rem;
   color: var(--text-subtle);
 }
 
@@ -239,7 +249,6 @@
 }
 
 .article-toc-list .article-toc-link.is-active {
-  border-left-color: var(--current);
   color: var(--text-strong);
 }
 
