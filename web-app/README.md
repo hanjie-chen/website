@@ -449,6 +449,9 @@ JSON 404 bodies.
   code blocks and tables reach both screen edges while their content starts on
   the text's line; tables scroll sideways, and their cells break only between
   words and phrases. On touch screens the copy control stays visible.
+- Note text is 1.125rem (18px) from 768px up, where dense Chinese strokes read
+  too small at 1rem and about 41 characters fill the 46rem line. Phones keep
+  1.02rem. Code blocks and inline code scale with it.
 - UI translations live in `i18n.py`. Switching the page language translates the
   interface only: notes and Daily Brief summaries keep their own language.
 - Use `asset_url(...)` for direct template references to site assets. It appends

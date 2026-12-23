@@ -20,6 +20,15 @@
   line-height: 1.78;
 }
 
+/* Dense Chinese strokes need a larger size at desk distance; about 41
+   characters fill the 46rem line. */
+@media (min-width: 768px) {
+  .article-body {
+    font-size: 1.125rem;
+    line-height: 1.8;
+  }
+}
+
 .article-body h2[id],
 .article-body h3[id],
 .article-body h4[id] {
