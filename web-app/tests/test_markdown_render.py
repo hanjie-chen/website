@@ -1,5 +1,8 @@
 from pathlib import Path
 
+import pytest
+from bs4 import BeautifulSoup
+
 from markdown_render_scripts import render_markdown_to_html
 
 
@@ -85,3 +88,73 @@ def test_latex_delimiters_render_as_math_placeholders(tmp_path):
     assert "\\sum_{i=1}^{n} i" in html
     assert "\\]</div>" in html
     assert '<div class="arithmatex">\\[\\int_0^1 x\\,dx\\]</div>' in html
+
+
+def test_code_block_at_the_list_text_column_stays_in_its_item(tmp_path):
+    html = _render(
+        "1. first:\n   ```bash\n   # one\n   a\n\n   # two\n   b\n   ```\n2. second\n",
+        tmp_path,
+    )
+    soup = BeautifulSoup(html, "html.parser")
+
+    items = soup.select("ol > li")
+    assert len(soup.find_all("ol")) == 1
+    assert len(items) == 2
+    # The code keeps its own lines, without the list's indentation.
+    assert items[0].select_one(".codehilite code").text == "# one\na\n\n# two\nb\n"
+    assert soup.select("p .codehilite") == []
+    assert "```" not in html
+
+
+def test_text_after_a_nested_code_block_stays_in_the_item(tmp_path):
+    html = _render(
+        "- item\n\n  ```yaml\n  a:\n    - b\n  ```\n\n  after\n\nout\n", tmp_path
+    )
+    soup = BeautifulSoup(html, "html.parser")
+
+    assert soup.select_one("li .codehilite code").text == "a:\n  - b\n"
+    assert [p.text for p in soup.select("li > p")] == ["item", "after"]
+    assert soup.find("p", string="out").find_parent("li") is None
+
+
+@pytest.mark.parametrize("gap", ["", ">\n"])
+def test_code_block_in_an_admonition_keeps_its_lines(tmp_path, gap):
+    html = _render(
+        f"> [!tip]\n>\n> before\n{gap}> ```shell\n> $ a\n> b\n> ```\n{gap}> after\n",
+        tmp_path,
+    )
+    tip = BeautifulSoup(html, "html.parser").select_one(".admonition.tip")
+
+    assert tip.select_one(".codehilite code").text == "$ a\nb\n"
+    assert [p.text for p in tip.find_all("p")] == ["Tip", "before", "after"]
+
+
+def test_admonition_ending_in_a_code_block_leaves_no_empty_paragraph(tmp_path):
+    html = _render("> [!note]\n>\n> ```shell\n> a\n> ```\n\nout\n", tmp_path)
+    note = BeautifulSoup(html, "html.parser").select_one(".admonition.note")
+
+    assert [p.text for p in note.find_all("p")] == ["Note"]
+
+
+@pytest.mark.parametrize("indent", [2, 4])
+def test_nested_bullets_follow_the_text_column(tmp_path, indent):
+    html = _render(f"- a\n{' ' * indent}- b\n- c\n", tmp_path)
+    soup = BeautifulSoup(html, "html.parser")
+
+    assert [li.text.strip() for li in soup.select("li li")] == ["b"]
+    assert len(soup.select("li")) == 3
+
+
+def test_unindented_line_continues_a_list_paragraph(tmp_path):
+    html = _render("- a\nstill a\n\nout\n", tmp_path)
+    soup = BeautifulSoup(html, "html.parser")
+
+    assert soup.li.text == "a\nstill a"
+    assert soup.p.text == "out"
+
+
+def test_list_like_text_in_code_is_left_alone(tmp_path):
+    code = "- a\n  - b\n\n1. c\n   d\n"
+    html = _render(f"```\n{code}```\n", tmp_path)
+
+    assert BeautifulSoup(html, "html.parser").code.text == code

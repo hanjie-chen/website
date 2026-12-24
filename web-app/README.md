@@ -15,7 +15,7 @@ publishing endpoint.
 | [config.py](config.py) | Environment configuration |
 | [models.py](models.py), [db_health.py](db_health.py) | Note metadata and deployment-time database assessment |
 | [import_notes.py](import_notes.py) | Note discovery, titles and dates, incremental import and deletion cleanup |
-| [markdown_render_scripts.py](markdown_render_scripts.py), [custom_md_extensions/](custom_md_extensions/) | Markdown rendering, image paths, links between notes and admonitions |
+| [markdown_render_scripts.py](markdown_render_scripts.py), [custom_md_extensions/](custom_md_extensions/) | Markdown rendering, nested blocks, image paths, links between notes and admonitions |
 | [note_views.py](note_views.py), [navigation.py](navigation.py) | Localized note views, TOC, note links, category tree and breadcrumbs |
 | [daily_briefs.py](daily_briefs.py) | Brief validation, JSON storage, current pointer and archive index |
 | [daily_brief_cleanup.py](daily_brief_cleanup.py) | Optional one-off retention cleanup |
@@ -206,6 +206,12 @@ Relative image paths resolve against the note's folder, whose `images/` and
 Links to other notes (`../ssh/client-guide.md`, or `/tools/git/commands.md` from
 the root) render as `/notes/path/<path>` and the note page points them at the
 target's current id; links to notes that are gone keep that path and return 404.
+
+Lists nest by the item's own text column, as in Typora and GitHub (two columns
+after `- `, three after `1. `), so a code block, paragraph or sublist written at
+that column stays in its item. Fenced code also works inside quotes and
+admonitions. [nested_block_extension.py](custom_md_extensions/nested_block_extension.py)
+adapts this to Python-Markdown, which nests by fixed steps of four.
 
 Notes have one language: `/en/` switches the interface, not the note.
 
@@ -447,8 +453,9 @@ JSON 404 bodies.
   padding plus its shell's, so text starts under the moon and ends under the
   menu button. Page shells add no side padding of their own. Below 768px, note
   code blocks and tables reach both screen edges while their content starts on
-  the text's line; tables scroll sideways, and their cells break only between
-  words and phrases. On touch screens the copy control stays visible.
+  the text's line; a code block inside a list, quote or admonition keeps to
+  that text's column. Tables scroll sideways, and their cells break only
+  between words and phrases. On touch screens the copy control stays visible.
 - Note text is 1.125rem (18px) from 768px up, where dense Chinese strokes read
   too small at 1rem and about 41 characters fill the 46rem line. Phones keep
   1.02rem. Code blocks and inline code scale with it.

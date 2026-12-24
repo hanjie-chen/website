@@ -6,13 +6,14 @@ import pymdownx.emoji
 from custom_md_extensions import (
     Gfm_Admonition_Extension,
     Image_Processor_Extension,
+    Nested_Block_Extension,
     Note_Link_Extension,
 )
 
 # Bump when rendered HTML changes for unchanged Markdown (extensions, post-processing).
 # Imports fold it into each note's content hash, so the next reindex re-renders
 # every note instead of keeping HTML produced by the previous renderer.
-RENDERER_VERSION = "4"
+RENDERER_VERSION = "5"
 
 
 def render_markdown_to_html(
@@ -33,12 +34,13 @@ def render_markdown_to_html(
     """
     # use entry point to specified the extension I need
     extensions = [
-        "fenced_code",
+        "pymdownx.superfences",
+        "pymdownx.highlight",
+        Nested_Block_Extension(),
         "footnotes",
         "tables",
         "md_in_html",
         "sane_lists",
-        "codehilite",
         "pymdownx.emoji",
         "pymdownx.arithmatex",
         Gfm_Admonition_Extension(),
@@ -48,7 +50,11 @@ def render_markdown_to_html(
 
     my_extension_configs = {
         # Unlabeled fences stay plain text: a guessed lexer miscolors prose-like output.
-        "codehilite": {"linenums": False, "guess_lang": False},
+        "pymdownx.highlight": {
+            "css_class": "codehilite",
+            "linenums": False,
+            "guess_lang": False,
+        },
         "pymdownx.emoji": {
             "emoji_index": pymdownx.emoji.gemoji,
             "emoji_generator": pymdownx.emoji.to_alt,

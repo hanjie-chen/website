@@ -80,6 +80,17 @@
   .article-body .codehilite pre {
     padding-inline: var(--page-gutter);
   }
+
+  /* One inside a list, quote or admonition keeps to that text's own column. */
+  .article-body :is(li, blockquote, .admonition) .codehilite {
+    margin-inline: 0;
+    border-inline: 1px solid var(--border-subtle);
+    border-radius: 10px;
+  }
+
+  .article-body :is(li, blockquote, .admonition) .codehilite pre {
+    padding-inline: 1rem;
+  }
 }
 
 .code-copy-btn.is-copied {
@@ -88,12 +99,8 @@
   color: var(--success-text);
 }
 
-/* for inline code */
-p code,
-li code,
-blockquote code,
-td code,
-th code {
+/* for inline code, not a code block inside a list or quote */
+:is(p, li, blockquote, td, th) code:not(pre code) {
   background-color: var(--code-inline-bg);
   color: var(--code-inline-text);
   padding: 0.12rem 0.34rem 0.16rem;
