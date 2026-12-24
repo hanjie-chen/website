@@ -16,13 +16,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Prose keeps a readable measure. */
+/* Prose keeps a readable measure. Its ink is a step lighter than the headings',
+   so they stand out without marks of their own. */
 .article-body {
   justify-self: center;
   width: 100%;
   max-width: 46rem;
   min-width: 0;
-  color: var(--text-emphasis);
+  color: var(--text-soft);
   font-size: 1.02rem;
   line-height: 1.78;
 }
@@ -51,8 +52,9 @@
   margin-bottom: 1.2rem;
 }
 
-.article-body p {
-  color: var(--text-prose);
+/* A code span's background already sets it apart. */
+.article-body code {
+  color: inherit;
 }
 
 .article-body strong {
@@ -79,7 +81,6 @@
 
 .article-body li {
   margin-bottom: 0.45rem;
-  color: var(--text-prose);
 }
 
 .article-body li > ul,

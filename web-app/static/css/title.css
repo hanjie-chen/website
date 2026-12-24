@@ -1,12 +1,14 @@
 /* The page title is the note's single `#` heading, so the body's outline
-   starts at `##` and steps down by size and weight alone. */
+   starts at `##`. Only `##` carries a line, solid across the column: it tells a
+   new section from the parts within one, even when a part's heading is alone on
+   the screen. */
 .article-body h2,
 .article-body h3,
 .article-body h4 {
   display: block;
   margin-bottom: 0.7rem;
   padding: 0;
-  color: var(--text-heading);
+  color: var(--text-strong);
   line-height: 1.3;
   letter-spacing: -0.01em;
   scroll-margin-top: 88px;
@@ -23,14 +25,18 @@
 
 .article-body h2 {
   margin-top: 3rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--text-faint);
   font-size: 1.6rem;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .article-body h3 {
   margin-top: 2.4rem;
+  margin-bottom: 0.6rem;
   font-size: 1.3rem;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .article-body h4 {
@@ -40,7 +46,18 @@
   color: var(--text-emphasis);
 }
 
-@media (max-width: 768px) {
+/* Text is larger from here up (article-details.css), so headings keep their lead. */
+@media (min-width: 768px) {
+  .article-body h2 {
+    font-size: 1.75rem;
+  }
+
+  .article-body h3 {
+    font-size: 1.4375rem;
+  }
+}
+
+@media (max-width: 767.98px) {
   .article-body h2 {
     margin-top: 2.4rem;
   }
