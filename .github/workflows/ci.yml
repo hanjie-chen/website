@@ -150,6 +150,9 @@ jobs:
       - name: Test deployment image cleanup
         run: python3 -m unittest discover -s scripts/deploy/tests -p 'test_*.py' -v
 
+      - name: Test notes sync
+        run: python3 -m unittest discover -s articles-sync/tests -p 'test_*.py' -v
+
       # 跑 web-app tests.
       - name: Build web-app (test)
         run: docker compose -f compose.yml -f compose.dev.yml build web-app

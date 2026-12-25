@@ -14,6 +14,7 @@ database import and HTML rendering belong to
 | [init.sh](init.sh) | Initial clone or update, cron installation and foreground cron daemon |
 | [update-articles.sh](update-articles.sh) | Fetch/reset the mirror and conditionally request reindexing |
 | [cron-heartbeat-sync.sh](cron-heartbeat-sync.sh) | Log a scheduled run and execute the update as `appuser` |
+| [tests/](tests/) | Update script tests against local repositories |
 
 The container starts through tini. Root installs/runs cron; initialization and
 scheduled Git operations switch to `appuser`. The source directory must be
@@ -41,11 +42,14 @@ An update sets the configured origin, fetches the branch (once with
 mirror: tracked local changes and untracked files/directories can be discarded.
 Do not use the source volume as a developer working copy.
 
-The script attempts a replacement clone when `.git` is missing, origin
-cannot be updated, or fetch fails. This requires access to the directory's parent
-and the ability to replace the source directory; a successful fallback is not
-guaranteed for every permissions or mount failure. Reset/clean failures return
-nonzero rather than triggering another reclone.
+When `.git` is missing or an update step fails, the script clones the branch again
+into `.reclone` inside the source directory and swaps in only the new `.git`. The
+directory is a volume mount and cannot itself be replaced, and the notes stay in
+place throughout. If the clone fails too, for example while GitHub is unreachable,
+the run returns nonzero and leaves the mirror as it was.
+
+Runs take a lock on the source directory, so startup, cron, deployments, Content
+Sync and manual runs wait for one another instead of overlapping.
 
 ### Reindex Trigger
 
@@ -108,12 +112,9 @@ messages separately, then check web-app logs and token configuration without
 printing the token. Web-app import may also skip unchanged canonical HTML; see
 [Rebuild Behavior](../web-app/README.md#rebuild-behavior).
 
-The update script has no synchronization lock. Workflow concurrency coordinates
-GitHub-triggered production jobs, but does not serialize the container's cron or
-manual invocations with them; avoid overlapping updates when troubleshooting.
-
 When editing shell scripts, run from the repository root:
 
 ```bash
+python3 -m unittest discover -s articles-sync/tests -p 'test_*.py' -v
 shellcheck -x infra/gcp/*.sh scripts/deploy/*.sh articles-sync/*.sh
 ```

@@ -21,24 +21,35 @@ reindex_failed() {
     fi
 }
 
-reclone_repository() {
-    parent_dir="$(dirname "$ARTICLES_DIR")"
-    repo_name="$(basename "$ARTICLES_DIR")"
-    tmp_dir="${parent_dir}/.${repo_name}.reclone.$$"
+update_mirror() {
+    # Track the configured remote explicitly so a recreated repository with the same name
+    # can still be mirrored without depending on local branch history.
+    /usr/bin/git remote set-url origin "$GITHUB_REPO" || return 1
 
-    log_message "Recloning article repository from scratch"
+    # Mirrors cloned before notes were dated are shallow: fetch their history once.
+    fetch_args=""
+    if [ "$(/usr/bin/git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
+        fetch_args="--unshallow"
+    fi
 
-    rm -rf "$tmp_dir"
-    mkdir -p "$parent_dir"
+    # shellcheck disable=SC2086 # fetch_args is empty or a single flag.
+    /usr/bin/git fetch $fetch_args origin "$REPO_BRANCH" &&
+        /usr/bin/git reset --hard FETCH_HEAD &&
+        /usr/bin/git clean -fd
+}
 
-    if /usr/bin/git clone -b "$REPO_BRANCH" "$GITHUB_REPO" "$tmp_dir"; then
-        rm -rf "$ARTICLES_DIR"
-        mv "$tmp_dir" "$ARTICLES_DIR"
-    else
-        rm -rf "$tmp_dir"
-        log_message "Repository reclone failed"
+# The articles directory is a volume mount, so it cannot be removed or replaced.
+# Only its .git is, once the new clone is complete; the notes stay in place.
+rebuild_repository() {
+    rm -rf .reclone
+    if ! /usr/bin/git clone --no-checkout -b "$REPO_BRANCH" "$GITHUB_REPO" .reclone; then
+        rm -rf .reclone
+        log_message "Repository reclone failed, keeping the current files"
         exit 1
     fi
+    rm -rf .git
+    mv .reclone/.git .git
+    rmdir .reclone
 }
 
 echo "----------------------------------------"
@@ -46,55 +57,35 @@ log_message "Starting articles synchronization"
 log_message "Using GITHUB_REPO: $GITHUB_REPO"
 log_message "Using REPO_BRANCH: $REPO_BRANCH"
 
-# This service mirrors the branch, with full history so the web app can date notes.
-if [ ! -d "$ARTICLES_DIR/.git" ]; then
-    log_message "$ARTICLES_DIR is not a git repository, rebuilding local mirror"
-    reclone_repository
-fi
-
-# go to articles dir
 cd "$ARTICLES_DIR" || {
     log_message "Failed to change directory to $ARTICLES_DIR"
     exit 1
 }
 
-# get current HEAD
-before_head="$(/usr/bin/git rev-parse HEAD 2>/dev/null || true)"
-
-# Track the configured remote explicitly so a recreated repository with the same name
-# can still be mirrored without depending on local branch history.
-if ! /usr/bin/git remote set-url origin "$GITHUB_REPO"; then
-    log_message "Failed to update origin URL, rebuilding local mirror"
-    reclone_repository
-    cd "$ARTICLES_DIR" || {
-        log_message "Failed to change directory to $ARTICLES_DIR after reclone"
-        exit 1
-    }
+# Startup, cron, deploys and Content Sync can overlap: run them one at a time.
+# The lock is on the shared directory itself and ends with this process.
+exec 9<.
+if ! flock -n 9; then
+    log_message "Another sync is running, waiting for it to finish"
+    flock 9
 fi
 
-# Mirrors cloned before notes were dated are shallow: fetch their history once.
-fetch_args=""
-if [ "$(/usr/bin/git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
-    fetch_args="--unshallow"
+before_head=""
+if [ -d .git ]; then
+    before_head="$(/usr/bin/git rev-parse HEAD 2>/dev/null || true)"
 fi
 
-# shellcheck disable=SC2086 # fetch_args is empty or a single flag.
-if /usr/bin/git fetch $fetch_args origin "$REPO_BRANCH"; then
-    log_message "Git fetch successful"
+# This service mirrors the branch, with full history so the web app can date notes.
+if [ -d .git ] && update_mirror; then
+    log_message "Local mirror updated"
 else
-    log_message "Git fetch failed, rebuilding local mirror"
-    reclone_repository
-    cd "$ARTICLES_DIR" || {
-        log_message "Failed to change directory to $ARTICLES_DIR after reclone"
+    log_message "Local mirror missing or unusable, recloning"
+    rebuild_repository
+    if ! update_mirror; then
+        log_message "Update failed after recloning"
         exit 1
-    }
-fi
-
-if /usr/bin/git reset --hard FETCH_HEAD && /usr/bin/git clean -fd; then
-    log_message "Local mirror reset to remote branch state"
-else
-    log_message "Failed to reset working tree to fetched state"
-    exit 1
+    fi
+    log_message "Local mirror rebuilt"
 fi
 
 # check if repo changed
