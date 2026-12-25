@@ -459,7 +459,9 @@ JSON 404 bodies.
   code blocks and tables reach both screen edges while their content starts on
   the text's line; a code block inside a list, quote or admonition keeps to
   that text's column. Tables scroll sideways, and their cells break only
-  between words and phrases. On touch screens the copy control stays visible.
+  between words and phrases.
+- A code block's copy control straddles its top border, so it covers no code and
+  adds no row. It appears on hover, and stays visible on touch screens.
 - Note text is 1.125rem (18px) from 768px up, where dense Chinese strokes read
   too small at 1rem and about 41 characters fill the 46rem line. Phones keep
   1.02rem. Code blocks and inline code scale with it.

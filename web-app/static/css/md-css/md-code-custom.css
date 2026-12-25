@@ -16,15 +16,18 @@
   line-height: 1.55;
 }
 
+/* The copy control straddles the top border: it uses the empty space around the
+   line, so it never covers code and the block needs no extra row for it. */
 .code-copy-btn {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
+  top: 0;
+  right: 1rem;
   z-index: 2;
-  border: 1px solid var(--border-subtle);
+  transform: translateY(-50%);
+  border: 1px solid var(--border);
   border-radius: 999px;
   padding: 0.24rem 0.62rem;
-  background: var(--code-button-bg);
+  background: var(--surface-popover);
   color: var(--text-muted);
   font-size: 0.72rem;
   font-weight: 500;
@@ -43,7 +46,6 @@
 /* Neutral hover, like the top bar. */
 .code-copy-btn:hover {
   background: var(--surface-hover);
-  border-color: var(--border);
   color: var(--text-strong);
 }
 
@@ -52,17 +54,17 @@
   outline-offset: 2px;
 }
 
-/*
- * Touch screens have no hover, so the copy control stays in view. It sits over
- * the first line there, so it is opaque and clears a margin of the block's own
- * fill around itself, leaving no cut-off glyphs at its edges.
- */
+/* Touch screens have no hover, so the copy control stays in view there, with a
+   larger area to tap than it shows. */
 @media (hover: none) {
   .code-copy-btn {
-    right: 0.45rem;
-    background: var(--surface-popover);
-    box-shadow: 0 0 0 0.45rem var(--code-bg);
     opacity: 1;
+  }
+
+  .code-copy-btn::after {
+    content: "";
+    position: absolute;
+    inset: -0.7rem -0.6rem;
   }
 }
 
@@ -81,6 +83,10 @@
     padding-inline: var(--page-gutter);
   }
 
+  .article-body .codehilite .code-copy-btn {
+    right: var(--page-gutter);
+  }
+
   /* One inside a list, quote or admonition keeps to that text's own column. */
   .article-body :is(li, blockquote, .admonition) .codehilite {
     margin-inline: 0;
@@ -91,10 +97,16 @@
   .article-body :is(li, blockquote, .admonition) .codehilite pre {
     padding-inline: 1rem;
   }
+
+  .article-body :is(li, blockquote, .admonition) .codehilite .code-copy-btn {
+    right: 1rem;
+  }
 }
 
 .code-copy-btn.is-copied {
-  background: var(--success-bg);
+  /* The tint is translucent; the solid fill under it hides the border line. */
+  background: linear-gradient(var(--success-bg), var(--success-bg)),
+    var(--surface-popover);
   border-color: var(--success-border);
   color: var(--success-text);
 }
