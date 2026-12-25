@@ -158,3 +158,53 @@ def test_list_like_text_in_code_is_left_alone(tmp_path):
     html = _render(f"```\n{code}```\n", tmp_path)
 
     assert BeautifulSoup(html, "html.parser").code.text == code
+
+
+@pytest.mark.parametrize(
+    ("markdown", "tag"), [("why:\n1. a\n2. b\n", "ol"), ("why:\n- a\n- b\n", "ul")]
+)
+def test_list_starts_right_under_a_paragraph(tmp_path, markdown, tag):
+    soup = BeautifulSoup(_render(markdown, tmp_path), "html.parser")
+
+    assert soup.p.text == "why:"
+    assert [li.text for li in soup.select(f"{tag} > li")] == ["a", "b"]
+
+
+def test_list_starts_right_under_a_paragraph_in_an_item_or_quote(tmp_path):
+    html = _render("- a\n\n  why:\n  - b\n    - c\n\n> why:\n> - d\n", tmp_path)
+    soup = BeautifulSoup(html, "html.parser")
+
+    assert [p.text for p in soup.select("li > p")] == ["a", "why:"]
+    assert [li.contents[0].strip() for li in soup.select("li li")] == ["b", "c"]
+    assert soup.select_one("blockquote > p").text == "why:"
+    assert soup.select_one("blockquote > ul > li").text == "d"
+
+
+@pytest.mark.parametrize("line", ["2026. was a year", "-5 degrees", "- "])
+def test_wrapped_text_that_resembles_an_item_starts_no_list(tmp_path, line):
+    soup = BeautifulSoup(_render(f"text\n{line}\n", tmp_path), "html.parser")
+
+    assert soup.find(["ol", "ul"]) is None
+
+
+def test_wrapped_item_text_keeps_the_list_tight(tmp_path):
+    soup = BeautifulSoup(_render("- a\n  more\n- b\n", tmp_path), "html.parser")
+
+    assert len(soup.select("ul > li")) == 2
+    assert soup.find("p") is None
+
+
+@pytest.mark.parametrize(("start", "end"), [("$$", "$$"), ("\\[", "\\]")])
+def test_formula_lines_that_begin_with_a_sign_stay_in_the_formula(tmp_path, start, end):
+    html = _render(f"{start}\na\n- b\n+ c\n{end}\n\nwhy:\n- d\n", tmp_path)
+    soup = BeautifulSoup(html, "html.parser")
+
+    assert soup.select_one("div.arithmatex").text == "\\[\na\n- b\n+ c\n\\]"
+    assert [li.text for li in soup.select("li")] == ["d"]
+
+
+def test_list_right_under_a_quote_stands_outside_it(tmp_path):
+    soup = BeautifulSoup(_render("> quote\n- a\n", tmp_path), "html.parser")
+
+    assert soup.li.text == "a"
+    assert soup.li.find_parent("blockquote") is None

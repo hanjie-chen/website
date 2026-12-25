@@ -209,7 +209,8 @@ target's current id; links to notes that are gone keep that path and return 404.
 
 Lists nest by the item's own text column, as in Typora and GitHub (two columns
 after `- `, three after `1. `), so a code block, paragraph or sublist written at
-that column stays in its item. Fenced code also works inside quotes and
+that column stays in its item. A list may follow a paragraph without a blank line,
+if it is bulleted or starts at 1. Fenced code also works inside quotes and
 admonitions. [nested_block_extension.py](custom_md_extensions/nested_block_extension.py)
 adapts this to Python-Markdown, which nests by fixed steps of four.
 

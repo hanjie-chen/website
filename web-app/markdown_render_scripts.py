@@ -13,7 +13,7 @@ from custom_md_extensions import (
 # Bump when rendered HTML changes for unchanged Markdown (extensions, post-processing).
 # Imports fold it into each note's content hash, so the next reindex re-renders
 # every note instead of keeping HTML produced by the previous renderer.
-RENDERER_VERSION = "5"
+RENDERER_VERSION = "6"
 
 
 def render_markdown_to_html(
