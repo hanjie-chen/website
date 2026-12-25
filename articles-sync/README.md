@@ -57,8 +57,9 @@ Use the same non-empty `REIMPORT_ARTICLES_TOKEN` in both services. The client ca
 omit the header, but the web app rejects anonymous reindexing; see
 [Reindex Authentication](../web-app/README.md#reindex-authentication).
 
-Content Sync runs the script with `REQUIRE_REINDEX=1`: it reindexes even when HEAD
-is unchanged, and a failed POST or missing `WEB_APP_REINDEX_URL` fails the run.
+Deployments and Content Sync run the script with `REQUIRE_REINDEX=1`: it reindexes
+even when HEAD is unchanged, and a failed POST or missing `WEB_APP_REINDEX_URL`
+fails the run. A deployment does this so a renderer change reaches every note.
 After fixing the endpoint or token, rerun Content Sync to recover; unchanged
 notes are skipped by the web app's incremental import.
 
@@ -80,7 +81,7 @@ read-only in the web app.
 | `TZ` | Compose sets `UTC` |
 | `WEB_APP_REINDEX_URL` | Unset in the script; Compose sets `http://web-app:5000/internal/reindex` |
 | `REIMPORT_ARTICLES_TOKEN` | Unset by default; must match the web app token for successful reindexing |
-| `REQUIRE_REINDEX` | Unset by default; Content Sync passes `1` to always reindex and fail on reindex errors |
+| `REQUIRE_REINDEX` | Unset by default; deployments and Content Sync pass `1` to always reindex and fail on reindex errors |
 
 If changing the source mount path, update the Compose health check too: it
 currently checks the literal `/articles/src/.git` path.

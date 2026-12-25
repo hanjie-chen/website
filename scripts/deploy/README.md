@@ -52,7 +52,11 @@ DEPLOY_SHA=<commit_sha>
 tags, records running third-party image references, explicitly pulls all four
 service images, applies Compose,
 reloads Nginx, then checks database readiness,
-service health, HTTP smoke paths and third-party image references.
+service health, HTTP smoke paths and third-party image references. Last, it runs
+the [articles-sync](../../articles-sync/README.md#reindex-trigger) update with a
+required reindex, so a renderer change reaches every note; unchanged notes are
+skipped. If that fails, the deployment fails but the services, already checked,
+are not rolled back; rerun Content Sync to recover.
 
 Deployment and rollback reload Nginx with
 `docker compose exec -T nginx-modsecurity nginx -s reload`. This refreshes the

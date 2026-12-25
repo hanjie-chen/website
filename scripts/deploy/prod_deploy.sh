@@ -109,4 +109,14 @@ if ! ./scripts/deploy/verify_image_refs.sh nginx-modsecurity dozzle; then
   fail_after_apply "Running third-party image references do not match compose.yml."
 fi
 
+# A release can change how notes render, so bring every note's HTML up to date;
+# notes already current are skipped. The services passed their checks above, so a
+# failure here fails the deploy without rolling them back.
+echo "[deploy] Syncing and reindexing notes..."
+if ! docker compose exec -T -e REQUIRE_REINDEX=1 articles-sync \
+  su-exec appuser /usr/local/bin/update-articles.sh; then
+  echo "[deploy] Services are up, but some notes may still show their old HTML." >&2
+  exit 1
+fi
+
 docker compose ps

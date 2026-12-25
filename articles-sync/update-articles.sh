@@ -6,7 +6,7 @@ GITHUB_REPO="${GITHUB_REPO:-https://github.com/hanjie-chen/knowledge-base.git}"
 REPO_BRANCH="${REPO_BRANCH:-main}"
 WEB_APP_REINDEX_URL="${WEB_APP_REINDEX_URL:-}"
 REIMPORT_ARTICLES_TOKEN="${REIMPORT_ARTICLES_TOKEN:-}"
-# Content Sync sets this to 1: always reindex, and fail the run if reindexing fails.
+# Deploys and Content Sync set this to 1: always reindex, and fail the run if reindexing fails.
 # Startup and cron runs keep it unset so a busy web app never stops the container.
 REQUIRE_REINDEX="${REQUIRE_REINDEX:-0}"
 

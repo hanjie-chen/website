@@ -237,8 +237,11 @@ This credential is separate from the Daily Brief publishing token. The
 - Production imports skip existing canonical HTML when the source hash is
   unchanged. Missing HTML is regenerated. The hash includes `RENDERER_VERSION`
   from [markdown_render_scripts.py](markdown_render_scripts.py): bump it whenever a
-  renderer change alters HTML for unchanged Markdown, and the next reindex
-  re-renders every note.
+  renderer change alters HTML for unchanged Markdown, and the reindex that ends
+  each deployment re-renders every note.
+- An import saves its progress only at the end, so a request cut short starts
+  over. Gunicorn's `--timeout` in the [Dockerfile](Dockerfile) leaves room for
+  re-rendering every note, which takes about 30 seconds.
 - Development imports clear the rendered tree before rebuilding it.
 - Source files no longer discovered are removed from the note database and
   their generated HTML is deleted. Verify the source tree before reindexing;

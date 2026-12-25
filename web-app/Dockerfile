@@ -24,4 +24,5 @@ COPY . .
 EXPOSE 5000
 
 # 启动命令 (production)
-CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:5000", "app:app"]
+# A reindex that re-renders every note outlasts gunicorn's default 30s timeout.
+CMD ["gunicorn", "-w", "2", "--timeout", "300", "-b", "0.0.0.0:5000", "app:app"]
