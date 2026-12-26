@@ -16,6 +16,80 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * While a note is read on a landscape screen, the top bar scrolls away with the
+ * page and only the moon stays. The bar never covers the text on its way out, so
+ * nothing reappears from under it.
+ *
+ * The bar's box stays in place, unseen, so moving the pointer to the top brings
+ * it back; so do keyboard focus, the command line and an open settings panel.
+ * reading-topbar.js sets the class and --bar-lift. --bar-recalled is a registered
+ * number so that coming back can ease while the lift follows the scroll exactly.
+ */
+@property --bar-recalled {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@media (min-width: 1100px) and (hover: hover) {
+  .navbar-custom.leaves-with-page {
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+
+    /* The bar's surface, on its own so that it can leave without the moon. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 -1px;
+      z-index: -1;
+      background: var(--surface-nav);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 4px 6px -1px var(--shadow-color-faint), 0 2px 4px -1px var(--shadow-color-faint);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+
+    &::before,
+    & :is(.site-nav-brand-text, .site-nav-menu, .site-settings) {
+      transform: translateY(calc(var(--bar-lift) * (var(--bar-recalled) - 1)));
+      transition: none;
+    }
+
+    &:is(:hover, :has(:focus-visible, .site-settings[open], .site-command:not([hidden]))) {
+      --bar-recalled: 1;
+    }
+  }
+
+  /* The first wheel notch (100px) takes the bar away, but would cut into the line
+     above the title. The note lags by 29px over that notch, so the line stops
+     beside the moon with the title whole below it. */
+  .article-layout > .article-body {
+    translate: 0 calc(29px * var(--first-notch, 0));
+    /* Room at the end of the page for the same 29px. */
+    margin-bottom: 29px;
+
+    /* A jump that starts before the lag is complete still lands 88px down. */
+    & :is(h2, h3, h4, h5, h6)[id] {
+      scroll-margin-top: calc(59px + 29px * var(--first-notch, 1));
+    }
+  }
+}
+
+/* Coming back is quick; leaving waits a moment in case the pointer only strayed. */
+@media (min-width: 1100px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .navbar-custom.leaves-with-page {
+    transition: --bar-recalled 450ms cubic-bezier(0.55, 0, 0.25, 1) 250ms;
+
+    &:is(:hover, :has(:focus-visible, .site-settings[open], .site-command:not([hidden]))) {
+      transition: --bar-recalled 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms;
+    }
+  }
+}
+
 /* Prose keeps a readable measure. Its ink is a step lighter than the headings',
    so they stand out without marks of their own. */
 .article-body {

@@ -474,6 +474,16 @@ JSON 404 bodies.
   read in the same order. Below 768px the first line never wraps: the server
   keeps the nearest folders that fit (`phone_trail_start`) and folds the rest
   into a `…` link.
+- From 1100px up with a pointer, a note's top bar scrolls away with the page and
+  only the moon stays ([reading-topbar.js](static/reading-topbar.js) reports the
+  scroll, `article-details.css` does the rest). It leaves with the page instead
+  of fading later, because a bar that fades uncovers the text it was hiding.
+  Over the first wheel notch (100px) the note itself lags 29px behind the
+  scroll, so the notch clears the bar and stops with the line above the title
+  beside the moon. The pointer at the top of the screen, keyboard focus, the
+  command line or an open settings panel brings it back; scrolling up a little
+  does not, because rereading a few lines is still reading. The contents list
+  stays, as it belongs to the note.
 - A note's contents list sits to its right from 1100px up: the left side means
   the place in the knowledge base, the right side the place in the note. It lists
   the two highest heading levels the note uses, whichever they are, and never
