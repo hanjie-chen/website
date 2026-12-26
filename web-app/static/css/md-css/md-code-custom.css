@@ -87,18 +87,18 @@
     right: var(--page-gutter);
   }
 
-  /* One inside a list, quote or admonition keeps to that text's own column. */
-  .article-body :is(li, blockquote, .admonition) .codehilite {
+  /* One inside a list or quote keeps to that text's own column. */
+  .article-body :is(li, blockquote) .codehilite {
     margin-inline: 0;
     border-inline: 1px solid var(--border-subtle);
     border-radius: 10px;
   }
 
-  .article-body :is(li, blockquote, .admonition) .codehilite pre {
+  .article-body :is(li, blockquote) .codehilite pre {
     padding-inline: 1rem;
   }
 
-  .article-body :is(li, blockquote, .admonition) .codehilite .code-copy-btn {
+  .article-body :is(li, blockquote) .codehilite .code-copy-btn {
     right: 1rem;
   }
 }

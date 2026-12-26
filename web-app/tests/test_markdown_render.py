@@ -118,22 +118,33 @@ def test_text_after_a_nested_code_block_stays_in_the_item(tmp_path):
 
 
 @pytest.mark.parametrize("gap", ["", ">\n"])
-def test_code_block_in_an_admonition_keeps_its_lines(tmp_path, gap):
+def test_code_block_in_a_quote_keeps_its_lines(tmp_path, gap):
     html = _render(
-        f"> [!tip]\n>\n> before\n{gap}> ```shell\n> $ a\n> b\n> ```\n{gap}> after\n",
+        f"> before\n{gap}> ```shell\n> $ a\n> b\n> ```\n{gap}> after\n",
         tmp_path,
     )
-    tip = BeautifulSoup(html, "html.parser").select_one(".admonition.tip")
+    quote = BeautifulSoup(html, "html.parser").blockquote
 
-    assert tip.select_one(".codehilite code").text == "$ a\nb\n"
-    assert [p.text for p in tip.find_all("p")] == ["Tip", "before", "after"]
+    assert quote.select_one(".codehilite code").text == "$ a\nb\n"
+    assert [p.text for p in quote.find_all("p")] == ["before", "after"]
 
 
-def test_admonition_ending_in_a_code_block_leaves_no_empty_paragraph(tmp_path):
-    html = _render("> [!note]\n>\n> ```shell\n> a\n> ```\n\nout\n", tmp_path)
-    note = BeautifulSoup(html, "html.parser").select_one(".admonition.note")
+@pytest.mark.parametrize("marker", ["[!note]", "[!TIP]", "[!important]", "[!warning] "])
+@pytest.mark.parametrize("gap", ["", ">\n"])
+def test_alert_renders_as_a_plain_quote(tmp_path, marker, gap):
+    body = "> text\n>\n> - item\n>\n> ```shell\n> a\n> ```\n"
 
-    assert [p.text for p in note.find_all("p")] == ["Note"]
+    alert = _render(f"> {marker}\n{gap}{body}\nout\n", tmp_path)
+
+    assert alert == _render(f"{body}\nout\n", tmp_path)
+
+
+def test_alert_marker_in_text_or_code_is_kept(tmp_path):
+    html = _render("> see [!note] here\n\n```\n> [!note]\n```\n", tmp_path)
+    soup = BeautifulSoup(html, "html.parser")
+
+    assert soup.blockquote.p.text == "see [!note] here"
+    assert soup.code.text == "> [!note]\n"
 
 
 @pytest.mark.parametrize("indent", [2, 4])

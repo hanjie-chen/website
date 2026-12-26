@@ -15,7 +15,7 @@ publishing endpoint.
 | [config.py](config.py) | Environment configuration |
 | [models.py](models.py), [db_health.py](db_health.py) | Note metadata and deployment-time database assessment |
 | [import_notes.py](import_notes.py) | Note discovery, titles and dates, incremental import and deletion cleanup |
-| [markdown_render_scripts.py](markdown_render_scripts.py), [custom_md_extensions/](custom_md_extensions/) | Markdown rendering, nested blocks, image paths, links between notes and admonitions |
+| [markdown_render_scripts.py](markdown_render_scripts.py), [custom_md_extensions/](custom_md_extensions/) | Markdown rendering, nested blocks, image paths, links between notes and GitHub alerts |
 | [note_views.py](note_views.py), [navigation.py](navigation.py) | Localized note views, TOC, note links, category tree and breadcrumbs |
 | [daily_briefs.py](daily_briefs.py) | Brief validation, JSON storage, current pointer and archive index |
 | [daily_brief_cleanup.py](daily_brief_cleanup.py) | Optional one-off retention cleanup |
@@ -210,8 +210,8 @@ target's current id; links to notes that are gone keep that path and return 404.
 Lists nest by the item's own text column, as in Typora and GitHub (two columns
 after `- `, three after `1. `), so a code block, paragraph or sublist written at
 that column stays in its item. A list may follow a paragraph without a blank line,
-if it is bulleted or starts at 1. Fenced code also works inside quotes and
-admonitions. [nested_block_extension.py](custom_md_extensions/nested_block_extension.py)
+if it is bulleted or starts at 1. Fenced code also works inside quotes.
+[nested_block_extension.py](custom_md_extensions/nested_block_extension.py)
 adapts this to Python-Markdown, which nests by fixed steps of four.
 
 Notes have one language: `/en/` switches the interface, not the note.
@@ -457,7 +457,7 @@ JSON 404 bodies.
   padding plus its shell's, so text starts under the moon and ends under the
   menu button. Page shells add no side padding of their own. Below 768px, note
   code blocks and tables reach both screen edges while their content starts on
-  the text's line; a code block inside a list, quote or admonition keeps to
+  the text's line; a code block inside a list or quote keeps to
   that text's column. Tables scroll sideways, and their cells break only
   between words and phrases.
 - A code block's copy control straddles its top border, so it covers no code and
@@ -472,6 +472,8 @@ JSON 404 bodies.
 - A quote (`>`), whether outside text or an aside, is one separate block: a sheet
   slightly lighter than the page (`--surface-quote`) with a short amber mark at
   its first line. Code blocks are framed and heavier, so the two stay apart.
+  GitHub alerts (`> [!note]` and the other four) are asides too: they render as
+  plain quotes, without a label.
 - A note opens with two lines: its folders and the date it last changed, set
   small, then its title, so the title runs straight into the text. Folder pages
   read in the same order. Below 768px the first line never wraps: the server
@@ -613,7 +615,6 @@ on both backgrounds.
 
 - **Amber** (`--accent-*`, `#9a5f0e` / `#e3a548`) marks content worth noticing:
   the brand mark, links and their underlines, the short mark that opens a quote,
-  the rails and labels of supplementary admonitions (note, tip, important),
   highlighted labels, and the hover fill of note rows, which are links.
 - **Pine** (`--current-*`, `#2e6b5e` / `#72b8a6`) marks where you are and what
   responds to you within a page: the chevron on the current folder, on the
@@ -624,9 +625,9 @@ The top bar keeps a single color, the moon. Its current page shows in bold with
 a neutral rule, and its controls hover with a neutral fill.
 
 Choose by role rather than looks: text that leads somewhere or deserves
-attention takes amber, and state takes pine. Warning, caution, danger and success
-colors carry fixed meanings and stay independent of both accents. Code uses One Light
-and One Dark syntax colors. To try another accent, change only the two accent
+attention takes amber, and state takes pine. Danger and success colors carry
+fixed meanings and stay independent of both accents. Code uses One Light and One
+Dark syntax colors. To try another accent, change only the two accent
 token groups in `theme.css`.
 
 The brand mark is the full moon from the same event art. In dark mode it glows;

@@ -4,7 +4,7 @@ import markdown
 import pymdownx.emoji
 
 from custom_md_extensions import (
-    Gfm_Admonition_Extension,
+    Gfm_Alert_Extension,
     Image_Processor_Extension,
     Nested_Block_Extension,
     Note_Link_Extension,
@@ -13,7 +13,7 @@ from custom_md_extensions import (
 # Bump when rendered HTML changes for unchanged Markdown (extensions, post-processing).
 # Imports fold it into each note's content hash, so the next reindex re-renders
 # every note instead of keeping HTML produced by the previous renderer.
-RENDERER_VERSION = "6"
+RENDERER_VERSION = "7"
 
 
 def render_markdown_to_html(
@@ -43,7 +43,7 @@ def render_markdown_to_html(
         "sane_lists",
         "pymdownx.emoji",
         "pymdownx.arithmatex",
-        Gfm_Admonition_Extension(),
+        Gfm_Alert_Extension(),
         Image_Processor_Extension(base_url=url_base_path),
         Note_Link_Extension(note_dir=note_dir),
     ]

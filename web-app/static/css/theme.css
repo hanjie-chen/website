@@ -119,12 +119,6 @@
     --success-border: light-dark(rgba(22, 163, 74, 0.45), rgba(34, 197, 94, 0.45));
     --success-text: light-dark(#166534, #dcfce7);
 
-    /* Admonitions */
-    --admonition-warning-title: light-dark(#c2410c, #fb923c);
-    --admonition-warning-rail: light-dark(rgba(234, 88, 12, 0.6), rgba(251, 146, 60, 0.75));
-    --admonition-caution-title: light-dark(#b91c1c, #f87171);
-    --admonition-caution-rail: light-dark(rgba(220, 38, 38, 0.55), rgba(248, 113, 113, 0.7));
-
     /* Shadows */
     --shadow-color-faint: light-dark(rgba(60, 50, 30, 0.05), rgba(0, 0, 0, 0.08));
     --shadow-color: light-dark(rgba(60, 50, 30, 0.08), rgba(0, 0, 0, 0.18));
