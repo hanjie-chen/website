@@ -3,8 +3,8 @@
 // when to bring it back. article-details.css does the rest.
 (() => {
   const navbar = document.querySelector(".navbar-custom");
-  const article = document.querySelector(".article-body");
-  if (!navbar || !article) {
+  const layout = document.querySelector(".article-layout");
+  if (!navbar || !layout) {
     return;
   }
 
@@ -28,7 +28,7 @@
     if (landscape.matches) {
       const position = scrollPosition();
       navbar.style.setProperty("--bar-lift", `${Math.min(position, travel)}px`);
-      article.style.setProperty("--first-notch", Math.min(position / wheelNotch, 1));
+      layout.style.setProperty("--first-notch", Math.min(position / wheelNotch, 1));
     }
   };
 
