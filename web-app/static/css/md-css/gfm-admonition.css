@@ -1,6 +1,6 @@
-/* Admonitions are asides, shaped like a plain quote: a rail plus a small label.
-   Notes, tips and important points are supplementary, so they share the quote's
-   amber; warnings and cautions keep their own colors because they signal risk. */
+/* Admonitions are asides: a rail plus a small label. Notes, tips and important
+   points are supplementary, so they share amber; warnings and cautions keep
+   their own colors because they signal risk. */
 .article-body .admonition {
     --ad-rail: var(--accent-line-strong);
     --ad-label: var(--accent);
@@ -16,9 +16,8 @@
     font-weight: 600;
 }
 
-.article-body .admonition p:not(.admonition-title),
-.article-body .admonition ul,
-.article-body .admonition ol {
+/* :where keeps this weaker than the last-child rules here and in blockquote.css. */
+.article-body .admonition :where(p:not(.admonition-title), ul, ol) {
     margin-top: 0;
     margin-bottom: 0.8rem;
 }

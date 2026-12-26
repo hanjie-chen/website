@@ -469,6 +469,9 @@ JSON 404 bodies.
   spans use `--text-soft`, headings `--text-strong`. A `##` adds a solid line
   across the column, a `###` has none, so a part of a section never reads as a
   new one.
+- A quote (`>`), whether outside text or an aside, is one separate block: a sheet
+  slightly lighter than the page (`--surface-quote`) with a short amber mark at
+  its first line. Code blocks are framed and heavier, so the two stay apart.
 - A note opens with two lines: its folders and the date it last changed, set
   small, then its title, so the title runs straight into the text. Folder pages
   read in the same order. Below 768px the first line never wraps: the server
@@ -609,9 +612,9 @@ challenge-record bar and the pine-green night scenes, adjusted to stay legible
 on both backgrounds.
 
 - **Amber** (`--accent-*`, `#9a5f0e` / `#e3a548`) marks content worth noticing:
-  the brand mark, links and their underlines, the rails and labels of quotes and
-  supplementary admonitions (note, tip, important), highlighted labels, and the
-  hover fill of note rows, which are links.
+  the brand mark, links and their underlines, the short mark that opens a quote,
+  the rails and labels of supplementary admonitions (note, tip, important),
+  highlighted labels, and the hover fill of note rows, which are links.
 - **Pine** (`--current-*`, `#2e6b5e` / `#72b8a6`) marks where you are and what
   responds to you within a page: the chevron on the current folder, on the
   section being read in a note's contents and on hovered rows, hover feedback on

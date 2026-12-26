@@ -33,6 +33,8 @@
     --surface-card: light-dark(rgba(242, 239, 232, 0.6), rgba(28, 26, 24, 0.7));
     --surface-subtle: light-dark(rgba(60, 50, 30, 0.03), rgba(255, 248, 235, 0.03));
     --surface-sunken: light-dark(rgba(60, 50, 30, 0.05), rgba(12, 11, 9, 0.35));
+    /* A sheet laid on the page: brighter than --bg, and quieter than --code-bg at night. */
+    --surface-quote: light-dark(#fdfcf9, #23211e);
     --surface-pill: light-dark(rgba(60, 50, 30, 0.06), rgba(255, 248, 235, 0.08));
     /*
      * Hover fill for quiet top-bar controls: --surface-pill over the bar,

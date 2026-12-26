@@ -1,21 +1,34 @@
+/* A quote reads as one separate block: a sheet of paper lighter than the page,
+   without a code block's frame, and a short amber mark at its first line. */
 .article-body blockquote {
+  position: relative;
   margin: 1.6rem 0;
-  padding: 0.2rem 0 0.2rem 1rem;
-  border-left: 2px solid var(--accent-line-strong);
-  background: transparent;
-  box-shadow: none;
+  padding: 0.8rem 1.1rem;
+  border-radius: 3px;
+  background: var(--surface-quote);
 }
 
-.article-body blockquote::before,
-.article-body blockquote::after,
-.article-body blockquote p:last-child::after {
-  content: none;
+.article-body blockquote::before {
+  content: "";
+  position: absolute;
+  top: calc(0.8rem + (1lh - 1.05em) / 2);
+  left: 0;
+  width: 3px;
+  height: 1.05em;
+  border-radius: 2px;
+  background: var(--accent);
 }
 
 .article-body blockquote p {
   margin-bottom: 0.8rem;
 }
 
-.article-body blockquote p:last-child {
+.article-body blockquote > :last-child,
+.article-body blockquote > :last-child > li:last-child {
   margin-bottom: 0;
+}
+
+/* List numbers hang to the left of their text; keep them clear of the mark. */
+.article-body blockquote > :is(ul, ol) {
+  margin-left: 0.6rem;
 }
