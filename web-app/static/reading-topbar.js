@@ -1,4 +1,4 @@
-// The top bar leaves with the page while a note is read. Landscape screens are told
+// The top bar leaves with the page while a note is read. Monitors are told
 // how far the page has been scrolled; phones, where the bar scrolls off by itself,
 // when to bring it back. article-details.css does the rest.
 (() => {
@@ -9,7 +9,7 @@
   }
 
   // The screens whose styles follow the scroll; others are spared the work.
-  const landscape = window.matchMedia("(min-width: 1100px) and (hover: hover)");
+  const monitor = window.matchMedia("(min-width: 860px) and (hover: hover)");
   // Far enough for the bar's shadow to clear the screen too.
   const travel = navbar.offsetHeight + 10;
   const wheelNotch = 100;
@@ -25,7 +25,7 @@
   };
 
   const followScroll = () => {
-    if (landscape.matches) {
+    if (monitor.matches) {
       const position = scrollPosition();
       navbar.style.setProperty("--bar-lift", `${Math.min(position, travel)}px`);
       layout.style.setProperty("--first-notch", Math.min(position / wheelNotch, 1));
@@ -56,7 +56,7 @@
 
   window.addEventListener("scroll", followScroll, { passive: true });
   window.addEventListener("scroll", watchDirection, { passive: true });
-  landscape.addEventListener("change", followScroll);
+  monitor.addEventListener("change", followScroll);
   followScroll();
   navbar.classList.add("leaves-with-page");
 })();

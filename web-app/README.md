@@ -474,7 +474,7 @@ JSON 404 bodies.
   read in the same order. Below 768px the first line never wraps: the server
   keeps the nearest folders that fit (`phone_trail_start`) and folds the rest
   into a `…` link.
-- From 1100px up with a pointer, a note's top bar scrolls away with the page and
+- From 860px up with a pointer, a note's top bar scrolls away with the page and
   only the moon stays ([reading-topbar.js](static/reading-topbar.js) reports the
   scroll, `article-details.css` does the rest). It leaves with the page instead
   of fading later, because a bar that fades uncovers the text it was hiding.

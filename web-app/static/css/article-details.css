@@ -17,9 +17,9 @@
 }
 
 /*
- * While a note is read on a landscape screen, the top bar scrolls away with the
- * page and only the moon stays. The bar never covers the text on its way out, so
- * nothing reappears from under it.
+ * While a note is read on a monitor, landscape or portrait, the top bar scrolls
+ * away with the page and only the moon stays, in the margin beside the text. The
+ * bar never covers the text on its way out, so nothing reappears from under it.
  *
  * The bar's box stays in place, unseen, so moving the pointer to the top brings
  * it back; so do keyboard focus, the command line and an open settings panel.
@@ -32,7 +32,7 @@
   initial-value: 0;
 }
 
-@media (min-width: 1100px) and (hover: hover) {
+@media (min-width: 860px) and (hover: hover) {
   .navbar-custom.leaves-with-page {
     background: none;
     border-color: transparent;
@@ -86,7 +86,7 @@
 }
 
 /* Coming back is quick; leaving waits a moment in case the pointer only strayed. */
-@media (min-width: 1100px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 860px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
   .article-toc {
     transition: opacity 200ms ease;
   }
