@@ -90,6 +90,31 @@
   }
 }
 
+/*
+ * Phones: the text starts where the moon stands, so the whole bar leaves. It is
+ * sticky, so parking it above the screen lets it scroll off with the page by
+ * itself; reading-topbar.js only asks for it back.
+ */
+@media (max-width: 768px) {
+  .navbar-custom.leaves-with-page {
+    /* Its height and its shadow. */
+    top: -66px;
+
+    &:is(
+        .is-recalled,
+        :has(:focus-visible, .site-nav-dropdown:not([hidden]), .site-command:not([hidden]))
+      ) {
+      top: 0;
+    }
+  }
+}
+
+@media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .navbar-custom.leaves-with-page {
+    transition: top 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
 /* Prose keeps a readable measure. Its ink is a step lighter than the headings',
    so they stand out without marks of their own. */
 .article-body {

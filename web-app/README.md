@@ -484,6 +484,10 @@ JSON 404 bodies.
   command line or an open settings panel brings it back; scrolling up a little
   does not, because rereading a few lines is still reading. The contents list
   stays, as it belongs to the note.
+- On phones (768px and below) the text starts where the moon stands, so the
+  whole top bar scrolls off with the page. Scrolling back about four lines and
+  resting brings it back. An open menu, the command line or keyboard focus keeps
+  it there.
 - A note's contents list sits to its right from 1100px up: the left side means
   the place in the knowledge base, the right side the place in the note. It lists
   the two highest heading levels the note uses, whichever they are, and never
