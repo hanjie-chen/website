@@ -46,6 +46,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  // Scrolls only the list. scrollIntoView would also make the entry the place the
+  // next Tab starts from, skipping the top bar.
+  const keepInView = (link) => {
+    const list = toc.getBoundingClientRect();
+    const entry = link.getBoundingClientRect();
+    if (entry.top < list.top) {
+      toc.scrollTop -= list.top - entry.top;
+    } else if (entry.bottom > list.bottom) {
+      toc.scrollTop += entry.bottom - list.bottom;
+    }
+  };
+
   const setActive = (nextActiveId) => {
     const active = sections.find(({ id }) => id === nextActiveId);
     sections.forEach(({ link, copies }) => {
@@ -53,7 +65,9 @@ document.addEventListener("DOMContentLoaded", () => {
       link.classList.toggle("is-current-branch", link === active?.parentLink);
       copies.forEach((copy) => copy.classList.toggle("is-active", link === active?.link));
     });
-    active?.link.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (active) {
+      keepInView(active.link);
+    }
     placeMark();
   };
 
@@ -65,7 +79,14 @@ document.addEventListener("DOMContentLoaded", () => {
     window.scrollY > 0 &&
     window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
 
+  // A section jumped to keeps the mark until the reader moves on: after a short
+  // one, the next heading is already past the reading line.
+  let jumpedId = null;
+
   const sectionInView = () => {
+    if (jumpedId) {
+      return jumpedId;
+    }
     if (atPageEnd()) {
       return sections[sections.length - 1].id;
     }
@@ -102,6 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    jumpedId = nextActiveId;
     activeId = nextActiveId;
     setActive(nextActiveId);
   };
@@ -159,7 +181,20 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("scroll", updateButton, { passive: true });
   window.addEventListener("scroll", scheduleUpdate, { passive: true });
   window.addEventListener("resize", scheduleUpdate);
+  // A press comes before the click that jumps, so it only ends the last jump.
+  for (const type of ["wheel", "touchmove", "pointerdown", "keydown"]) {
+    window.addEventListener(type, () => { jumpedId = null; }, { passive: true });
+  }
+  window.addEventListener("hashchange", () => {
+    // Going back leaves the section too, without any of the above.
+    if (decodeURIComponent(window.location.hash.slice(1)) !== jumpedId) {
+      jumpedId = null;
+      scheduleUpdate();
+    }
+  });
   update();
+  // Late fonts and images move the headings without a scroll.
+  new ResizeObserver(scheduleUpdate).observe(document.querySelector(".article-body"));
   // Entries move when the column's width or the font changes how they wrap.
   new ResizeObserver(placeMark).observe(toc.querySelector("ol"));
 });
