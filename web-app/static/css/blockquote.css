@@ -32,3 +32,33 @@
 .article-body blockquote > :is(ul, ol) {
   margin-left: 0.6rem;
 }
+
+/* A quote inside a quote: the same paper would not show on itself, so two corners
+   mark where it starts and ends. */
+.article-body blockquote blockquote {
+  margin: 1rem 0;
+  background: none;
+}
+
+.article-body blockquote blockquote::before,
+.article-body blockquote blockquote::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 0 solid var(--accent-line-strong);
+  border-radius: 0;
+  background: none;
+}
+
+.article-body blockquote blockquote::before {
+  top: 0;
+  left: 0;
+  border-width: 2px 0 0 2px;
+}
+
+.article-body blockquote blockquote::after {
+  right: 0;
+  bottom: 0;
+  border-width: 0 2px 2px 0;
+}

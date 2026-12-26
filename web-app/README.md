@@ -472,6 +472,7 @@ JSON 404 bodies.
 - A quote (`>`), whether outside text or an aside, is one separate block: a sheet
   slightly lighter than the page (`--surface-quote`) with a short amber mark at
   its first line. Code blocks are framed and heavier, so the two stay apart.
+  A quote inside a quote has two amber corners instead of its own sheet.
   GitHub alerts (`> [!note]` and the other four) are asides too: they render as
   plain quotes, without a label.
 - A note opens with two lines: its folders and the date it last changed, set
