@@ -21,3 +21,6 @@ terraform.tfvars
 tfplan
 *.tfplan
 *.tfstate.backup
+
+# Temporary pages for comparing looks on real notes
+/web-app/static/preview/
