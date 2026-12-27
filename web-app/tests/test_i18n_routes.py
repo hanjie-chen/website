@@ -197,10 +197,7 @@ def test_homepage_puts_language_switcher_in_settings_after_navigation(client):
 
     assert response.status_code == 200
     assert '<div class="site-nav-identity">' in html
-    assert (
-        '<a href="/set-language/zh?next=/zh/" class="site-language-option">中</a>'
-        in html
-    )
+    assert '<a href="/zh/" class="site-language-option">中</a>' in html
     assert 'class="site-language-option is-active"' in html
     assert ">EN</span>" in html
     assert (
@@ -218,36 +215,23 @@ def test_chinese_homepage_marks_current_language_in_switcher(client):
     assert response.status_code == 200
     assert 'class="site-language-option is-active"' in html
     assert ">中</span>" in html
-    assert (
-        '<a href="/set-language/en?next=/en/" class="site-language-option">EN</a>'
-        in html
-    )
+    assert '<a href="/en/" class="site-language-option">EN</a>' in html
 
 
-def test_set_language_redirects_and_persists_cookie(client):
-    response = client.get("/set-language/zh?next=/zh/about", follow_redirects=False)
-
-    assert response.status_code == 302
-    assert response.headers["Location"] == "/zh/about"
-    assert "preferred_language=zh" in response.headers["Set-Cookie"]
-
-
-def test_set_language_rejects_external_redirect_targets(client):
-    response = client.get(
-        "/set-language/en?next=https://evil.example/phish",
-        follow_redirects=False,
-    )
-
-    assert response.status_code == 302
-    assert response.headers["Location"] == "/en/"
+def test_opening_a_page_remembers_its_language(client):
+    response = client.get("/en/about")
     assert "preferred_language=en" in response.headers["Set-Cookie"]
+    assert client.get("/").headers["Location"] == "/en/"
+
+    # Nothing to store again until the language changes.
+    assert "Set-Cookie" not in client.get("/en/about").headers
+    client.get("/zh/about")
+    assert client.get("/").headers["Location"] == "/zh/"
 
 
-def test_set_language_rejects_protocol_relative_redirect_targets(client):
-    response = client.get("/set-language/en?next=//evil.example/phish")
-
-    assert response.status_code == 302
-    assert response.headers["Location"] == "/en/"
+@pytest.mark.parametrize("path", ["/en/missing-page", "/missing-page"])
+def test_missing_pages_do_not_change_the_remembered_language(client, path):
+    assert "Set-Cookie" not in client.get(path).headers
 
 
 @pytest.mark.parametrize(

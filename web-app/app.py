@@ -1,7 +1,7 @@
 import hmac
 import os
 from datetime import date, datetime
-from urllib.parse import quote, urlsplit, urlunsplit
+from urllib.parse import quote, urlsplit
 
 from flask import (
     Flask,
@@ -95,24 +95,6 @@ def _token_matches(request_token: str, expected_token: str) -> bool:
     # Compare bytes in constant time: compare_digest rejects non-ASCII str, which
     # would turn a malformed header into a 500 instead of a 403.
     return hmac.compare_digest(request_token.encode(), expected_token.encode())
-
-
-def _safe_redirect_target(next_path: str | None, fallback_path: str) -> str:
-    if not next_path:
-        return fallback_path
-
-    candidate = next_path.strip()
-    if not candidate:
-        return fallback_path
-
-    parsed = urlsplit(candidate)
-    if parsed.scheme or parsed.netloc:
-        return fallback_path
-
-    if not parsed.path.startswith("/") or parsed.path.startswith("//"):
-        return fallback_path
-
-    return urlunsplit(("", "", parsed.path, parsed.query, parsed.fragment))
 
 
 def _source_hostname(source_url: str) -> str:
@@ -337,10 +319,27 @@ def inject_template_helpers():
         "current_lang": current_lang,
         "alternate_lang": target_lang,
         "html_lang": html_lang_code(current_lang),
-        "switch_lang_url": f"/set-language/{target_lang}?next={quote(switch_path, safe='/')}",
+        "switch_lang_url": quote(switch_path),
         "source_display_name": _source_display_name,
         "t": lambda key, fallback=None: translate(current_lang, key, fallback=fallback),
     }
+
+
+@app.after_request
+def remember_language(response):
+    # "/" leads to the language opened last, so the switch is a plain link to the
+    # same page. An address in a query string, such as .../docker-learn, would
+    # trip the WAF's command checks.
+    lang = get_language_from_path(request.path)
+    if (
+        lang
+        and response.status_code == 200
+        and request.cookies.get(LANG_COOKIE_NAME) != lang
+    ):
+        response.set_cookie(
+            LANG_COOKIE_NAME, lang, max_age=60 * 60 * 24 * 365, samesite="Lax"
+        )
+    return response
 
 
 def _require_supported_language(lang: str) -> str:
@@ -377,21 +376,6 @@ def index(lang):
             load_current_brief(Daily_Briefs_Directory), now.date(), current_lang
         ),
     )
-
-
-@app.route("/set-language/<lang>")
-def set_language(lang):
-    current_lang = _require_supported_language(lang)
-    fallback_path = url_for("index", lang=current_lang)
-    next_path = _safe_redirect_target(request.args.get("next"), fallback_path)
-    response = redirect(next_path, code=302)
-    response.set_cookie(
-        LANG_COOKIE_NAME,
-        current_lang,
-        max_age=60 * 60 * 24 * 365,
-        samesite="Lax",
-    )
-    return response
 
 
 @app.route("/<lang>/notes")

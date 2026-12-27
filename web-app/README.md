@@ -24,8 +24,9 @@ publishing endpoint.
 | [scripts/](scripts/), [tests/](tests/) | Maintenance helpers and automated checks |
 
 HTML pages use `/zh/` and `/en/` prefixes. `/` chooses a language from the
-`preferred_language` cookie, then `Accept-Language`, then `zh`. The language
-switch accepts only same-site absolute redirect paths. API and internal routes
+`preferred_language` cookie, then `Accept-Language`, then `zh`. The cookie holds
+the language of the last page opened, so the language switch is a plain link to
+the same page under the other prefix. API and internal routes
 have no language prefix. See `app.py` for the complete route list.
 
 ## Configuration
