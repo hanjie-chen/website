@@ -1,10 +1,15 @@
-# Point relative image paths at the note's copied assets in the rendered tree.
+# Point relative image paths at the note's copied assets in the rendered tree, and
+# tell the styles how far a note scales an image.
 
+import re
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 from markdown.extensions import Extension
 from markdown.postprocessors import Postprocessor
+
+# Typora scales an image with style="zoom:50%;".
+ZOOM_STYLE = re.compile(r"\bzoom:\s*(\d+(?:\.\d+)?)%")
 
 
 def is_relative_reference(url: str) -> bool:
@@ -30,6 +35,10 @@ class Image_Processor(Postprocessor):
             src = img.get("src", "")
             if is_relative_reference(src):
                 img["src"] = urljoin(self.base_url, src)
+            # Zoom shrinks the paper margin too; the styles divide it out again.
+            zoom = ZOOM_STYLE.search(img.get("style", ""))
+            if zoom and float(zoom[1]) > 0:
+                img["style"] = f"--zoom: {float(zoom[1]) / 100:g}; {img['style']}"
         return str(soup)
 
 

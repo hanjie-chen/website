@@ -135,6 +135,8 @@
   color: var(--text-soft);
   font-size: 1.02rem;
   line-height: 1.78;
+  /* A long address or path breaks instead of widening the page. */
+  overflow-wrap: break-word;
 }
 
 /* Dense Chinese strokes need a larger size at desk distance; about 41
@@ -203,15 +205,30 @@
   border-top: 1px solid var(--border);
 }
 
-/* A hairline keeps white screenshots from blending into light paper or
-   glaring on dark; the radius matches code blocks. */
+/* An image is mounted on a narrow paper margin, so a dark screenshot does not run
+   into a dark page nor a white one into a light page. A note's own zoom scales
+   every length here, so each is divided by it and all images look alike. */
 .article-body img {
   display: block;
-  margin: 1.35rem auto;
+  margin: calc(1.35rem / var(--zoom, 1)) auto;
   max-width: 100%;
   height: auto;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  padding: calc(6px / var(--zoom, 1));
+  border: calc(1px / var(--zoom, 1)) solid var(--border);
+  border-radius: calc(10px / var(--zoom, 1));
+  background: var(--surface-image-mat);
+}
+
+/* Images a note sets side by side stack where they do not fit. */
+.article-body div:has(> img) {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 767.98px) {
+  /* Stacked, they are centred whatever gap the note's own style sets between them. */
+  .article-body div > img {
+    margin-inline: auto !important;
+  }
 }
 
 .article-body img.is-previewable {

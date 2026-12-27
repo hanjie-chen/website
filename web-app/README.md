@@ -473,6 +473,10 @@ JSON 404 bodies.
   A quote inside a quote has two amber corners instead of its own sheet.
   GitHub alerts (`> [!note]` and the other four) are asides too: they render as
   plain quotes, without a label.
+- An image is mounted on a 6px paper margin (`--surface-image-mat`) that keeps it
+  apart from the page in both themes. Notes may scale an image with Typora's
+  `zoom` style; the renderer passes the factor on as `--zoom`, so the margin stays
+  the same width.
 - A table opens with a pale yellow header bar, whose text is dimmer than a section
   title, and its cells are inset to match. Hairlines separate the rows and a
   firmer rule closes it. It is as wide as its content needs, and from 768px up
