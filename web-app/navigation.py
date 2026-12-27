@@ -11,11 +11,8 @@ from i18n import SUPPORTED_LANGUAGES, public_path
 class CategoryNode:
     path: str
     segment: str
-    depth: int
     children: list[CategoryNode] = field(default_factory=list)
     notes: list = field(default_factory=list)
-    active: bool = False
-    expanded: bool = False
     note_count: int = 0
 
 
@@ -87,11 +84,10 @@ def _category_sort_key(node: CategoryNode):
     return (node.segment.casefold(), node.path)
 
 
-def build_category_tree(notes: Iterable, current_category: str = ""):
+def build_category_tree(notes: Iterable):
     root = {
         "path": "",
         "segment": "",
-        "depth": 0,
         "children": {},
         "notes": [],
     }
@@ -101,14 +97,13 @@ def build_category_tree(notes: Iterable, current_category: str = ""):
         parts = split_category_path(note.category)
         walked_parts = []
 
-        for depth, part in enumerate(parts, start=1):
+        for part in parts:
             walked_parts.append(part)
             current = current["children"].setdefault(
                 part,
                 {
                     "path": "/".join(walked_parts),
                     "segment": part,
-                    "depth": depth,
                     "children": {},
                     "notes": [],
                 },
@@ -122,14 +117,8 @@ def build_category_tree(notes: Iterable, current_category: str = ""):
         node = CategoryNode(
             path=raw_node["path"],
             segment=raw_node["segment"],
-            depth=raw_node["depth"],
             notes=sorted(raw_node["notes"], key=_note_sort_key),
         )
-
-        is_current = node.path == current_category
-        is_ancestor = bool(node.path and current_category.startswith(f"{node.path}/"))
-        node.active = is_current
-        node.expanded = node.path == "" or is_current or is_ancestor
 
         children = [finalize(child) for child in raw_node["children"].values()]
         node.children = sorted(children, key=_category_sort_key)
@@ -147,18 +136,25 @@ def build_docs_context(
 ):
     lang = _require_canonical_language(lang)
     notes = list(notes)
-    nav_root, lookup = build_category_tree(notes, current_category=current_category)
-    current_node = lookup.get(current_category, nav_root)
+    nav_root, lookup = build_category_tree(notes)
 
+    def folder_view(node: CategoryNode):
+        ancestors = split_category_path(node.path)[:-1]
+        return {
+            "node": node,
+            "breadcrumbs": build_breadcrumbs("/".join(ancestors), lang=lang),
+        }
+
+    current_node = lookup.get(current_category)
     return {
         "current_lang": lang,
-        "nav_root": nav_root,
-        "current_node": current_node,
         "current_category": current_category,
-        "breadcrumbs": build_breadcrumbs(
-            "/".join(split_category_path(current_category)[:-1]), lang=lang
-        ),
-        "category_children": current_node.children,
-        "category_notes": current_node.notes,
+        "top_folders": nav_root.children,
+        # The page shows one view and carries the rest, so opening a folder
+        # needs no new page.
+        "current_folder": folder_view(current_node)
+        if current_category and current_node
+        else None,
+        "folders": [folder_view(node) for path, node in lookup.items() if path],
         "recent_notes": sorted(notes, key=_note_sort_key)[:12],
     }

@@ -410,7 +410,7 @@ def note_category(lang, category_path):
         notes, current_category=category_path, lang=current_lang
     )
 
-    if category_path and docs_context["current_node"].path != category_path:
+    if docs_context["current_folder"] is None:
         abort(404)
 
     return render_template("note_index.html", **docs_context)

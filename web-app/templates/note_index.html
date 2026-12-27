@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% import "_docs_tree.html" as docs_tree %}
 
 {# One row per note: its title, the folder it lives in when the list spans folders, and when it last changed. #}
 {% macro note_row(note, show_category=false) %}
@@ -13,8 +12,77 @@
 </li>
 {% endmacro %}
 
+{# Top-level folders only: what a folder holds is listed beside them. #}
+{% macro top_folder_links() %}
+<ul class="docs-tree-list">
+    {% for node in top_folders %}
+    {% set holds_current = node.path == current_category.split("/")[0] %}
+    <li class="docs-tree-item">
+        <a href="{{ url_for('note_category', lang=current_lang, category_path=node.path) }}"
+            class="docs-tree-link{% if holds_current %} is-active{% endif %}"{% if holds_current %} aria-current="{{ 'page' if node.path == current_category else 'true' }}"{% endif %}>
+            {{- node.segment -}}
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
+
+{# Every view opens with one large title on the same line, so moving between the
+   index and any folder changes only what is below it. #}
+{% macro recent_view() %}
+<h1 class="visually-hidden">{{ t("docs.page.title.notes") }}</h1>
+<div class="notes-heading">
+    <h2 class="docs-page-title notes-title">{{ t("docs.section.recent") }}</h2>
+</div>
+{% if recent_notes %}
+<ul class="notes-list">
+    {% for note in recent_notes %}
+    {{ note_row(note, show_category=true) }}
+    {% endfor %}
+</ul>
+{% else %}
+<p class="notes-empty">{{ t("docs.empty.no_notes") }}</p>
+{% endif %}
+{% endmacro %}
+
+{% macro folder_view(folder) %}
+<div class="notes-heading">
+    {% if folder.breadcrumbs %}
+    <nav class="notes-trail" aria-label="Breadcrumb">
+        {% for crumb in folder.breadcrumbs %}
+        <a href="{{ crumb.url }}" class="notes-trail-link">{{ crumb.label }}</a>
+        <span class="notes-trail-separator" aria-hidden="true">/</span>
+        {% endfor %}
+    </nav>
+    {% endif %}
+    <h1 class="docs-page-title notes-title">{{ folder.node.segment }}</h1>
+</div>
+<ul class="notes-list">
+    {% for child in folder.node.children %}
+    <li>
+        <a href="{{ url_for('note_category', lang=current_lang, category_path=child.path) }}" class="notes-row notes-folder-row">
+            <span class="notes-row-title">{{ child.segment }}<span class="notes-folder-mark" aria-hidden="true">/</span></span>
+            <span class="notes-row-aside">
+                {%- if child.note_count == 1 -%}
+                {{ t("docs.count.notes.one") }}
+                {%- else -%}
+                {{ t("docs.count.notes").format(count=child.note_count) }}
+                {%- endif -%}
+            </span>
+        </a>
+    </li>
+    {% endfor %}
+    {% for note in folder.node.notes %}
+    {{ note_row(note) }}
+    {% endfor %}
+</ul>
+{% endmacro %}
+
+{# notes-directory.js puts the title of a view it opens in the browser tab too. #}
+{% macro view_title(folder=none) %}{% if folder %}{{ folder.node.segment }} · {% endif %}Notes{% endmacro %}
+
 {% block title %}
-<title>{% if current_category %}{{ current_node.segment }} · {% endif %}Notes</title>
+<title>{{ view_title(current_folder) }}</title>
 {% endblock%}
 
 <!-- Navbar -->
@@ -28,74 +96,37 @@
 <div class="main-content">
     {# Folders on the left, what they hold on the right; see "Frontend Maintenance" in README.md. #}
     <div class="content-wrapper docs-shell">
-        <div class="docs-layout">
+        <div class="docs-layout" data-notes-directory>
             <aside class="docs-sidebar-column">
                 <nav class="docs-sidebar" aria-labelledby="notes-directory-title">
                     <p class="docs-sidebar-title" id="notes-directory-title">{{ t("docs.directory") }}</p>
-                    {{ docs_tree.render_nodes(nav_root.children, current_lang=current_lang) }}
+                    {{ top_folder_links() }}
                 </nav>
             </aside>
 
             <section class="docs-content notes-content">
-                {# Narrow screens have no room for the sidebar, so the same tree folds above the list. #}
+                {# Narrow screens have no room for the sidebar, so the same folders fold above the list. #}
                 <details class="notes-directory-disclosure">
                     <summary>{{ t("docs.directory") }}</summary>
                     <nav aria-label="{{ t('docs.directory') }}">
-                        {{ docs_tree.render_nodes(nav_root.children, current_lang=current_lang) }}
+                        {{ top_folder_links() }}
                     </nav>
                 </details>
-
-                {# Every view opens with one large title on the same line, so moving between
-                   the index and any folder changes only what is below it. #}
-                {% if current_category %}
-                <div class="notes-heading">
-                    {% if breadcrumbs %}
-                    <nav class="notes-trail" aria-label="Breadcrumb">
-                        {% for crumb in breadcrumbs %}
-                        <a href="{{ crumb.url }}" class="notes-trail-link">{{ crumb.label }}</a>
-                        <span class="notes-trail-separator" aria-hidden="true">/</span>
-                        {% endfor %}
-                    </nav>
-                    {% endif %}
-                    <h1 class="docs-page-title notes-title">{{ current_node.segment }}</h1>
+                <div data-notes-view>
+                    {{ folder_view(current_folder) if current_folder else recent_view() }}
                 </div>
-
-                <ul class="notes-list">
-                    {% for category in category_children %}
-                    <li>
-                        <a href="{{ url_for('note_category', lang=current_lang, category_path=category.path) }}" class="notes-row notes-folder-row">
-                            <span class="notes-row-title">{{ category.segment }}<span class="notes-folder-mark" aria-hidden="true">/</span></span>
-                            <span class="notes-row-aside">
-                                {%- if category.note_count == 1 -%}
-                                {{ t("docs.count.notes.one") }}
-                                {%- else -%}
-                                {{ t("docs.count.notes").format(count=category.note_count) }}
-                                {%- endif -%}
-                            </span>
-                        </a>
-                    </li>
-                    {% endfor %}
-                    {% for note in category_notes %}
-                    {{ note_row(note) }}
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <h1 class="visually-hidden">{{ t("docs.page.title.notes") }}</h1>
-                <div class="notes-heading">
-                    <h2 class="docs-page-title notes-title">{{ t("docs.section.recent") }}</h2>
-                </div>
-                {% if recent_notes %}
-                <ul class="notes-list">
-                    {% for note in recent_notes %}
-                    {{ note_row(note, show_category=true) }}
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <p class="notes-empty">{{ t("docs.empty.no_notes") }}</p>
-                {% endif %}
-                {% endif %}
             </section>
         </div>
     </div>
 </div>
+
+{# Every view travels with the page, so notes-directory.js can open one in place. #}
+<template data-notes-path="{{ url_for('note_index', lang=current_lang) }}" data-title="{{ view_title() }}">{{ recent_view() }}</template>
+{% for folder in folders %}
+<template data-notes-path="{{ url_for('note_category', lang=current_lang, category_path=folder.node.path) }}" data-title="{{ view_title(folder) }}">{{ folder_view(folder) }}</template>
+{% endfor %}
+{% endblock %}
+
+{% block script %}
+<script src="{{ asset_url('notes-directory.js') }}"></script>
 {% endblock %}

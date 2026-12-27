@@ -33,7 +33,7 @@ def test_recent_notes_put_the_latest_update_first_and_undated_notes_last():
         "Older",
         "Undated",
     ]
-    assert [node.path for node in docs_context["category_children"]] == [
+    assert [node.path for node in docs_context["top_folders"]] == [
         "cloud-infra",
         "tools",
     ]
@@ -50,7 +50,7 @@ def test_category_breadcrumbs_link_the_ancestors_with_language_prefixes():
 
     # The page title names the current category, so the trail stops above it.
     # Folders keep the names they have in the knowledge base.
-    assert docs_context["breadcrumbs"] == [
+    assert docs_context["current_folder"]["breadcrumbs"] == [
         {"label": "cloud-infra", "url": "/en/notes/category/cloud-infra"},
     ]
 
@@ -62,7 +62,7 @@ def test_top_level_category_has_no_breadcrumbs():
         lang="en",
     )
 
-    assert docs_context["breadcrumbs"] == []
+    assert docs_context["current_folder"]["breadcrumbs"] == []
 
 
 def test_note_breadcrumbs_link_every_category_above_the_note():

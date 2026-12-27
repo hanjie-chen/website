@@ -47,17 +47,7 @@
   padding: 0;
 }
 
-.docs-tree-list-nested {
-  margin-left: 0.85rem;
-  padding-left: 0.7rem;
-  border-left: 1px solid var(--border-subtle);
-}
-
 .docs-tree-item + .docs-tree-item {
-  margin-top: 0.15rem;
-}
-
-.docs-tree-list-nested {
   margin-top: 0.15rem;
 }
 
@@ -209,7 +199,14 @@
 }
 
 .notes-content .notes-title {
+  min-width: 0;
   font-size: 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+/* Focused by script after a folder opens, only so the keyboard goes on from there. */
+.notes-title[tabindex="-1"]:focus {
+  outline: none;
 }
 
 .notes-trail {

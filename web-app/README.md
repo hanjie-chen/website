@@ -566,18 +566,23 @@ JSON 404 bodies.
   characters from templates and Chinese translations into a `.txt` file; it
   does not generate the `.woff2` font. A reproducible font-build command is not
   currently documented in this repository.
-- Notes pages put the knowledge base's folders in a sidebar and what they hold
-  beside it: `/notes` lists the most recently updated notes with their folders,
-  and a folder page lists its subfolders (with note counts), then its own notes.
-  The tree lists folders only, and folders and breadcrumbs use the knowledge
-  base's own folder names. The right column always opens with one large title
+- Notes pages put the knowledge base's top-level folders in a sidebar and what a
+  folder holds beside it: `/notes` lists the most recently updated notes with
+  their folders, and a folder page lists its subfolders (with note counts), then
+  its own notes. The sidebar never unfolds, so nothing is listed twice; it marks
+  the top-level folder you are in, and the trail before the title tells the
+  rest. Folders and breadcrumbs use the knowledge base's own folder names.
+  Opening a folder replaces only the right column: the page carries every view
+  in a `<template>`, and [notes-directory.js](static/notes-directory.js) swaps it
+  in and updates the address. Every address is also served as a full page, so
+  reloading, new tabs and pages without JavaScript work. The right column always opens with one large title
   in the same place (the index's "recently updated" or the folder's name, with
   its ancestors set small before it on the same line), so moving between the
   index and any folder changes only the list. A top line closes each list. A pine chevron marks the current folder,
   shows at 70% on a hovered one, and slides in beside a hovered or focused row,
   hanging outside the text so nothing shifts. It is a 2px SVG mask rather than
   borders, which browsers round down to whole pixels. Below 768px the sidebar is replaced by a folded copy
-  of the tree (native `details`), whose summary is set like the labels, and
+  of its folders (native `details`), whose summary is set like the labels, and
   rows keep only their hover fill.
 - A brief is a reading page in the same 46rem column as a note, and every line
   shares that column's edges. Its date uses the page-title size of the homepage

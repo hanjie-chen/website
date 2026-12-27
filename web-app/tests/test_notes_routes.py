@@ -163,6 +163,10 @@ def test_unprefixed_note_category_route_returns_404(client, app):
     assert response.status_code == 404
 
 
+def test_unknown_note_category_returns_404(client):
+    assert client.get("/zh/notes/category/no/such-folder").status_code == 404
+
+
 def test_category_lists_subfolders_then_its_own_notes(client, app):
     with app.app_context():
         _insert_note(
@@ -199,6 +203,43 @@ def test_category_lists_subfolders_then_its_own_notes(client, app):
     active = tree.select_one("a.docs-tree-link.is-active")
     assert active.get_text(strip=True) == "tests"
     assert active["aria-current"] == "page"
+
+
+def test_every_folder_travels_with_the_page_while_the_sidebar_stays_top_level(
+    client, app
+):
+    with app.app_context():
+        _insert_note(
+            title="Deep Note",
+            category="tests/infra/terraform",
+            file_path="tests/infra/terraform/deep.md",
+        )
+
+    soup = BeautifulSoup(
+        client.get("/zh/notes/category/tests/infra").get_data(as_text=True),
+        "html.parser",
+    )
+
+    # The current top-level folder is marked, though the page is further down.
+    links = soup.select("nav.docs-sidebar a.docs-tree-link")
+    assert [link.get_text(strip=True) for link in links] == ["tests"]
+    assert "is-active" in links[0]["class"]
+    assert links[0]["aria-current"] == "true"
+
+    # notes-directory.js opens these in place of the current view.
+    views = {
+        template["data-notes-path"]: template
+        for template in soup.select("template[data-notes-path]")
+    }
+    assert set(views) == {
+        "/zh/notes",
+        "/zh/notes/category/tests",
+        "/zh/notes/category/tests/infra",
+        "/zh/notes/category/tests/infra/terraform",
+    }
+    deepest = views["/zh/notes/category/tests/infra/terraform"]
+    assert deepest["data-title"] == "terraform · Notes"
+    assert "Deep Note" in str(deepest)
 
 
 def test_index_and_folders_share_one_heading_line(client, app):
