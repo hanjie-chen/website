@@ -10,6 +10,9 @@ services:
     build:
       context: ./web-app
       dockerfile: Dockerfile
+    # Flask runs as PID 1 here and does not reap orphaned children, such as the
+    # background maintenance git starts after each commit in the tests.
+    init: true
     volumes:
       - ./web-app:/app
       - rendered_html_articles:/articles/rendered
