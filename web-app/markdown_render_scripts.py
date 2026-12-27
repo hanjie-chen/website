@@ -6,6 +6,7 @@ import pymdownx.emoji
 from custom_md_extensions import (
     Gfm_Alert_Extension,
     Image_Processor_Extension,
+    Long_Cell_Extension,
     Nested_Block_Extension,
     Note_Link_Extension,
 )
@@ -13,7 +14,7 @@ from custom_md_extensions import (
 # Bump when rendered HTML changes for unchanged Markdown (extensions, post-processing).
 # Imports fold it into each note's content hash, so the next reindex re-renders
 # every note instead of keeping HTML produced by the previous renderer.
-RENDERER_VERSION = "7"
+RENDERER_VERSION = "8"
 
 
 def render_markdown_to_html(
@@ -46,6 +47,7 @@ def render_markdown_to_html(
         Gfm_Alert_Extension(),
         Image_Processor_Extension(base_url=url_base_path),
         Note_Link_Extension(note_dir=note_dir),
+        Long_Cell_Extension(),
     ]
 
     my_extension_configs = {

@@ -219,3 +219,21 @@ def test_list_right_under_a_quote_stands_outside_it(tmp_path):
 
     assert soup.li.text == "a"
     assert soup.li.find_parent("blockquote") is None
+
+
+def test_only_longer_table_cells_outside_the_first_column_are_marked(tmp_path):
+    html = _render(
+        "| 服务器数量以及规模大小 | 说明 |\n"
+        "|---|---|\n"
+        "| 服务器数量以及规模大小 | 强烈推荐 |\n"
+        "| `eth0` | 匹配从接口 `eth0` 进来的包 |\n"
+        "| b | iptables |\n"
+        "| c | Standard_B2s, Standard_B4ms |\n",
+        tmp_path,
+    )
+    soup = BeautifulSoup(html, "html.parser")
+
+    assert [cell.get_text() for cell in soup.select(".is-long")] == [
+        "匹配从接口 eth0 进来的包",
+        "Standard_B2s, Standard_B4ms",
+    ]

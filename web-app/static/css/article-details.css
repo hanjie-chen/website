@@ -230,7 +230,8 @@
    word. */
 .article-body table {
   max-width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .article-body th,
@@ -273,23 +274,73 @@
 }
 
 /*
- * A phone cannot fit several columns of prose, so a table scrolls sideways
- * across the full screen and starts on the text's line. Code spans stay whole,
- * so columns take their phrases' width instead of a letter's.
+ * A phone first wraps longer cells, which the renderer marks `is-long`, down to
+ * about seven Chinese characters a line. A table still too wide scrolls sideways
+ * to the right screen edge while its first column stays put. The scrolling area
+ * starts on the text's line, or that column would slide before it sticks.
  */
 @media (max-width: 767.98px) {
   .article-body table {
     display: block;
     max-width: none;
-    margin-inline: calc(-1 * var(--page-gutter));
-    padding-inline: var(--page-gutter);
+    margin-right: calc(-1 * var(--page-gutter));
+    padding-right: var(--page-gutter);
     overflow-x: auto;
     scrollbar-width: thin;
+    font-size: 0.875rem;
+    /* Whole pixels keep the pinned column's hairlines level with the rest. */
+    line-height: 1.5rem;
   }
 
-  .article-body th,
-  .article-body td code {
-    white-space: nowrap;
+  .article-body :is(th, td) {
+    padding-right: 0.5rem;
+    word-break: keep-all;
+  }
+
+  .article-body :is(th, td):nth-child(2) {
+    padding-left: 0.75rem;
+  }
+
+  .article-body :is(th, td):last-child {
+    padding-right: 0.75rem;
+  }
+
+  .article-body td.is-long {
+    min-width: calc(7em + 1.25rem);
+    word-break: normal;
+  }
+
+  .article-body :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-right: 0.75rem;
+    background: var(--bg);
+  }
+
+  .article-body th:first-child {
+    background:
+      linear-gradient(var(--surface-table-header), var(--surface-table-header)),
+      var(--bg);
+  }
+
+  /* A line beside the first column shows only while text has slid under it. */
+  @supports (animation-timeline: scroll()) {
+    .article-body :is(th, td):first-child {
+      animation: pinned-column linear both;
+      animation-timeline: scroll(nearest inline);
+      animation-range: 0 8px;
+    }
+  }
+}
+
+@keyframes pinned-column {
+  from {
+    box-shadow: 1px 0 0 transparent;
+  }
+
+  to {
+    box-shadow: 1px 0 0 var(--border-strong);
   }
 }
 

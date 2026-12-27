@@ -15,7 +15,7 @@ publishing endpoint.
 | [config.py](config.py) | Environment configuration |
 | [models.py](models.py), [db_health.py](db_health.py) | Note metadata and deployment-time database assessment |
 | [import_notes.py](import_notes.py) | Note discovery, titles and dates, incremental import and deletion cleanup |
-| [markdown_render_scripts.py](markdown_render_scripts.py), [custom_md_extensions/](custom_md_extensions/) | Markdown rendering, nested blocks, image paths, links between notes and GitHub alerts |
+| [markdown_render_scripts.py](markdown_render_scripts.py), [custom_md_extensions/](custom_md_extensions/) | Markdown rendering, nested blocks, image paths, links between notes, GitHub alerts and long table cells |
 | [note_views.py](note_views.py), [navigation.py](navigation.py) | Localized note views, TOC, note links, category tree and breadcrumbs |
 | [daily_briefs.py](daily_briefs.py) | Brief validation, JSON storage, current pointer and archive index |
 | [daily_brief_cleanup.py](daily_brief_cleanup.py) | Optional one-off retention cleanup |
@@ -456,10 +456,8 @@ JSON 404 bodies.
 - Pages share one side margin, `--page-gutter` in `style.css`: the top bar's
   padding plus its shell's, so text starts under the moon and ends under the
   menu button. Page shells add no side padding of their own. Below 768px, note
-  code blocks and tables reach both screen edges while their content starts on
-  the text's line; a code block inside a list or quote keeps to
-  that text's column. Tables scroll sideways, and their cells break only
-  between words and phrases.
+  code blocks reach both screen edges while their content starts on the text's
+  line; a code block inside a list or quote keeps to that text's column.
 - A code block's copy control straddles its top border, so it covers no code and
   adds no row. It appears on hover, and stays visible on touch screens.
 - Note text is 1.125rem (18px) from 768px up, where dense Chinese strokes read
@@ -478,7 +476,12 @@ JSON 404 bodies.
 - A table opens with a pale yellow header bar, whose text is dimmer than a section
   title, and its cells are inset to match. Hairlines separate the rows and a
   firmer rule closes it. It is as wide as its content needs, and from 768px up
-  its first column stays on one line.
+  its first column stays on one line. Below 768px its text is 14px, and longer
+  cells, marked `is-long` by
+  [long_cell_extension.py](custom_md_extensions/long_cell_extension.py), wrap down
+  to about seven Chinese characters a line. A table still too wide scrolls
+  sideways while its first column stays put; short cells never break inside a
+  phrase.
 - A note opens with two lines: its folders and the date it last changed, set
   small, then its title, so the title runs straight into the text. Folder pages
   read in the same order. Below 768px the first line never wraps: the server
