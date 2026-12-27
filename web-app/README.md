@@ -475,6 +475,10 @@ JSON 404 bodies.
   A quote inside a quote has two amber corners instead of its own sheet.
   GitHub alerts (`> [!note]` and the other four) are asides too: they render as
   plain quotes, without a label.
+- A table opens with a pale yellow header bar, whose text is dimmer than a section
+  title, and its cells are inset to match. Hairlines separate the rows and a
+  firmer rule closes it. It is as wide as its content needs, and from 768px up
+  its first column stays on one line.
 - A note opens with two lines: its folders and the date it last changed, set
   small, then its title, so the title runs straight into the text. Folder pages
   read in the same order. Below 768px the first line never wraps: the server

@@ -223,66 +223,71 @@
   outline-offset: 4px;
 }
 
-/* Tables sit on the page like prose: a firmer rule under the header, hairlines
-   between rows, and edge cells aligned with the text column. */
+/* A table opens with a tinted header bar, separates rows with hairlines and closes
+   with a firmer rule. The bar cannot be taken for the line under a section title,
+   and its inset sets the cells apart from prose. Columns take their content's
+   width, and cells break only between words and phrases, never inside a Chinese
+   word. */
 .article-body table {
-  width: 100%;
+  max-width: 100%;
   border-collapse: collapse;
-  border-spacing: 0;
 }
 
 .article-body th,
 .article-body td {
-  padding: 0.6rem 0.75rem;
+  padding: 0.5rem 2rem 0.5rem 0;
   border-bottom: 1px solid var(--border-subtle);
   text-align: left;
   vertical-align: top;
 }
 
-.article-body th:first-child,
-.article-body td:first-child {
-  padding-left: 0;
+.article-body :is(th, td):first-child {
+  padding-left: 0.75rem;
 }
 
-.article-body th:last-child,
-.article-body td:last-child {
-  padding-right: 0;
+.article-body :is(th, td):last-child {
+  padding-right: 0.75rem;
 }
 
+/* Dimmer than a section title, clearer than the cells. */
 .article-body th {
-  border-bottom-color: var(--border-strong);
-  color: var(--text-strong);
-  font-weight: 650;
+  border-bottom: 0;
+  background: var(--surface-table-header);
+  color: var(--text-prose);
+  font-weight: 600;
 }
 
-.article-body tr:last-child td {
-  border-bottom: 0;
+.article-body td {
+  word-break: keep-all;
+}
+
+.article-body tbody tr:last-child td {
+  border-bottom-color: var(--border-strong);
+}
+
+/* The first column names the row, so it stays on one line. */
+@media (min-width: 768px) {
+  .article-body td:first-child {
+    white-space: nowrap;
+  }
 }
 
 /*
  * A phone cannot fit several columns of prose, so a table scrolls sideways
- * across the full screen and starts on the text's line. Cells break only
- * between words and phrases, never inside a Chinese word or a code span, so
- * columns take their phrases' width instead of a letter's.
+ * across the full screen and starts on the text's line. Code spans stay whole,
+ * so columns take their phrases' width instead of a letter's.
  */
 @media (max-width: 767.98px) {
   .article-body table {
     display: block;
-    width: auto;
+    max-width: none;
     margin-inline: calc(-1 * var(--page-gutter));
     padding-inline: var(--page-gutter);
     overflow-x: auto;
     scrollbar-width: thin;
   }
 
-  .article-body th {
-    white-space: nowrap;
-  }
-
-  .article-body td {
-    word-break: keep-all;
-  }
-
+  .article-body th,
   .article-body td code {
     white-space: nowrap;
   }

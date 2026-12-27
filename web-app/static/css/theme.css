@@ -35,6 +35,8 @@
     --surface-sunken: light-dark(rgba(60, 50, 30, 0.05), rgba(12, 11, 9, 0.35));
     /* A sheet laid on the page: brighter than --bg, and quieter than --code-bg at night. */
     --surface-quote: light-dark(#fdfcf9, #23211e);
+    /* Moonlight yellow, paler than the accent: a table header is looked up, not noticed. */
+    --surface-table-header: light-dark(rgba(196, 160, 40, 0.1), rgba(230, 203, 118, 0.08));
     --surface-pill: light-dark(rgba(60, 50, 30, 0.06), rgba(255, 248, 235, 0.08));
     /*
      * Hover fill for quiet top-bar controls: --surface-pill over the bar,
