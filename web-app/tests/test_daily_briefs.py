@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 
 import app as app_module
 import daily_briefs
+from brief_views import source_display_name, source_hostname
 from daily_briefs import (
     BRIEF_TIMEZONE,
     BriefValidationError,
@@ -162,7 +163,7 @@ def test_public_brief_api_rejects_writes(client, path, method):
     ],
 )
 def test_source_hostname_uses_compact_domain(source_url, expected):
-    assert app_module._source_hostname(source_url) == expected
+    assert source_hostname(source_url) == expected
 
 
 @pytest.mark.parametrize(
@@ -177,7 +178,7 @@ def test_source_hostname_uses_compact_domain(source_url, expected):
     ],
 )
 def test_source_display_name_uses_exact_official_allowlist(source_url, expected):
-    assert app_module._source_display_name(source_url) == expected
+    assert source_display_name(source_url) == expected
 
 
 def test_store_brief_creates_updates_and_keeps_same_date_idempotent(tmp_path):

@@ -1,7 +1,7 @@
 import hmac
 import os
-from datetime import date, datetime
-from urllib.parse import quote, urlsplit
+from datetime import datetime
+from urllib.parse import quote
 
 from flask import (
     Flask,
@@ -13,6 +13,7 @@ from flask import (
     url_for,
 )
 
+from brief_views import brief_glance, brief_page
 from config import (
     DAILY_BRIEF_PUBLISH_TOKEN,
     IS_DEV,
@@ -28,7 +29,6 @@ from daily_briefs import (
     load_brief,
     load_brief_archive,
     load_current_brief,
-    retention_window,
     store_brief,
 )
 from i18n import (
@@ -98,47 +98,6 @@ def _token_matches(request_token: str, expected_token: str) -> bool:
     return hmac.compare_digest(request_token.encode(), expected_token.encode())
 
 
-def _source_hostname(source_url: str) -> str:
-    """Return a compact display hostname for an already validated source URL."""
-    try:
-        hostname = urlsplit(source_url).hostname or ""
-    except ValueError:
-        return ""
-    return hostname.lower().removeprefix("www.")
-
-
-OFFICIAL_SOURCE_LABELS = {
-    "claude.com": "Claude 官方",
-}
-
-
-def _adjacent_brief_dates(date_label: str) -> tuple[str | None, str | None]:
-    """Return the nearest older and newer archived dates around ``date_label``."""
-    dates = [entry["date"] for entry in load_brief_archive(Daily_Briefs_Directory)]
-    older = max((date for date in dates if date < date_label), default=None)
-    newer = min((date for date in dates if date > date_label), default=None)
-    return older, newer
-
-
-def _brief_days(current_date: str, lang: str) -> list[dict]:
-    """Return every retained calendar day, oldest first, for the day strip.
-
-    Days without a brief stay in the list so the strip keeps its rhythm and
-    shows the gap.
-    """
-    published = {entry["date"] for entry in load_brief_archive(Daily_Briefs_Directory)}
-    return [
-        {
-            "date": day.isoformat(),
-            "number": day.day,
-            "label": format_day(day, lang),
-            "published": day.isoformat() in published,
-            "current": day.isoformat() == current_date,
-        }
-        for day in retention_window()
-    ]
-
-
 def _console_now() -> datetime:
     # Share the brief's day boundary so "today" means the same date on both.
     return datetime.now(BRIEF_TIMEZONE)
@@ -157,141 +116,6 @@ def _console_greeting(now: datetime, lang: str) -> dict:
         "date": now.date().isoformat(),
         "date_label": format_day(now.date(), lang),
     }
-
-
-def _brief_glance(brief: dict | None, today: date, lang: str) -> dict | None:
-    """Return the homepage's glance at a brief: the first item of each section.
-
-    The page already shows today's date, so the brief only names its own day when
-    that is another one, which also tells that today's has not arrived.
-    """
-    if brief is None:
-        return None
-    sections = {name: brief["sections"][name]["items"] for name in ("ai", "non_ai_hot")}
-    if not any(sections.values()):
-        return None
-    day = date.fromisoformat(brief["date"])
-    return {
-        "date": brief["date"],
-        "older_label": None if day == today else format_day(day, lang, weekday=False),
-        "items": [(name, items[0]) for name, items in sections.items() if items],
-        "total": sum(len(items) for items in sections.values()),
-    }
-
-
-def _community_roundup_summary_view(summary: str) -> dict | None:
-    """Return the structured display form for the generator's roundup format.
-
-    Only the structure decides, never the wording of the introduction: a lead, a
-    blank line, then two or three "- name：description" lines.
-    """
-    lead, separator, raw_items = summary.partition("\n\n")
-    if not separator:
-        return None
-
-    intro = lead.strip()
-    lines = raw_items.splitlines()
-    if not intro or len(lines) not in {2, 3}:
-        return None
-
-    items = []
-    for line in lines:
-        if not line.startswith("- "):
-            return None
-        name, separator, description = line[2:].partition("：")
-        name = name.strip()
-        description = description.strip()
-        if not separator or not name or not description:
-            return None
-        items.append({"name": name, "description": description})
-
-    return {"intro": lead, "items": items}
-
-
-def _source_display_name(source_url: str) -> str:
-    """Return an allowlisted official label or the compact source hostname."""
-    hostname = _source_hostname(source_url)
-    return OFFICIAL_SOURCE_LABELS.get(hostname, hostname)
-
-
-def _brief_generation_view(item: dict, language: str) -> list[dict]:
-    """Keep material acquisition separate from declared use and summary outcome."""
-    info = item.get("generation_info")
-    if info is None:
-        return []
-
-    def label(key):
-        return translate(language, f"briefs.generation.{key}")
-
-    materials = []
-    for source in ("webpage", "hn_post", "hn_comments"):
-        material = info["materials"][source]
-        notes = []
-        status = material["status"]
-        if source == "webpage":
-            method = material["method"]
-            if method not in {"none", "unknown"}:
-                method_label = label(f"method.{method}")
-                notes.append(
-                    method_label
-                    if status == "success"
-                    else label("last_attempt").format(method=method_label)
-                )
-            origin = material["origin"]
-            if origin not in {"original", "unknown"}:
-                notes.append(label(f"origin.{origin}"))
-        reason = material["reason"]
-        if reason != "none" and not (status == "unknown" and reason == "unknown"):
-            reason_label = label(f"reason.{reason}")
-            if source == "webpage" and status == "success":
-                reason_label = label("recovery_reason").format(reason=reason_label)
-            notes.append(reason_label)
-        materials.append(
-            {
-                "source": label(f"source.{source}"),
-                "status": label(f"material_status.{status}"),
-                "note": " · ".join(notes),
-            }
-        )
-
-    sources = info["summary_sources"]
-    if sources is None:
-        source_value = label("unrecorded")
-    elif sources:
-        source_value = label("source_separator").join(
-            label(f"source.{key}") for key in sources
-        )
-    else:
-        source_value = label("no_sources")
-    generation = info["generation"]
-    outcome = label(f"status.{generation['status']}")
-    if generation["model"]:
-        outcome += " · " + generation["model"]
-    if generation.get("reasoning_effort") is not None:
-        outcome += " · " + label("reasoning_effort").format(
-            effort=generation["reasoning_effort"]
-        )
-    return [
-        {"label": label("materials"), "entries": materials},
-        {
-            "label": label("sources"),
-            "value": source_value,
-            "qualifier": label("model_reported") if sources else "",
-        },
-        {
-            "label": label("outcome"),
-            "value": outcome,
-            "note": (
-                label(f"reason.{generation['reason']}")
-                if generation["reason"] != "none"
-                and not (
-                    generation["status"] == "unknown"
-                    and generation["reason"] == "unknown"
-                )
-                else ""
-            ),
-        },
-    ]
 
 
 @app.context_processor
@@ -316,7 +140,6 @@ def inject_template_helpers():
         "alternate_lang": target_lang,
         "html_lang": html_lang_code(current_lang),
         "switch_lang_url": quote(switch_path),
-        "source_display_name": _source_display_name,
         "t": lambda key, fallback=None: translate(current_lang, key, fallback=fallback),
     }
 
@@ -372,7 +195,7 @@ def index(lang):
         "index.html",
         current_lang=current_lang,
         greeting=_console_greeting(now, current_lang),
-        brief=_brief_glance(brief, now.date(), current_lang),
+        brief=brief_glance(brief, now.date(), current_lang),
         owner=owner,
     )
     return page, {"Cache-Control": "private, no-store"} if owner else {}
@@ -432,32 +255,10 @@ def brief_detail(lang, brief_date):
     brief = load_brief(Daily_Briefs_Directory, brief_date)
     if brief is None:
         abort(404)
-    summary_views = {
-        section_name: [
-            _community_roundup_summary_view(item["summary"])
-            for item in section["items"]
-        ]
-        for section_name, section in brief["sections"].items()
-    }
-    generation_views = {
-        section_name: [
-            _brief_generation_view(item, current_lang) for item in section["items"]
-        ]
-        for section_name, section in brief["sections"].items()
-    }
-    older_date, newer_date = _adjacent_brief_dates(brief["date"])
     return render_template(
         "brief_detail.html",
         current_lang=current_lang,
-        brief=brief,
-        brief_day_label=format_day(
-            date.fromisoformat(brief["date"]), current_lang, weekday=False
-        ),
-        brief_days=_brief_days(brief["date"], current_lang),
-        summary_views=summary_views,
-        generation_views=generation_views,
-        older_date=older_date,
-        newer_date=newer_date,
+        **brief_page(brief, load_brief_archive(Daily_Briefs_Directory), current_lang),
     )
 
 

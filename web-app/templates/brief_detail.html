@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}<title>Daily Brief - {{ brief.date }}</title>{% endblock %}
+{% block title %}<title>Daily Brief - {{ brief_date }}</title>{% endblock %}
 
 {% block extra_styles %}
 <link rel="stylesheet" href="{{ asset_url('css/briefs.css') }}">
@@ -32,7 +32,7 @@
     {{ date_step(older_date, "older") }}
     <a class="brief-dock-date" href="#brief-top" data-brief-back-to-top
         aria-label="{{ brief_day_label }} · {{ t('briefs.back_to_top') }}">
-        <time datetime="{{ brief.date }}">{{ brief_day_label }}</time>
+        <time datetime="{{ brief_date }}">{{ brief_day_label }}</time>
         <span class="brief-dock-date-arrow" aria-hidden="true">↑</span>
     </a>
     {{ date_step(newer_date, "newer") }}
@@ -43,7 +43,7 @@
 
 {% block main_content %}
 <div class="main-content">
-    <article class="content-wrapper brief-shell" data-brief-opened-date="{{ brief.date }}">
+    <article class="content-wrapper brief-shell" data-brief-opened-date="{{ brief_date }}">
         {# The date sits where the top bar will dock it. Jumping to another day is rare,
            so the kept days wait folded behind the date itself. #}
         <header class="brief-header" id="brief-top" data-brief-hero-date>
@@ -52,7 +52,7 @@
                 <details class="brief-days">
                     <summary aria-label="{{ brief_day_label }} · {{ t('briefs.days.label') }}">
                         <h1 class="brief-title">
-                            <time datetime="{{ brief.date }}">{{ brief_day_label }}</time>
+                            <time datetime="{{ brief_date }}">{{ brief_day_label }}</time>
                         </h1>
                         <span class="brief-details-chevron" aria-hidden="true"></span>
                     </summary>
@@ -81,11 +81,10 @@
             {% endif %}
         </header>
 
-        {% for section_name in ["ai", "non_ai_hot"] %}
-        {% set section = brief["sections"][section_name] %}
-        <section class="brief-section" aria-labelledby="brief-section-{{ section_name }}">
+        {% for section in sections %}
+        <section class="brief-section" aria-labelledby="brief-section-{{ section.name }}">
             <div class="briefs-section-heading">
-                <h2 id="brief-section-{{ section_name }}">{{ t("briefs.section." ~ section_name) }}</h2>
+                <h2 id="brief-section-{{ section.name }}">{{ t("briefs.section." ~ section.name) }}</h2>
                 {% set count = section["items"]|length %}
                 <span class="brief-count">{{ t("briefs.count.one") if count == 1 else t("briefs.count").format(count=count) }}</span>
             </div>
@@ -99,12 +98,11 @@
                     <h3 class="brief-story-heading">
                         <a class="brief-story-title" href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
                     </h3>
-                    {% set summary_view = summary_views[section_name][loop.index0] %}
-                    {% if summary_view %}
+                    {% if item.roundup %}
                     <div class="brief-summary brief-summary--roundup">
-                        <p class="brief-summary-lead">{{ summary_view.intro }}</p>
+                        <p class="brief-summary-lead">{{ item.roundup.intro }}</p>
                         <ul class="brief-summary-list">
-                            {% for project in summary_view["items"] %}
+                            {% for project in item.roundup["items"] %}
                             <li><strong>{{ project.name }}</strong>：{{ project.description }}</li>
                             {% endfor %}
                         </ul>
@@ -112,12 +110,10 @@
                     {% else %}
                     <p class="brief-summary">{{ item.summary }}</p>
                     {% endif %}
-                    {% set generation_view = generation_views[section_name][loop.index0] %}
                     <div class="brief-item-footer">
                         <p class="brief-item-meta">
-                            {% set source_name = source_display_name(item.source_url) %}
-                            {% if source_name %}
-                            <span class="brief-source-name">{{ source_name }}</span>
+                            {% if item.source_name %}
+                            <span class="brief-source-name">{{ item.source_name }}</span>
                             {% endif %}
                             <span>{{ item.points }} {{ t("briefs.points") }}</span>
                             <a href="{{ item.discussion_url }}" target="_blank" rel="noopener noreferrer"
@@ -128,7 +124,7 @@
                         <details class="brief-details">
                             <summary>{{ t("briefs.details") }}<span class="brief-details-chevron" aria-hidden="true"></span></summary>
                             <dl>
-                                {% for detail in generation_view %}
+                                {% for detail in item.generation %}
                                 <div{% if detail.entries is defined %} class="brief-materials"{% endif %}>
                                     <dt>{{ detail.label }}</dt>
                                     <dd>

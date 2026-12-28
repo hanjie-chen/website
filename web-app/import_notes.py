@@ -23,6 +23,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from config import IS_DEV, Rendered_Articles
 from markdown_render_scripts import RENDERER_VERSION, render_markdown_to_html
 from models import Note
+from note_views import note_html_path, rendered_folder_name
 
 # Folders that hold a note's images rather than notes, as the knowledge base
 # README lays them out: `images/` for drafts, `resources/images/` otherwise.
@@ -66,10 +67,6 @@ def iter_note_folders(root_dir: str):
 def note_category(rel_path: str) -> str:
     # The path is the classification: a note's category is its folder.
     return os.path.dirname(rel_path)
-
-
-def rendered_folder_name(category: str) -> str:
-    return category.replace(os.sep, "-")
 
 
 def get_dst_path(category: str) -> str:
@@ -242,8 +239,7 @@ def process_note(
     if note and note.content_hash == content_hash:
         # History can move without the text changing (a rebuilt mirror, say).
         note.updated_date = updated_date
-        html_path = os.path.join(get_dst_path(category), f"{note.id}.html")
-        if os.path.exists(html_path):
+        if os.path.exists(note_html_path(Rendered_Articles, note)):
             return
         # Keep the rendered tree self-healing when HTML went missing.
         if not _render_note(note, body):
@@ -293,8 +289,7 @@ def _sync_deleted_notes(db: SQLAlchemy, seen_file_paths: set):
     for note in db.session.execute(db.select(Note)).scalars().all():
         if note.file_path in seen_file_paths:
             continue
-        output_path = get_dst_path(note.category)
-        html_path = os.path.join(output_path, f"{note.id}.html")
+        html_path = note_html_path(Rendered_Articles, note)
         if os.path.exists(html_path):
             os.remove(html_path)
         db.session.delete(note)
@@ -303,6 +298,7 @@ def _sync_deleted_notes(db: SQLAlchemy, seen_file_paths: set):
         remaining = db.session.execute(
             db.select(Note).where(Note.category == note.category)
         ).scalar()
+        output_path = get_dst_path(note.category)
         if not remaining and note.category and os.path.isdir(output_path):
             # Drop the rendered folder with its last note to keep the tree tidy.
             shutil.rmtree(output_path)

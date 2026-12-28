@@ -84,51 +84,26 @@ def _category_sort_key(node: CategoryNode):
     return (node.segment.casefold(), node.path)
 
 
-def build_category_tree(notes: Iterable):
-    root = {
-        "path": "",
-        "segment": "",
-        "children": {},
-        "notes": [],
-    }
+def build_category_tree(notes: Iterable) -> dict[str, CategoryNode]:
+    """Return every folder that holds notes, by path; the root's path is ""."""
+    nodes = {"": CategoryNode(path="", segment="")}
 
     for note in notes:
-        current = root
-        parts = split_category_path(note.category)
-        walked_parts = []
+        node = nodes[""]
+        node.note_count += 1
+        for segment in split_category_path(note.category):
+            path = f"{node.path}/{segment}" if node.path else segment
+            if path not in nodes:
+                nodes[path] = CategoryNode(path=path, segment=segment)
+                node.children.append(nodes[path])
+            node = nodes[path]
+            node.note_count += 1
+        node.notes.append(note)
 
-        for part in parts:
-            walked_parts.append(part)
-            current = current["children"].setdefault(
-                part,
-                {
-                    "path": "/".join(walked_parts),
-                    "segment": part,
-                    "children": {},
-                    "notes": [],
-                },
-            )
-
-        current["notes"].append(note)
-
-    lookup: dict[str, CategoryNode] = {}
-
-    def finalize(raw_node):
-        node = CategoryNode(
-            path=raw_node["path"],
-            segment=raw_node["segment"],
-            notes=sorted(raw_node["notes"], key=_note_sort_key),
-        )
-
-        children = [finalize(child) for child in raw_node["children"].values()]
-        node.children = sorted(children, key=_category_sort_key)
-        node.note_count = len(node.notes) + sum(
-            child.note_count for child in node.children
-        )
-        lookup[node.path] = node
-        return node
-
-    return finalize(root), lookup
+    for node in nodes.values():
+        node.children.sort(key=_category_sort_key)
+        node.notes.sort(key=_note_sort_key)
+    return nodes
 
 
 def build_docs_context(
@@ -136,7 +111,7 @@ def build_docs_context(
 ):
     lang = _require_canonical_language(lang)
     notes = list(notes)
-    nav_root, lookup = build_category_tree(notes)
+    nodes = build_category_tree(notes)
 
     def folder_view(node: CategoryNode):
         ancestors = split_category_path(node.path)[:-1]
@@ -145,16 +120,16 @@ def build_docs_context(
             "breadcrumbs": build_breadcrumbs("/".join(ancestors), lang=lang),
         }
 
-    current_node = lookup.get(current_category)
+    current_node = nodes.get(current_category)
     return {
         "current_lang": lang,
         "current_category": current_category,
-        "top_folders": nav_root.children,
+        "top_folders": nodes[""].children,
         # The page shows one view and carries the rest, so opening a folder
         # needs no new page.
         "current_folder": folder_view(current_node)
         if current_category and current_node
         else None,
-        "folders": [folder_view(node) for path, node in lookup.items() if path],
+        "folders": [folder_view(node) for path, node in nodes.items() if path],
         "recent_notes": sorted(notes, key=_note_sort_key)[:12],
     }

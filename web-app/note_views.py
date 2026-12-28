@@ -75,9 +75,11 @@ def resolve_note_links(note_content: str, note_url_for_path) -> str:
     return str(soup)
 
 
-def note_render_dir(rendered_dir: str, note) -> str:
-    return os.path.join(rendered_dir, note.category.replace(os.sep, "-"))
+def rendered_folder_name(category: str) -> str:
+    """The rendered tree is flat: one folder per category, for its HTML and images."""
+    return category.replace(os.sep, "-")
 
 
 def note_html_path(rendered_dir: str, note) -> str:
-    return os.path.join(note_render_dir(rendered_dir, note), f"{note.id}.html")
+    folder = rendered_folder_name(note.category)
+    return os.path.join(rendered_dir, folder, f"{note.id}.html")

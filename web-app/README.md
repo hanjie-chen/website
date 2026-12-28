@@ -18,8 +18,9 @@ publishing endpoint. Why the pages look and behave the way they do is in
 | [models.py](models.py), [db_health.py](db_health.py) | Note metadata and deployment-time database assessment |
 | [import_notes.py](import_notes.py) | Note discovery, titles and dates, incremental import and deletion cleanup |
 | [markdown_render_scripts.py](markdown_render_scripts.py), [custom_md_extensions/](custom_md_extensions/) | Markdown rendering, nested blocks, image paths, links between notes, GitHub alerts and long table cells |
-| [note_views.py](note_views.py), [navigation.py](navigation.py) | Localized note views, TOC, note links, category tree and breadcrumbs |
+| [note_views.py](note_views.py), [navigation.py](navigation.py) | Rendered note paths, TOC, note links, category tree and breadcrumbs |
 | [daily_briefs.py](daily_briefs.py) | Brief validation, JSON storage, current pointer and archive index |
+| [brief_views.py](brief_views.py) | What the homepage and the brief's page show of a brief |
 | [i18n.py](i18n.py) | Supported languages, UI translations and language-aware URLs |
 | [templates/](templates/), [static/](static/) | Jinja pages, styles and browser scripts |
 | [scripts/](scripts/), [tests/](tests/) | Maintenance helpers and automated checks |
