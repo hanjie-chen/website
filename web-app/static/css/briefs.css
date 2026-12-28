@@ -444,6 +444,8 @@ a.brief-date-step:focus-visible {
     font-size: 1rem;
     font-weight: 700;
     line-height: 1.5;
+    /* Clear the top bar when the homepage links here. */
+    scroll-margin-top: 88px;
 }
 
 .brief-count,

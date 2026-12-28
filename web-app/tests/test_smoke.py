@@ -20,6 +20,10 @@ def test_homepage_renders_daily_brief_report(client, path, line):
 
     assert response.status_code == 200
     assert line in html
+    # What home-refresh.js replaces while the page stays open.
+    soup = BeautifulSoup(html, "html.parser")
+    parts = [part["data-refresh"] for part in soup.select("[data-refresh]")]
+    assert parts == ["greeting", "date", "brief"]
 
 
 def test_homepage_static_assets_are_versioned(client):

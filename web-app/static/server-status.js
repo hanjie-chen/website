@@ -35,16 +35,15 @@
     const segment = document.createElement("i");
     const item = document.createElement("li");
     const name = document.createElement(linked ? "a" : "span");
-    const problem = document.createElement("span");
+    const note = document.createElement("span");
     const amount = document.createElement("span");
     name.textContent = label;
-    problem.className = "home-problem";
-    problem.hidden = true;
+    note.className = "home-note";
+    note.hidden = true;
     amount.className = "home-amount";
-    item.append(name, problem, amount);
+    item.append(name, amount, note);
     item.dataset.part = key;
-    segment.dataset.part = key;
-    const created = { segment, item, name, problem, amount };
+    const created = { segment, item, name, note, amount };
     parts.set(key, created);
     return created;
   }
@@ -80,16 +79,30 @@
     containers.forEach((container) => {
       const view = part(container.name, container.name, true);
       view.name.href = container.id ? `/web-log/container/${container.id}` : "/web-log/";
-      view.problem.hidden = !container.problem;
-      view.problem.textContent = container.problem
-        ? server.dataset[container.problem].replace("{ago}", ago(container.restarted_ago ?? 0)) : "";
-      if (container.problem) problems.push(`${container.name} ${view.problem.textContent}`);
+      // A restart it has recovered from stays as a quiet note; only a problem is amber and reported.
+      const note = container.problem ?? (container.restarted_ago === null ? null : "restarted");
+      view.note.hidden = !note;
+      view.note.textContent = note ? server.dataset[note].replace("{ago}", ago(container.restarted_ago)) : "";
+      if (container.problem) problems.push(`${container.name} ${view.note.textContent}`);
       view.item.classList.toggle("is-problem", Boolean(container.problem));
       view.segment.classList.toggle("is-problem", Boolean(container.problem));
       showMemory(view, container.memory);
       held += container.memory ?? 0;
     });
     return held;
+  }
+
+  // Without news of the containers the band only tells used from free: old figures
+  // beside the machine's current ones would add up to something that never was.
+  function forgetContainers() {
+    focusPart();
+    parts.forEach(({ segment, item, note, amount }) => {
+      segment.hidden = true;
+      item.classList.remove("is-problem");
+      note.hidden = true;
+      amount.textContent = "";
+    });
+    return 0;
   }
 
   function show({ memory, disk, cpu, containers }) {
@@ -114,17 +127,19 @@
     if (!swap.hidden) problems.push(report.dataset.swap);
     swap.querySelector("b").textContent = percent(memory.swap_used, memory.swap_total || 1);
 
-    if (containers) {
-      const held = showContainers(containers, problems);
-      const rest = part("rest", server.dataset.rest, false);
-      rest.segment.classList.add("is-rest");
-      showMemory(rest, Math.max(memoryUsed - held, 0));
-    }
+    const held = containers ? showContainers(containers, problems) : forgetContainers();
+    const rest = part("rest", server.dataset.rest, false);
+    rest.segment.classList.add("is-rest");
+    showMemory(rest, Math.max(memoryUsed - held, 0));
+    if (!containers) rest.amount.textContent = "";
     free.className = "is-free";
     free.style.flexGrow = memory.available;
-    if (containers && !free.isConnected) {
-      band.append(...[...parts.values()].map(({ segment }) => segment), free);
-      list.append(...[...parts.values()].map(({ item }) => item));
+    list.classList.toggle("is-unknown", !containers);
+    if (!free.isConnected) band.append(rest.segment, free);
+    if (containers && !rest.item.isConnected) {
+      const known = containers.map(({ name }) => parts.get(name));
+      rest.segment.before(...known.map(({ segment }) => segment));
+      list.append(...known.map(({ item }) => item), rest.item);
     }
     // Without the containers she cannot say that all is well.
     if (containers || problems.length) sayProblems(problems);
@@ -158,29 +173,17 @@
     timer = setTimeout(refresh, next);
   }
 
+  // Pointing at a name lights up its stretch of the band.
   function focusPart(key) {
     band.classList.toggle("has-focus", Boolean(key));
-    parts.forEach(({ segment, item }, name) => {
-      segment.classList.toggle("is-focus", name === key);
-      item.classList.toggle("is-focus", name === key);
-    });
+    parts.forEach(({ segment }, name) => segment.classList.toggle("is-focus", name === key));
   }
 
-  let pinned = false;
-  const showAmounts = (visible) => list.classList.toggle("shows-amounts", visible || pinned);
   list.addEventListener("pointerover", (event) => {
-    if (event.pointerType === "mouse") focusPart(event.target.closest("li")?.dataset.part);
+    if (event.pointerType !== "mouse" || list.classList.contains("is-unknown")) return;
+    focusPart(event.target.closest("li")?.dataset.part);
   });
   list.addEventListener("pointerleave", () => focusPart());
-  band.addEventListener("pointerenter", (event) => {
-    if (event.pointerType === "mouse") showAmounts(true);
-  });
-  band.addEventListener("pointerleave", () => showAmounts(false));
-  band.addEventListener("click", () => {
-    pinned = !pinned;
-    band.setAttribute("aria-pressed", pinned);
-    showAmounts(false);
-  });
 
   document.addEventListener("visibilitychange", refresh);
   refresh();

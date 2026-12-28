@@ -19,7 +19,11 @@ CONTAINERS = ("web-app", "nginx-modsecurity", "dozzle", "articles-sync")
 DOZZLE_EVENTS = "http://dozzle:8080/web-log/api/events/stream"
 CGROUPS = Path("/host/cgroup")
 PROC = Path("/proc")
-RESTART_NOTICE_SECONDS = 86400
+# A restarted container has to prove itself before it stops being a problem. One that
+# keeps crashing never gets there, so nobody has to count its restarts.
+SETTLED_SECONDS = 600
+# After that the restart is only worth a quiet note, for a day.
+RESTART_NOTE_SECONDS = 86400
 
 
 def _memory() -> dict:
@@ -85,22 +89,28 @@ def _restarted_ago(container: dict, now: datetime) -> int | None:
         return None
     started = datetime.fromisoformat(container["startedAt"])
     ago = int((now - started).total_seconds())
-    return max(ago, 0) if ago < RESTART_NOTICE_SECONDS else None
+    return max(ago, 0) if ago < RESTART_NOTE_SECONDS else None
 
 
 def _container_view(name: str, container: dict | None, now: datetime) -> dict:
-    view = {"name": name, "id": None, "memory": None, "problem": None}
+    view = {
+        "name": name,
+        "id": None,
+        "memory": None,
+        "problem": None,
+        "restarted_ago": None,
+    }
     if container is None:
         return view | {"problem": "down"}
     view["id"] = container["id"]
     if container["state"] != "running":
         return view | {"problem": "down"}
     view["memory"] = _container_memory(container["id"])
+    ago = view["restarted_ago"] = _restarted_ago(container, now)
     if container.get("health") == "unhealthy":
-        return view | {"problem": "unhealthy"}
-    restarted_ago = _restarted_ago(container, now)
-    if restarted_ago is not None:
-        return view | {"problem": "restarted", "restarted_ago": restarted_ago}
+        view["problem"] = "unhealthy"
+    elif ago is not None and ago < SETTLED_SECONDS:
+        view["problem"] = "restarted"
     return view
 
 

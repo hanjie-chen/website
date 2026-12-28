@@ -417,7 +417,7 @@ def test_homepage_adds_the_name_and_server_for_the_owner(client, key, monkeypatc
         assert key.authenticate(client).status_code == 200
         owner = client.get(f"/{lang}/", base_url=ORIGIN)
         assert owner.headers["Cache-Control"] == "private, no-store"
-        assert f"<h1>{greeting}</h1>" in owner.text
+        assert f">{greeting}</h1>" in owner.text
         assert "data-server" in owner.text
         assert "data-report" in owner.text
         # Both read the same brief.

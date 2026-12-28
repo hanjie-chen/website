@@ -89,24 +89,28 @@ def test_container_problems(machine, changes, problem):
         "id": None,
         "memory": None,
         "problem": "down",
+        "restarted_ago": None,
     }
 
 
 @pytest.mark.parametrize(
-    ("hours", "finished", "problem"),
+    ("minutes", "finished", "problem", "noted"),
     [
-        (2, "2026-12-28T09:59:00Z", "restarted"),
-        (25, "2026-12-27T10:59:00Z", None),
+        (9, "2026-12-28T11:50:00Z", "restarted", True),
+        # Once it has held for ten minutes, the restart is only noted.
+        (10, "2026-12-28T11:49:00Z", None, True),
+        (24 * 60 - 1, "2026-12-27T12:00:00Z", None, True),
+        (24 * 60, "2026-12-27T11:59:00Z", None, False),
         # A deployment creates a new container, which has never stopped.
-        (2, NEVER, None),
+        (5, NEVER, None, False),
     ],
 )
-def test_only_a_recent_restart_is_reported(hours, finished, problem):
-    started = (NOW - timedelta(hours=hours)).isoformat()
+def test_a_restart_is_a_problem_until_it_settles(minutes, finished, problem, noted):
+    started = (NOW - timedelta(minutes=minutes)).isoformat()
     entry = container("web-app", startedAt=started, finishedAt=finished)
     view = server_status._container_view("web-app", entry, NOW)
     assert view["problem"] == problem
-    assert view.get("restarted_ago") == (hours * 3600 if problem else None)
+    assert view["restarted_ago"] == (minutes * 60 if noted else None)
 
 
 def test_machine_numbers_survive_without_dozzle(machine):

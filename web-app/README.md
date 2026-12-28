@@ -414,6 +414,16 @@ It only speaks of what it has checked, so it says so when it cannot see the
 server or the containers. It leaves out the brief, whose sheet already says
 whether it arrived. A later module that can need attention reports here too.
 
+The report is there to spare the owner a judgment. Figures such as 446 MB free
+leave them to work out whether that is fine; "all is well" has already done it,
+and the sheet below keeps the details for when they want them. A new module
+should likewise give its conclusion first.
+
+The report speaks up for one reason only: something needs the owner now. What has
+already recovered, or what they know already, is not repeated to them, or they
+would stop listening before it matters. The price is accepted: a container that
+crashes at night and recovers leaves only a quiet note on the server sheet.
+
 A module belongs here only when the system has something to hand the owner, or
 something the owner needs to know or act on. Navigation covers everything else.
 Add modules as the system grows, one at a time, never to fill the page. For
@@ -421,21 +431,43 @@ direction only, not as planned work: the owner might later leave ideas here,
 let agents claim the ones they can do, and be reminded of the ones only the
 owner can do, such as writing down their own experience.
 
+What a module looks like follows from how the owner uses it, so settle that
+first and do not copy the look of another module:
+
+- **Read**, like the brief: help them decide what is worth opening, then step
+  back once it has been read.
+- **Glance**, like the server: answer "is it fine?" at once, with the details below.
+- **Act**, for things waiting on the owner: let them deal with it right there.
+  Nothing of this kind exists yet, and no empty place is kept for it.
+
+Considered and left out, because the owner either does not need them or knows
+them already: visitor statistics, a log of what the system did (syncs, deploys,
+a brief published), and live log lines, network rates, uptimes or history curves
+for the server. The full logs are one click away in Dozzle.
+
 Each component keeps its place whatever its state; something that needs
 attention turns amber where it stands and never moves. Each kind of thing has a
 sheet of its own; several of one kind, such as two servers, share a sheet.
 
-- **Brief**: the first item of each section of the current brief. Its titles go
+- **Brief**: the first item of each section of the current brief. A title opens
+  the brief at the name of its section, where that item comes first. Titles go
   quiet once [brief-opened.js](static/brief-opened.js) finds that day opened in
   this browser. Without a brief in the window it says so and links nowhere.
 - **Server** (signed in only): free memory, disk and CPU, with a band showing
-  what holds the memory. Hovering or tapping the band shows the amounts. Swap
-  appears, in amber, once half of it is used; memory and disk turn amber at 90%.
-  A container turns amber when it is not running, when its health check fails,
-  or for 24 hours after it stopped and came back, which includes a reboot of the
-  server. A deployment replaces containers, so it does not count.
+  what holds the memory. Each name below it carries its own amount, because the
+  names cannot stand under stretches of such different widths; pointing at a
+  name lights up its stretch. Swap appears, in amber, once half of it is used;
+  memory and disk turn amber at 90%. A container turns amber when it is not
+  running, when its health check fails, or while it has been back for less than
+  ten minutes after a restart, so one that keeps crashing stays amber. After that
+  the restart, which may be a reboot of the server, stays as a grey note until 24
+  hours have passed. A deployment replaces containers, so it does not count.
 
 Whatever is amber here is what the greeting reports, and the other way round.
+
+A homepage may stay open all day. [home-refresh.js](static/home-refresh.js)
+fetches the page again when the reader returns to it, and every ten minutes while
+it stays in view, and replaces the greeting, the date or the brief if it changed.
 
 [server-status.js](static/server-status.js) reads `GET /api/server` when the page
 opens and every five seconds while it is visible. The endpoint answers `401`
@@ -448,8 +480,10 @@ sees them. The container list comes from the event stream of
 Dozzle: recheck it when upgrading. Container memory comes from the host's cgroup
 files, mounted read-only at `/host/cgroup`, and counts what processes hold;
 Docker's own figure adds file cache that the system takes back when needed.
-Without Dozzle the page still shows the server's own numbers and says that
-container status is unavailable. A new container must be added to `CONTAINERS`.
+Without Dozzle the page still shows the server's own numbers, says that container
+status is unavailable, and lets the band tell only used memory from free: the last
+container figures would not match the current total. A new container must be added
+to `CONTAINERS`.
 
 ## About
 

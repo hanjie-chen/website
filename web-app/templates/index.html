@@ -18,7 +18,7 @@
 <div class="main-content">
     <div class="home">
         <div class="home-top">
-            <h1>{{ greeting.text }}{% if owner %}{{ t("home.greeting.owner") }}{% endif %}</h1>
+            <h1 data-refresh="greeting">{{ greeting.text }}{% if owner %}{{ t("home.greeting.owner") }}{% endif %}</h1>
             {% if owner %}
             {# Her report: server-status.js says it once she has looked at the server. #}
             <p class="home-report" aria-live="polite" data-report
@@ -31,11 +31,11 @@
                 data-no-containers="{{ t('home.report.no_containers') }}"
                 data-no-server="{{ t('home.report.no_server') }}"></p>
             {% endif %}
-            <time datetime="{{ greeting.date }}">{{ greeting.date_label }}</time>
+            <time datetime="{{ greeting.date }}" data-refresh="date">{{ greeting.date_label }}</time>
         </div>
 
         {# brief-opened.js marks the section once this day's brief has been opened. #}
-        <section class="home-sheet home-brief" aria-labelledby="home-brief"
+        <section class="home-sheet home-brief" aria-labelledby="home-brief" data-refresh="brief"
             {%- if brief %} data-brief-day="{{ brief.date }}"{% endif %}>
             {% if brief %}
             {% set brief_url = url_for("brief_detail", lang=current_lang, brief_date=brief.date) %}
@@ -53,7 +53,8 @@
             <ul>
                 {% for section, item in brief["items"] %}
                 <li>
-                    <a href="{{ brief_url }}">
+                    {# Each title is the first of its section, so a later one opens at its section's name. #}
+                    <a href="{{ brief_url }}{% if not loop.first %}#brief-section-{{ section }}{% endif %}">
                         <span class="home-brief-section">{{ t("home.brief." ~ section) }}</span>
                         <span class="home-brief-title">{{ item.title }}</span>
                     </a>
@@ -89,8 +90,8 @@
                 <span>{{ t("home.server.disk") }}<b data-disk>—</b></span>
                 <span>CPU<b data-cpu>—</b></span>
             </div>
-            <button class="home-band" type="button" aria-pressed="false"
-                aria-label="{{ t('home.server.amounts') }}" data-band></button>
+            {# The list below says the same in words and numbers. #}
+            <div class="home-band" aria-hidden="true" data-band></div>
             <ul class="home-containers" data-containers></ul>
         </section>
         {% endif %}
@@ -99,6 +100,8 @@
 {% endblock %}
 
 {% block script %}
+{# First, so it sees the page as served. #}
+<script src="{{ asset_url('home-refresh.js') }}"></script>
 <script src="{{ asset_url('brief-opened.js') }}"></script>
 {% if owner %}
 <script src="{{ asset_url('server-status.js') }}"></script>

@@ -783,21 +783,27 @@ def test_homepage_shows_the_first_item_of_each_section(client, app, monkeypatch)
         sheet = soup.select_one(".home-brief")
         assert sheet["data-brief-day"] == "2026-07-25"
         rows = [" ".join(row.get_text().split()) for row in sheet.select("li")]
-        links = {a["href"] for a in sheet.select("a")}
-        assert links == {f"{path}briefs/2026-07-25"}
-        return " ".join(sheet.select_one("header").get_text().split()), rows
+        page = f"{path}briefs/2026-07-25"
+        assert sheet.select_one("header a")["href"] == page
+        links = [a["href"].removeprefix(page) for a in sheet.select("li a")]
+        return " ".join(sheet.select_one("header").get_text().split()), rows, links
 
     payload["sections"]["ai"]["items"] = items("Tech 1", "Tech 2")
     payload["sections"]["non_ai_hot"]["items"] = items("Other 3")
-    header, rows = brief_sheet("/zh/")
+    header, rows, links = brief_sheet("/zh/")
     assert header == "今天的简报 3 条 · 已读 打开 →"
     assert rows == ["技术 Tech 1", "圈外 Other 3"]
+    # The second title skips the first section and lands on its own.
+    assert links == ["", "#brief-section-non_ai_hot"]
+    brief_page = client.get("/zh/briefs/2026-07-25").get_data(as_text=True)
+    assert 'id="brief-section-non_ai_hot"' in brief_page
 
     payload["sections"]["ai"]["items"] = []
     today = date(2026, 7, 26)
-    header, rows = brief_sheet("/en/")
+    header, rows, links = brief_sheet("/en/")
     assert header == "Brief of Jul 25 1 in total · today's isn't in yet · read Open →"
     assert rows == ["Beyond Other 3"]
+    assert links == [""]
 
 
 def test_homepage_without_a_brief_says_so_once(client):

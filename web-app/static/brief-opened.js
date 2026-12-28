@@ -32,6 +32,7 @@
   refresh();
   window.addEventListener("pageshow", refresh);
   window.addEventListener("focus", refresh);
+  document.addEventListener("home-refreshed", refresh);
   window.addEventListener("storage", (event) => {
     if (event.key === key || event.key === null) refresh();
   });
