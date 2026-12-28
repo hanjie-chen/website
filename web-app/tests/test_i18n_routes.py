@@ -226,6 +226,15 @@ def test_opening_a_page_remembers_its_language(client):
     assert client.get("/").headers["Location"] == "/zh/"
 
 
+def test_pages_fetched_by_a_script_do_not_change_the_language(client):
+    # A Chinese homepage left open refreshes itself while the reader is in English.
+    client.set_cookie("preferred_language", "en")
+    fetched = client.get("/zh/", headers={"Sec-Fetch-Mode": "cors"})
+    assert "Set-Cookie" not in fetched.headers
+    opened = client.get("/zh/", headers={"Sec-Fetch-Mode": "navigate"})
+    assert "preferred_language=zh" in opened.headers["Set-Cookie"]
+
+
 @pytest.mark.parametrize("path", ["/en/missing-page", "/missing-page"])
 def test_missing_pages_do_not_change_the_remembered_language(client, path):
     assert "Set-Cookie" not in client.get(path).headers

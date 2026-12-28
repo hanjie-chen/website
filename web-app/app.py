@@ -321,11 +321,13 @@ def inject_template_helpers():
 def remember_language(response):
     # "/" leads to the language opened last, so the switch is a plain link to the
     # same page. An address in a query string, such as .../docker-learn, would
-    # trip the WAF's command checks.
+    # trip the WAF's command checks. Only a page the reader opens counts, not one a
+    # script fetches, as home-refresh.js does in a tab left open in another language.
     lang = get_language_from_path(request.path)
     if (
         lang
         and response.status_code == 200
+        and request.headers.get("Sec-Fetch-Mode", "navigate") == "navigate"
         and request.cookies.get(LANG_COOKIE_NAME) != lang
     ):
         response.set_cookie(
