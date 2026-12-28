@@ -1,55 +1,106 @@
-{% extends "base.html"%}
-
+{% extends "base.html" %}
 
 {% block title %}
 <title>hanjie site</title>
-{% endblock%}
+{% endblock %}
 
+{% block extra_styles %}
+<link rel="stylesheet" href="{{ asset_url('css/home.css') }}">
+{% endblock %}
 
-{% block navbar%}
+{% block navbar %}
 {% set active_page = "home" %}
 {% include "_site_topbar.html" %}
 {% endblock %}
 
-<!-- Main Content -->
-{% block main_content%}
+{# One page for everyone; signing in adds the server. See "Homepage" in README.md. #}
+{% block main_content %}
 <div class="main-content">
-    {# The homepage is the system speaking to its owner; see "Homepage" in README.md. #}
-    <div class="content-wrapper home-page-shell">
-        <h1 class="home-greeting">
-            {# passkeys.js adds the name once the server confirms the owner is signed in. #}
-            <span class="home-greeting-text">{{ greeting.text }}<span data-owner-name hidden>{{ t("home.greeting.owner") }}</span></span>
-            <time class="home-greeting-date" datetime="{{ greeting.date }}">{{ greeting.date_label }}</time>
-        </h1>
+    <div class="home">
+        <div class="home-top">
+            <h1>{{ greeting.text }}{% if owner %}{{ t("home.greeting.owner") }}{% endif %}</h1>
+            {% if owner %}
+            {# Her report: server-status.js says it once she has looked at the server. #}
+            <p class="home-report" aria-live="polite" data-report
+                data-fine="{{ t('home.report.fine') }}"
+                data-one="{{ t('home.report.one') }}"
+                data-many="{{ t('home.report.many') }}"
+                data-memory="{{ t('home.report.memory') }}"
+                data-swap="{{ t('home.report.swap') }}"
+                data-disk="{{ t('home.report.disk') }}"
+                data-no-containers="{{ t('home.report.no_containers') }}"
+                data-no-server="{{ t('home.report.no_server') }}"></p>
+            {% endif %}
+            <time datetime="{{ greeting.date }}">{{ greeting.date_label }}</time>
+        </div>
 
-        {# The brief, in the system's voice: one sentence, the first items, and a link to the full brief. #}
-        <section class="home-report" aria-labelledby="home-brief-heading">
-            {% if brief_preview %}
-            <h2 class="home-report-line" id="home-brief-heading">
-                {%- if brief_preview.date_label -%}
-                {%- set parts = t("home.brief.older").split("{date}") -%}
-                {{ parts[0] }}<time datetime="{{ brief_preview.date }}">{{ brief_preview.date_label }}</time>{{ parts[1] }}
-                {%- elif brief_preview.total == 1 -%}
-                {{ t("home.brief.today.one") }}
-                {%- else -%}
-                {{ t("home.brief.today").format(count=brief_preview.total) }}
-                {%- endif -%}
-            </h2>
-            <ul class="home-brief-list">
-                {% for item in brief_preview["items"] %}
-                <li class="home-brief-item">
-                    <a class="home-brief-title" href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
-                    <p class="home-brief-summary">{{ item.summary }}</p>
+        {# brief-opened.js marks the section once this day's brief has been opened. #}
+        <section class="home-sheet home-brief" aria-labelledby="home-brief"
+            {%- if brief %} data-brief-day="{{ brief.date }}"{% endif %}>
+            {% if brief %}
+            {% set brief_url = url_for("brief_detail", lang=current_lang, brief_date=brief.date) %}
+            <header>
+                <h2 id="home-brief">
+                    {%- if brief.older_label %}{{ t("home.brief.older").format(date=brief.older_label) }}
+                    {%- else %}{{ t("home.brief.today") }}{% endif -%}
+                </h2>
+                <span class="home-aside">
+                    {{- t("home.brief.count").format(count=brief.total) }}
+                    {%- if brief.older_label %} · {{ t("home.brief.late") }}{% endif -%}
+                    <span class="home-brief-read"> · {{ t("home.brief.read") }}</span></span>
+                <a class="home-more" href="{{ brief_url }}">{{ t("home.brief.open") }}</a>
+            </header>
+            <ul>
+                {% for section, item in brief["items"] %}
+                <li>
+                    <a href="{{ brief_url }}">
+                        <span class="home-brief-section">{{ t("home.brief." ~ section) }}</span>
+                        <span class="home-brief-title">{{ item.title }}</span>
+                    </a>
                 </li>
                 {% endfor %}
             </ul>
-            <a class="home-report-link" href="{{ url_for('brief_detail', lang=current_lang, brief_date=brief_preview.date) }}">
-                {{ t("home.brief.read") if brief_preview.date_label else t("home.brief.read_today") }}
-            </a>
             {% else %}
-            <h2 class="home-report-line" id="home-brief-heading">{{ t("briefs.empty.title") }}</h2>
+            <header>
+                <h2 id="home-brief">{{ t("home.brief.none") }}</h2>
+                <span class="home-aside">{{ t("briefs.empty.title") }}</span>
+            </header>
             {% endif %}
         </section>
+
+        {% if owner %}
+        {# server-status.js fills in the numbers; they are only ever sent to the signed-in owner. #}
+        <section class="home-sheet home-server" aria-labelledby="home-server" data-server
+            data-rest="{{ t('home.server.rest') }}"
+            data-down="{{ t('home.server.down') }}"
+            data-unhealthy="{{ t('home.server.unhealthy') }}"
+            data-restarted="{{ t('home.server.restarted') }}"
+            data-no-containers="{{ t('home.server.no_containers') }}"
+            data-stale="{{ t('home.server.stale') }}">
+            <header>
+                <h2 id="home-server">{{ t("home.server") }}</h2>
+                <span class="home-aside" data-server-status></span>
+                <a class="home-more" href="/web-log/">{{ t("home.server.logs") }}</a>
+            </header>
+            <div class="home-host">
+                <span class="home-host-name">GCP</span>
+                <span><strong data-available>—</strong>{{ t("home.server.memory") }}</span>
+                <span data-swap hidden>Swap<b></b></span>
+                <span>{{ t("home.server.disk") }}<b data-disk>—</b></span>
+                <span>CPU<b data-cpu>—</b></span>
+            </div>
+            <button class="home-band" type="button" aria-pressed="false"
+                aria-label="{{ t('home.server.amounts') }}" data-band></button>
+            <ul class="home-containers" data-containers></ul>
+        </section>
+        {% endif %}
     </div>
 </div>
+{% endblock %}
+
+{% block script %}
+<script src="{{ asset_url('brief-opened.js') }}"></script>
+{% if owner %}
+<script src="{{ asset_url('server-status.js') }}"></script>
+{% endif %}
 {% endblock %}

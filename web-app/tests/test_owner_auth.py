@@ -402,17 +402,50 @@ def test_bad_requests_never_enroll_or_login(client):
     assert not session(client)["authenticated"]
 
 
-def test_guest_shell_and_owner_shell_match(client, key, monkeypatch):
+def test_homepage_adds_the_name_and_server_for_the_owner(client, key, monkeypatch):
+    def brief_of(page):
+        return page.text.split('class="home-sheet home-brief"')[1].split("</section>")[
+            0
+        ]
+
     monkeypatch.setattr(site, "_console_now", lambda: datetime(2026, 12, 18, 10))
-    # The shared HTML never discloses credentials, even when a session is valid.
-    for lang in ("zh", "en"):
-        page = client.get(f"/{lang}/", base_url=ORIGIN)
-        assert b"data-site-command hidden" in page.data
-        assert b"data-auth-actions hidden" in page.data
-        assert b"/static/passkeys.js?v=" in page.data
-        assert b"/static/css/passkeys.css?v=" in page.data
-        assert b"iPhone" not in page.data
+    for lang, greeting in (("zh", "早上好，hanjie。"), ("en", "Good morning, hanjie.")):
+        guest = client.get(f"/{lang}/", base_url=ORIGIN)
+        assert "data-server" not in guest.text
+        assert "hanjie.</h1>" not in guest.text and "hanjie。</h1>" not in guest.text
+        assert "data-report" not in guest.text
         assert key.authenticate(client).status_code == 200
-        assert client.get(f"/{lang}/", base_url=ORIGIN).data == page.data
+        owner = client.get(f"/{lang}/", base_url=ORIGIN)
+        assert owner.headers["Cache-Control"] == "private, no-store"
+        assert f"<h1>{greeting}</h1>" in owner.text
+        assert "data-server" in owner.text
+        assert "data-report" in owner.text
+        # Both read the same brief.
+        assert brief_of(owner) == brief_of(guest)
+        for page in (guest, owner):
+            assert "data-site-command hidden" in page.text
+            assert "data-auth-actions hidden" in page.text
+            assert "/static/passkeys.js?v=" in page.text
+            assert "/static/css/passkeys.css?v=" in page.text
+            # The HTML never discloses credentials, even when a session is valid.
+            assert "iPhone" not in page.text
         assert session(client)["keys"][0]["name"] == "iPhone"
         assert post(client, "logout").status_code == 200
+        assert client.get(f"/{lang}/", base_url=ORIGIN).data == guest.data
+
+
+def test_server_numbers_are_for_the_owner_only(client, key, monkeypatch):
+    monkeypatch.setattr(site, "read_server_status", lambda: {"memory": "private"})
+
+    def read():
+        response = client.get("/api/server", base_url=ORIGIN)
+        assert response.headers["Cache-Control"] == "private, no-store"
+        return response
+
+    assert (read().status_code, read().json) == (401, {"error": "denied"})
+    client.set_cookie(auth.SESSION, "forged", domain=RP, path="/")
+    assert read().status_code == 401
+    key.authenticate(client)
+    assert (read().status_code, read().json) == (200, {"memory": "private"})
+    post(client, "logout")
+    assert read().status_code == 401

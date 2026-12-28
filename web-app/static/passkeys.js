@@ -44,8 +44,6 @@
   }
 
   function renderSession() {
-    const ownerName = document.querySelector("[data-owner-name]");
-    if (ownerName) ownerName.hidden = !session.authenticated;
     document.querySelectorAll("[data-auth-actions]").forEach((actions) => {
       const login = actions.querySelector("[data-auth-login]");
       const revealed = login === revealedLogin && !session.authenticated;

@@ -12,6 +12,7 @@ publishing endpoint.
 | --- | --- |
 | [app.py](app.py) | Routes, authentication, page context and template helpers |
 | [owner_auth.py](owner_auth.py) | Owner enrollment, WebAuthn verification and browser sessions |
+| [server_status.py](server_status.py) | Server and container numbers for the owner's homepage |
 | [config.py](config.py) | Environment configuration |
 | [models.py](models.py), [db_health.py](db_health.py) | Note metadata and deployment-time database assessment |
 | [import_notes.py](import_notes.py) | Note discovery, titles and dates, incremental import and deletion cleanup |
@@ -54,8 +55,9 @@ Host initialization, deployment and health checks are documented in
 ## Owner Passkeys
 
 The site has one owner. There is no public signup, password or email fallback.
-Public pages render the same HTML for every reader. The same sign-in opens the
-Dozzle log panel at `/web-log/`. Publishing and reindexing still require their
+Signing in adds the owner's name and server to the [homepage](#homepage); every
+other public page renders the same HTML for every reader. The same sign-in opens
+the Dozzle log panel at `/web-log/`. Publishing and reindexing still require their
 own tokens.
 
 ### First enrollment, additional devices and recovery
@@ -141,8 +143,9 @@ cross-site POST and embedded requests still go without them, so a GET must never
 change anything that matters. They are sent to the whole site because Nginx passes them to
 `GET /auth/owner` to guard the
 [log panel](../nginx-modsecurity/README.md#security-notes): it answers `204` to the
-signed-in owner, `401` to anyone else, and also refreshes activity. Future private data must require a verified
-server session. Hiding a control in the browser does not protect an endpoint.
+signed-in owner, `401` to anyone else, and also refreshes activity. Private data must
+require a verified server session: a route calls `owner_signed_in()` and answers with
+`private, no-store`. Hiding a control in the browser does not protect an endpoint.
 Same-origin scripts, including any HTML in the owner's Notes, are trusted.
 
 Auth endpoints reject percent-encoded paths to keep routing consistent with
@@ -398,37 +401,62 @@ immutable. Use the date and `hn_item_id` together to identify an item.
 
 ## Homepage
 
-The homepage is the interface between the site's owner and their personal
-system: the system speaking to its owner. It is not a news page and not an
-introduction to the site. The time-of-day greeting opens that voice. Visitors
-read the same page, greeted without a name; once the server confirms the owner
-is signed in, `passkeys.js` adds the name to the greeting. Being called by name
-is how the homepage shows the sign-in state.
+The homepage is a personal dashboard: the interface between the site's owner
+and their personal system. It is a place to glance at, not a page to read, and
+not an introduction to the site. Everyone gets the same page with the public
+Daily Brief; signing in adds the owner's name and a report to the greeting, and
+the server below the brief.
 
-Today the system is the Daily Brief workflow (a scheduled pipeline with fixed
-LLM steps, not an agent), the knowledge base and the site itself. A module
-belongs on the homepage only when the system has something to hand the owner,
-or something the owner needs to know or act on; for now that is the Daily
-Brief alone. Navigation covers everything else. Add modules as the system
-grows, one at a time, never to fill the page.
+Visitors are guests and get a time-of-day greeting. The owner is greeted by the
+system that looks after things for them, so after the hello it says how things
+are: all is well, the one thing that is wrong, or how many things need a look.
+It only speaks of what it has checked, so it says so when it cannot see the
+server or the containers. It leaves out the brief, whose sheet already says
+whether it arrived. A later module that can need attention reports here too.
 
-The brief appears without a card, in the system's voice: one sentence says
-whether today's brief has arrived and how many items it has, or which day's
-brief it shows instead, followed by the first two items and a link to the full
-brief. With no brief in the window it says so in that one sentence and links
-nowhere. How a future module is presented is decided when it arrives, from what
-it is.
+A module belongs here only when the system has something to hand the owner, or
+something the owner needs to know or act on. Navigation covers everything else.
+Add modules as the system grows, one at a time, never to fill the page. For
+direction only, not as planned work: the owner might later leave ideas here,
+let agents claim the ones they can do, and be reminded of the ones only the
+owner can do, such as writing down their own experience.
 
-For direction only, not as planned work: the owner might later leave ideas
-here, let agents claim the ones they can do, and be reminded of the ones only
-the owner can do, such as writing down their own experience.
+Each component keeps its place whatever its state; something that needs
+attention turns amber where it stands and never moves. Each kind of thing has a
+sheet of its own; several of one kind, such as two servers, share a sheet.
+
+- **Brief**: the first item of each section of the current brief. Its titles go
+  quiet once [brief-opened.js](static/brief-opened.js) finds that day opened in
+  this browser. Without a brief in the window it says so and links nowhere.
+- **Server** (signed in only): free memory, disk and CPU, with a band showing
+  what holds the memory. Hovering or tapping the band shows the amounts. Swap
+  appears, in amber, once half of it is used; memory and disk turn amber at 90%.
+  A container turns amber when it is not running, when its health check fails,
+  or for 24 hours after it stopped and came back, which includes a reboot of the
+  server. A deployment replaces containers, so it does not count.
+
+Whatever is amber here is what the greeting reports, and the other way round.
+
+[server-status.js](static/server-status.js) reads `GET /api/server` when the page
+opens and every five seconds while it is visible. The endpoint answers `401`
+without the owner's session, and the page then reloads without the server.
+
+[server_status.py](server_status.py) gives this public-facing container no
+control over Docker. Memory, CPU and disk are the host's own, as any container
+sees them. The container list comes from the event stream of
+[Dozzle](../nginx-modsecurity/README.md#security-notes), which is internal to
+Dozzle: recheck it when upgrading. Container memory comes from the host's cgroup
+files, mounted read-only at `/host/cgroup`, and counts what processes hold;
+Docker's own figure adds file cache that the system takes back when needed.
+Without Dozzle the page still shows the server's own numbers and says that
+container status is unavailable. A new container must be added to `CONTAINERS`.
 
 ## About
 
 The About page is the personal system's outward window, for anyone who lands
 on it. It is not a hiring page: no résumé, avatar, skill cards or status pills.
-It shares the homepage column, with the name and a one-line tagline in the
-greeting's places, then one sentence on the site and one line each for Home,
+It is one narrow reading column, with the name in the greeting's size and
+place and a one-line tagline below, then one sentence on the site and one line each for Home,
 Daily Brief and Notes (linking to those pages), then the source repositories and
 an email address. Each thing is said once; the repositories stand in for a
 projects section and a GitHub profile link. The copy was written with the owner
@@ -452,7 +480,7 @@ JSON 404 bodies.
   [theme.css](static/css/theme.css) defines every site color as a role-named
   token (see [Color and Themes](#color-and-themes)),
   [base.css](static/css/base.css) is the browser reset and page shell,
-  [style.css](static/css/style.css) provides navigation and homepage styles,
+  [style.css](static/css/style.css) provides the navigation, About and 404 styles,
   and page-specific styles extend them. Use tokens from `theme.css` instead of
   color literals in component styles, including Pygments syntax colors in
   [pygment-style.css](static/css/md-css/pygment-style.css); a test enforces

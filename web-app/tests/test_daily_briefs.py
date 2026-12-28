@@ -9,6 +9,7 @@ from bs4 import BeautifulSoup
 import app as app_module
 import daily_briefs
 from daily_briefs import (
+    BRIEF_TIMEZONE,
     BriefValidationError,
     load_brief,
     load_brief_archive,
@@ -740,92 +741,6 @@ def test_missing_generation_info_does_not_invent_details(
     assert not details.select(".brief-material-list")
 
 
-def test_homepage_shows_latest_brief_and_language_scoped_links(client, app):
-    with app.app_context():
-        store_brief(app_module.Daily_Briefs_Directory, brief_payload())
-
-    chinese = client.get("/zh/").get_data(as_text=True)
-    english = client.get("/en/").get_data(as_text=True)
-
-    assert 'href="/zh/briefs/2026-07-25"' in chinese
-    assert 'href="/en/briefs/2026-07-25"' in english
-    assert "阅读这份简报 →" in chinese
-    assert "Read this brief →" in english
-
-
-@pytest.mark.parametrize(
-    ("console_day", "path", "expected_label"),
-    [
-        (date(2026, 7, 25), "/zh/", None),
-        (date(2026, 7, 26), "/zh/", "7月25日"),
-        (date(2026, 7, 26), "/en/", "Jul 25"),
-    ],
-)
-def test_homepage_labels_brief_date_only_when_it_is_not_today(
-    client, app, monkeypatch, console_day, path, expected_label
-):
-    monkeypatch.setattr(
-        app_module,
-        "_console_now",
-        lambda: datetime(
-            console_day.year,
-            console_day.month,
-            console_day.day,
-            9,
-            tzinfo=daily_briefs.BRIEF_TIMEZONE,
-        ),
-    )
-    with app.app_context():
-        store_brief(app_module.Daily_Briefs_Directory, brief_payload())
-
-    soup = BeautifulSoup(client.get(path).get_data(as_text=True), "html.parser")
-    label = soup.select_one(".home-report-line time")
-
-    if expected_label is None:
-        assert label is None
-    else:
-        assert label.get_text() == expected_label
-        assert label["datetime"] == "2026-07-25"
-
-
-def test_homepage_previews_first_two_items_in_display_order(client, app):
-    payload = brief_payload()
-    template = payload["sections"]["ai"]["items"][0]
-
-    def item(item_id, title, summary):
-        return {
-            **template,
-            "hn_item_id": item_id,
-            "title": title,
-            "summary": summary,
-            "source_url": f"https://example.com/{item_id}",
-            "discussion_url": f"https://news.ycombinator.com/item?id={item_id}",
-        }
-
-    payload["sections"]["ai"]["items"] = [item("1", "First", "第一条摘要")]
-    payload["sections"]["non_ai_hot"]["items"] = [
-        item("2", "Second", "第二条摘要\n\n- 换行也只占一行"),
-        item("3", "Third", "第三条摘要"),
-    ]
-    with app.app_context():
-        store_brief(app_module.Daily_Briefs_Directory, payload)
-
-    soup = BeautifulSoup(client.get("/zh/").get_data(as_text=True), "html.parser")
-    items = soup.select(".home-brief-item")
-
-    assert [entry.select_one(".home-brief-title").get_text() for entry in items] == [
-        "First",
-        "Second",
-    ]
-    assert items[0].select_one(".home-brief-title")["href"] == "https://example.com/1"
-    assert items[0].select_one(".home-brief-title")["rel"] == ["noopener", "noreferrer"]
-    assert (
-        items[1].select_one(".home-brief-summary").get_text().startswith("第二条摘要")
-    )
-    assert "Third" not in soup.get_text()
-    assert soup.select_one(".home-report-link").get_text(strip=True) == "阅读这份简报 →"
-
-
 @pytest.mark.parametrize(
     ("lang", "title"),
     [("zh", "最近 14 天暂无简报"), ("en", "No briefs in the last 14 days")],
@@ -839,37 +754,59 @@ def test_briefs_without_a_brief_show_the_empty_state(client, lang, title):
     assert not soup.select(".brief-days, .site-nav-center")
 
 
-def test_homepage_without_brief_says_so_once(client):
-    chinese = BeautifulSoup(client.get("/zh/").get_data(as_text=True), "html.parser")
-
-    assert chinese.select(".home-brief-item") == []
-    assert chinese.select_one(".home-report-line").get_text() == "最近 14 天暂无简报"
-    # The brief page would only repeat the sentence, so nothing links to it here.
-    assert chinese.select(".home-report-link") == []
-
-
-@pytest.mark.parametrize(
-    ("path", "line", "link"),
-    [
-        ("/zh/", "今天的简报已送达，共 1 条。", "阅读今天的简报 →"),
-        ("/en/", "Today's brief is in, with 1 item.", "Read today's brief →"),
-    ],
-)
-def test_homepage_reports_todays_brief_in_one_sentence(
-    client, app, monkeypatch, path, line, link
-):
+def test_homepage_shows_the_first_item_of_each_section(client, app, monkeypatch):
+    today = date(2026, 7, 25)
     monkeypatch.setattr(
         app_module,
         "_console_now",
-        lambda: datetime(2026, 7, 25, 9, tzinfo=daily_briefs.BRIEF_TIMEZONE),
+        lambda: datetime(today.year, today.month, today.day, 9, tzinfo=BRIEF_TIMEZONE),
     )
-    with app.app_context():
-        store_brief(app_module.Daily_Briefs_Directory, brief_payload())
+    payload = brief_payload()
+    template = payload["sections"]["ai"]["items"][0]
 
-    soup = BeautifulSoup(client.get(path).get_data(as_text=True), "html.parser")
+    def items(*titles):
+        discussion = "https://news.ycombinator.com/item?id="
+        return [
+            {
+                **template,
+                "hn_item_id": title[-1],
+                "title": title,
+                "discussion_url": discussion + title[-1],
+            }
+            for title in titles
+        ]
 
-    assert soup.select_one(".home-report-line").get_text() == line
-    assert soup.select_one(".home-report-link").get_text(strip=True) == link
+    def brief_sheet(path):
+        with app.app_context():
+            store_brief(app_module.Daily_Briefs_Directory, payload)
+        soup = BeautifulSoup(client.get(path).get_data(as_text=True), "html.parser")
+        sheet = soup.select_one(".home-brief")
+        assert sheet["data-brief-day"] == "2026-07-25"
+        rows = [" ".join(row.get_text().split()) for row in sheet.select("li")]
+        links = {a["href"] for a in sheet.select("a")}
+        assert links == {f"{path}briefs/2026-07-25"}
+        return " ".join(sheet.select_one("header").get_text().split()), rows
+
+    payload["sections"]["ai"]["items"] = items("Tech 1", "Tech 2")
+    payload["sections"]["non_ai_hot"]["items"] = items("Other 3")
+    header, rows = brief_sheet("/zh/")
+    assert header == "今天的简报 3 条 · 已读 打开 →"
+    assert rows == ["技术 Tech 1", "圈外 Other 3"]
+
+    payload["sections"]["ai"]["items"] = []
+    today = date(2026, 7, 26)
+    header, rows = brief_sheet("/en/")
+    assert header == "Brief of Jul 25 1 in total · today's isn't in yet · read Open →"
+    assert rows == ["Beyond Other 3"]
+
+
+def test_homepage_without_a_brief_says_so_once(client):
+    soup = BeautifulSoup(client.get("/zh/").get_data(as_text=True), "html.parser")
+    sheet = soup.select_one(".home-brief")
+
+    assert " ".join(sheet.get_text().split()) == "简报 最近 14 天暂无简报"
+    # The brief page would only repeat the sentence, so nothing links to it here.
+    assert not sheet.select("a")
 
 
 @pytest.mark.parametrize(

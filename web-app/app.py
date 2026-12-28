@@ -46,7 +46,8 @@ from import_notes import import_notes
 from models import Note, db
 from navigation import build_breadcrumbs, build_docs_context, phone_trail_start
 from note_views import build_note_toc, note_html_path, resolve_note_links
-from owner_auth import init_auth
+from owner_auth import init_auth, owner_signed_in
+from server_status import read_server_status
 
 # Flask route layer for the public site and the internal reindex endpoint.
 app = Flask(__name__)
@@ -110,8 +111,6 @@ OFFICIAL_SOURCE_LABELS = {
     "claude.com": "Claude 官方",
 }
 
-HOME_BRIEF_PREVIEW_ITEMS = 2
-
 
 def _adjacent_brief_dates(date_label: str) -> tuple[str | None, str | None]:
     """Return the nearest older and newer archived dates around ``date_label``."""
@@ -160,30 +159,23 @@ def _console_greeting(now: datetime, lang: str) -> dict:
     }
 
 
-def _brief_preview(brief: dict | None, today: date, lang: str) -> dict | None:
-    """Return the homepage glimpse of a brief: its first items in display order.
+def _brief_glance(brief: dict | None, today: date, lang: str) -> dict | None:
+    """Return the homepage's glance at a brief: the first item of each section.
 
-    The greeting already shows today's date, so the brief only labels its own
-    date when it is not today's, which also flags that today's has not landed.
+    The page already shows today's date, so the brief only names its own day when
+    that is another one, which also tells that today's has not arrived.
     """
     if brief is None:
         return None
-    items = [
-        item
-        for section_name in ("ai", "non_ai_hot")
-        for item in brief["sections"][section_name]["items"]
-    ]
-    if not items:
+    sections = {name: brief["sections"][name]["items"] for name in ("ai", "non_ai_hot")}
+    if not any(sections.values()):
         return None
+    day = date.fromisoformat(brief["date"])
     return {
         "date": brief["date"],
-        "date_label": (
-            None
-            if brief["date"] == today.isoformat()
-            else format_day(date.fromisoformat(brief["date"]), lang, weekday=False)
-        ),
-        "items": items[:HOME_BRIEF_PREVIEW_ITEMS],
-        "total": len(items),
+        "older_label": None if day == today else format_day(day, lang, weekday=False),
+        "items": [(name, items[0]) for name, items in sections.items() if items],
+        "total": sum(len(items) for items in sections.values()),
     }
 
 
@@ -368,14 +360,24 @@ def index_without_trailing_slash(lang):
 def index(lang):
     current_lang = _require_supported_language(lang)
     now = _console_now()
-    return render_template(
+    brief = load_current_brief(Daily_Briefs_Directory)
+    owner = owner_signed_in()
+    page = render_template(
         "index.html",
         current_lang=current_lang,
         greeting=_console_greeting(now, current_lang),
-        brief_preview=_brief_preview(
-            load_current_brief(Daily_Briefs_Directory), now.date(), current_lang
-        ),
+        brief=_brief_glance(brief, now.date(), current_lang),
+        owner=owner,
     )
+    return page, {"Cache-Control": "private, no-store"} if owner else {}
+
+
+@app.get("/api/server")
+def api_server():
+    headers = {"Cache-Control": "private, no-store"}
+    if not owner_signed_in():
+        return {"error": "denied"}, 401, headers
+    return read_server_status(), headers
 
 
 @app.route("/<lang>/notes")

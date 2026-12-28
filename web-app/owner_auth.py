@@ -195,14 +195,21 @@ def _use_session(db):
     ).fetchone()
 
 
+def owner_signed_in():
+    """Tell any route whether the request comes from the signed-in owner."""
+    token = request.cookies.get(SESSION)
+    if not token:
+        return False
+    g.session_token = _digest(token)
+    with _transaction() as db:
+        return _use_session(db) is not None
+
+
 @auth.get("/owner")
 def owner_check():
     """Answer Nginx's auth_request: 204 for the signed-in owner, 401 otherwise."""
-    if not request.cookies.get(SESSION):
+    if not owner_signed_in():
         abort(401)
-    with _transaction() as db:
-        if not _use_session(db):
-            abort(401)
     return "", 204
 
 

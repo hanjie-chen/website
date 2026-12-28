@@ -1,0 +1,377 @@
+/*
+ * The homepage: a dashboard to look at, not a page to read. Each kind
+ * of thing keeps its place on a sheet of its own; several of one kind, such as
+ * two servers, share a sheet and are set apart by space.
+ */
+.home {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding-top: 1.75rem;
+}
+
+.home-top {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin-bottom: 2rem;
+}
+
+.home-top h1 {
+    flex: none;
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+}
+
+/* Said in the same breath as the greeting; amber when something needs a look. */
+.home-report {
+    margin: 0;
+    color: var(--text);
+    font-size: 1.75rem;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+}
+
+.home-report.is-problem,
+.home-host .is-problem,
+.home-host .is-problem :is(b, strong) {
+    color: var(--accent);
+}
+
+.home-top time {
+    flex: none;
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.home-sheet {
+    padding: 1.4rem 1.6rem;
+    border-radius: 8px;
+    background: var(--surface-quote);
+}
+
+.home-sheet + .home-sheet {
+    margin-top: 1.25rem;
+}
+
+.home-sheet header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+}
+
+.home-sheet h2 {
+    margin: 0;
+    color: var(--text-heading);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.home-sheet ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-aside {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.home-more {
+    flex: none;
+    margin-left: auto;
+    color: var(--accent);
+    font-size: 0.95rem;
+    text-decoration: none;
+}
+
+.home-more:hover {
+    color: var(--accent-hover);
+}
+
+.home a:focus-visible,
+.home-band:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--current);
+    outline-offset: 2px;
+}
+
+/* Brief: something to read once. It grows quiet after it has been opened. */
+.home-brief ul {
+    display: grid;
+    /* One column for the section names, so the titles line up in any language. */
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 1.25rem;
+    margin: 0.6rem 0 -0.4rem;
+}
+
+.home-brief li,
+.home-brief li a {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+}
+
+.home-brief li a {
+    align-items: baseline;
+    padding: 0.4rem 0;
+    text-decoration: none;
+}
+
+.home-brief-section {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.home-brief-title {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-strong);
+    font-weight: 600;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.home-brief.is-opened .home-brief-title {
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+.home-brief li a:hover .home-brief-title {
+    color: var(--accent-hover);
+}
+
+.home-brief:not(.is-opened) .home-brief-read {
+    display: none;
+}
+
+/*
+ * Server: something to glance at. The band is the machine's memory: pine for
+ * the site's containers, grey for the system, the rest free. Nothing here has
+ * a color of its own unless a container needs attention; then it turns amber.
+ */
+.home-host {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 1.75rem;
+    margin: 0.9rem 0 0.6rem;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.home-host-name {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.home-host strong {
+    margin-right: 0.5rem;
+    color: var(--text-strong);
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.home-host b {
+    margin-left: 0.5rem;
+    color: var(--text);
+    font-weight: 600;
+}
+
+/* Free memory comes first; the smaller figures keep to the right. */
+.home-host > :nth-child(2) {
+    margin-right: auto;
+}
+
+.home-band {
+    display: flex;
+    gap: 2px;
+    width: 100%;
+    height: 26px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    cursor: pointer;
+}
+
+.home-band i {
+    flex: 1 1 0;
+    min-width: 3px;
+    background: var(--current);
+    transition: flex-grow 0.4s, opacity 0.15s;
+}
+
+.home-band .is-rest {
+    background: var(--text-faint);
+}
+
+.home-band .is-free {
+    background: var(--surface-pill);
+}
+
+.home-band .is-problem {
+    background: var(--accent);
+}
+
+.home-band.has-focus i:not(.is-focus) {
+    opacity: 0.3;
+}
+
+.home-containers {
+    display: flex;
+    flex-wrap: wrap;
+    /* Room for a hidden amount after each name, so showing it moves nothing. */
+    gap: 0.2rem 5.8rem;
+    min-height: 1.6rem;
+}
+
+.home-server .home-containers {
+    margin-top: 0.8rem;
+}
+
+.home-containers li {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.home-containers a {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.home-containers a:hover {
+    color: var(--accent-hover);
+}
+
+.home-containers .is-problem a {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.home-problem {
+    color: var(--accent);
+    font-size: 0.85rem;
+}
+
+.home-amount {
+    position: absolute;
+    left: 100%;
+    margin-left: 0.6rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.home-containers .is-focus .home-amount,
+.home-containers.shows-amounts .home-amount {
+    opacity: 1;
+}
+
+/* Old numbers stay readable but no longer look current. */
+.home-server.is-stale .home-host,
+.home-server.is-stale .home-band,
+.home-server.is-stale .home-containers {
+    opacity: 0.5;
+}
+
+@media (max-width: 768px) {
+    .home {
+        padding-top: 0.75rem;
+    }
+
+    .home-top {
+        flex-wrap: wrap;
+        gap: 0.3rem 0.6rem;
+        margin-bottom: 1.5rem;
+    }
+
+    /* A line of its own, kept free until she has looked, so nothing moves. */
+    .home-report {
+        order: 1;
+        width: 100%;
+        min-height: 1.6em;
+        font-size: 1rem;
+        line-height: 1.6;
+    }
+
+    .home-top h1 {
+        flex: 1;
+        font-size: 1.5rem;
+    }
+
+    .home-top time {
+        font-size: 0.85rem;
+    }
+
+    .home-sheet {
+        padding: 1.1rem;
+    }
+
+    .home-sheet + .home-sheet {
+        margin-top: 1rem;
+    }
+
+    .home-brief ul {
+        column-gap: 0.9rem;
+    }
+
+    .home-brief-title {
+        white-space: normal;
+    }
+
+    .home-host {
+        gap: 0 0.8rem;
+        font-size: 0.85rem;
+    }
+
+    .home-host strong {
+        font-size: 1.45rem;
+    }
+
+    .home-host-name {
+        width: 100%;
+    }
+
+    .home-containers {
+        gap: 0.1rem 1.3rem;
+        min-height: 4.1rem;
+    }
+
+    .home-containers li {
+        align-items: center;
+        min-height: 2rem;
+    }
+
+    .home-amount {
+        position: static;
+        display: none;
+        margin: 0;
+    }
+
+    .home-containers .is-focus .home-amount,
+    .home-containers.shows-amounts .home-amount {
+        display: inline;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-band i,
+    .home-amount {
+        transition: none;
+    }
+}

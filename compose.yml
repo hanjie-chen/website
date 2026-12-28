@@ -45,6 +45,8 @@ services:
       - daily_brief_data:/daily-briefs/data
       # Persist Flask instance folder so sqlite DB survives container recreation.
       - webapp_instance:/app/instance
+      # Resource counters of the host's containers, for the signed-in homepage.
+      - /sys/fs/cgroup/system.slice:/host/cgroup:ro
     environment:
       - SOURCE_ARTICLES_DIRECTORY=/articles/src
       - RENDERED_ARTICLES_DIRECTORY=/articles/rendered

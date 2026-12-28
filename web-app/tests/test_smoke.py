@@ -19,7 +19,7 @@ def test_homepage_renders_daily_brief_report(client, path, line):
     html = response.get_data(as_text=True)
 
     assert response.status_code == 200
-    assert f'<h2 class="home-report-line" id="home-brief-heading">{line}</h2>' in html
+    assert line in html
 
 
 def test_homepage_static_assets_are_versioned(client):

@@ -70,11 +70,8 @@ def test_homepage_is_a_console_without_landing_page_sections(client, path):
     soup = BeautifulSoup(html, "html.parser")
 
     assert response.status_code == 200
-    assert soup.select_one("h1.home-greeting") is not None
-    # One report, headed by the system's own sentence rather than a section label.
-    assert [heading["id"] for heading in soup.select("main h2")] == [
-        "home-brief-heading"
-    ]
+    assert soup.select_one(".home-top h1") is not None
+    assert [heading["id"] for heading in soup.select("main h2")] == ["home-brief"]
     for removed in (
         "Build, Learn, Document.",
         "PERSONAL SITE / KNOWLEDGE BASE",
@@ -278,26 +275,21 @@ def test_console_greeting_follows_time_of_day(hour, minute, zh_greeting, en_gree
 
 
 @pytest.mark.parametrize(
-    ("path", "expected", "owner_name"),
+    ("path", "expected"),
     [
-        ("/zh/", "下午好 10月5日 星期一", "，hanjie"),
-        ("/en/", "Good afternoon Mon, Oct 5", ", hanjie"),
+        ("/zh/", "下午好 10月5日 星期一"),
+        ("/en/", "Good afternoon Mon, Oct 5"),
     ],
 )
-def test_homepage_opens_with_greeting_and_date(
-    client, monkeypatch, path, expected, owner_name
-):
+def test_homepage_opens_with_greeting_and_date(client, monkeypatch, path, expected):
     monkeypatch.setattr(
         app_module,
         "_console_now",
         lambda: datetime(2026, 10, 5, 14, 30, tzinfo=BRIEF_TIMEZONE),
     )
     soup = BeautifulSoup(client.get(path).get_data(as_text=True), "html.parser")
-    greeting = soup.select_one("h1.home-greeting")
+    greeting = soup.select_one(".home-top")
 
-    # Every reader gets the same page; the name waits hidden for the signed-in owner.
-    name = greeting.select_one("[data-owner-name][hidden]").extract()
-    assert name.get_text() == owner_name
     assert " ".join(greeting.get_text().split()) == expected
     assert greeting.select_one("time")["datetime"] == "2026-10-05"
 

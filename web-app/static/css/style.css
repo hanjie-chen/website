@@ -345,89 +345,8 @@ body {
 }
 
 /*
- * Homepage: the system speaking to its owner. A greeting opens, then the
- * brief: one sentence, its first items and a link to the full brief.
- */
-.home-page-shell {
-    width: 100%;
-    max-width: 680px;
-    display: grid;
-    /* Reports keep their own height instead of stretching to fill the page. */
-    align-content: start;
-    gap: 2.5rem;
-    padding-top: 1.5rem;
-}
-
-.home-greeting {
-    display: grid;
-    gap: 0.4rem;
-    margin: 0;
-    font-size: 1.75rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-.home-greeting-date {
-    color: var(--text-muted);
-    font-size: 0.95rem;
-    font-weight: 400;
-    letter-spacing: 0;
-}
-
-.home-report-line {
-    margin: 0 0 1.25rem;
-    color: var(--text);
-    font-size: 1.05rem;
-    font-weight: 500;
-    line-height: 1.6;
-}
-
-.home-brief-list {
-    display: grid;
-    gap: 1.1rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.home-brief-item {
-    min-width: 0;
-}
-
-.home-brief-title {
-    color: var(--text-strong);
-    font-weight: 600;
-    line-height: 1.5;
-    text-decoration: none;
-}
-
-.home-brief-title:hover {
-    color: var(--accent-hover);
-}
-
-/* One line is enough to judge whether a story is worth opening. */
-.home-brief-summary {
-    margin: 0.3rem 0 0;
-    overflow: hidden;
-    color: var(--text-muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.home-report-link {
-    display: inline-flex;
-    margin-top: 1.35rem;
-    color: var(--accent);
-    text-decoration: none;
-}
-
-.home-report-link:hover {
-    color: var(--accent-hover);
-}
-
-/*
- * About: the site's outward window. It shares the homepage column, and the
- * name and tagline take the greeting's places, so both pages read as one.
+ * About: the site's outward window, read in one narrow column. The name takes
+ * the size and place of the homepage's greeting.
  */
 .about-page-shell {
     width: 100%;
@@ -620,9 +539,7 @@ body {
 
 .error-home-link:focus-visible,
 .about-site-term:focus-visible,
-.about-facts a:focus-visible,
-.home-brief-title:focus-visible,
-.home-report-link:focus-visible {
+.about-facts a:focus-visible {
     outline: 2px solid var(--current);
     outline-offset: 2px;
 }
@@ -760,13 +677,11 @@ body {
         padding-top: 0.75rem;
     }
 
-    .home-page-shell,
     .about-page-shell {
         gap: 2rem;
         padding-top: 0.75rem;
     }
 
-    .home-greeting,
     .about-name,
     .error-heading {
         font-size: 1.5rem;
