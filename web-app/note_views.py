@@ -1,12 +1,8 @@
 from __future__ import annotations
 
-import os
 import re
-from urllib.parse import unquote, urlsplit
 
 from bs4 import BeautifulSoup
-
-from custom_md_extensions.note_link_extension import NOTE_LINK_PREFIX
 
 # The title is the note's single `#` heading and leaves the body, so the body's
 # outline starts below it.
@@ -56,30 +52,3 @@ def build_note_toc(note_content: str):
             current_top["children"].append(toc_item)
 
     return str(soup), toc_items
-
-
-def resolve_note_links(note_content: str, note_url_for_path) -> str:
-    """Point links to other notes at their pages.
-
-    note_url_for_path(path) returns the page URL of the note at that knowledge
-    base path, or None. Links to notes that are gone keep their path and 404.
-    """
-    soup = BeautifulSoup(note_content, "html.parser")
-    for link in soup.find_all("a", href=True):
-        if not link["href"].startswith(NOTE_LINK_PREFIX):
-            continue
-        parts = urlsplit(link["href"])
-        url = note_url_for_path(unquote(parts.path[len(NOTE_LINK_PREFIX) :]))
-        if url:
-            link["href"] = url + (f"#{parts.fragment}" if parts.fragment else "")
-    return str(soup)
-
-
-def rendered_folder_name(category: str) -> str:
-    """The rendered tree is flat: one folder per category, for its HTML and images."""
-    return category.replace(os.sep, "-")
-
-
-def note_html_path(rendered_dir: str, note) -> str:
-    folder = rendered_folder_name(note.category)
-    return os.path.join(rendered_dir, folder, f"{note.id}.html")

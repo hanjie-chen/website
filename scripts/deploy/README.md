@@ -29,14 +29,13 @@ On a prepared new host:
 ```
 
 [prod_init.sh](prod_init.sh) starts `articles-sync`, waits for its health check,
-runs the application database initializer, then starts the full stack and checks
+builds the notes, then starts the full stack and checks
 web-app/Nginx health plus HTTP smoke paths. Images use the tags
 resolved from
 Compose and the environment, defaulting to `latest` for application images.
 
-**Initialization drops and recreates note database tables before importing
-sources.** It can change note IDs and URLs. Do not use this as a routine
-restart or rerender command. Daily Brief data is stored separately.
+Notes can be built again at any time without changing their addresses. The owner's
+passkeys and the Daily Briefs are stored separately and are not touched.
 
 ### Release Deployment
 
@@ -51,12 +50,12 @@ DEPLOY_SHA=<commit_sha>
 [prod_deploy.sh](prod_deploy.sh) selects the `web-app` and `articles-sync` image
 tags, records running third-party image references, explicitly pulls all four
 service images, applies Compose,
-reloads or recreates Nginx, then checks database readiness,
-service health, HTTP smoke paths and third-party image references. Last, it runs
-the [articles-sync](../../articles-sync/README.md#reindex-trigger) update with a
-required reindex, so a renderer change reaches every note; unchanged notes are
-skipped. If that fails, the deployment fails but the services, already checked,
-are not rolled back; rerun Content Sync to recover.
+reloads or recreates Nginx and waits for the web app. It then runs the
+[articles-sync](../../articles-sync/README.md#reindex-trigger) update, which builds
+the notes when the release or the knowledge base changed them, and checks service
+health, HTTP smoke paths and third-party image references. When the notes fail to
+build, the site keeps its last build: the checks still run, and the deployment
+then fails without rolling back. Rerun Content Sync to recover.
 
 Deployment and rollback reload Nginx with
 `docker compose exec -T nginx-modsecurity nginx -s reload`. This refreshes the
@@ -86,22 +85,7 @@ Compose and mounted configuration may therefore be newer than the application
 images. For manual deployment, verify the host checkout and environment as well
 as the image tag. Run cleanup only after deployment succeeds.
 
-## Database Repair and Rollback
-
-[ensure_db_ready.sh](ensure_db_ready.sh) runs inside the deployment flow. It waits
-for `articles-sync` to be healthy and `web-app` to be running, then uses
-[db_health.py](../../web-app/db_health.py) to check the SQLite file/table and
-compare note row count with readable notes discovered in the source.
-
-- Missing database/table or a count mismatch can trigger a rebuild through
-  [init_db.py](../../web-app/scripts/init_db.py), which drops and recreates tables.
-- `AUTO_INIT_ON_MISSING=0` disables automatic rebuilds and fails the readiness
-  check instead. The default is `1`, including repair of count mismatches.
-- When the database/table exists and the expected source count is zero, the
-  check refuses repair. Missing database/table checks occur first; this is not
-  an unconditional zero-source guard on every initialization path.
-- Matching counts do not prove content freshness or generated HTML correctness.
-  The sync health check also does not prove that the latest source fetch succeeded.
+## Rollback
 
 After Compose application begins, failures in apply, reload or validation cause
 an attempt to restore the previous Nginx and Dozzle image references. Rollback
@@ -109,9 +93,9 @@ then waits for those services and reruns smoke checks. A service without a
 recorded previous image is skipped; rollback itself can fail. The deployment
 returns failure even when rollback succeeds.
 
-This rollback does not restore application images, database contents, Git files
-or mounted configuration. A pull failure before Compose apply exits without
-attempting rollback. Keep database/source backups and recovery decisions separate
+This rollback does not restore application images, stored data, Git files or
+mounted configuration. A pull failure before Compose apply exits without
+attempting rollback. Keep data backups and recovery decisions separate
 from this limited image rollback.
 
 ## Independent Checks
@@ -119,9 +103,8 @@ from this limited image rollback.
 | Command | Scope |
 | --- | --- |
 | `./scripts/deploy/wait_services_healthy.sh [services...]` | Wait for Docker health; defaults to `web-app nginx-modsecurity` |
-| `./scripts/deploy/smoke_check.sh` | Request `/`, `/zh/notes` and `/zh/briefs` through local Nginx, following redirects to the page they open, and check that `/web-log/` turns away signed-out requests |
+| `./scripts/deploy/smoke_check.sh` | Request `/`, `/zh/notes`, the first note it lists and `/zh/briefs` through local Nginx, following redirects to the page they open, and check that `/web-log/` turns away signed-out requests |
 | `./scripts/deploy/verify_image_refs.sh [services...]` | Compare running container image references with resolved Compose configuration; defaults to `nginx-modsecurity dozzle` |
-| `./scripts/deploy/ensure_db_ready.sh [deploy_sha]` | Check and potentially rebuild the note DB as described above |
 
 [service_wait.sh](service_wait.sh) is a sourced helper, not a standalone command.
 [verify_image_refs.sh](verify_image_refs.sh) checks the container's configured
@@ -173,15 +156,13 @@ cleanup. `KEEP_PREVIOUS_RELEASES` is no longer used.
 | --- | --- |
 | `WEB_APP_IMAGE_TAG`, `ARTICLES_SYNC_IMAGE_TAG` | Set to the supplied SHA by release deployment; Compose defaults to `latest` |
 | `ARTICLES_SYNC_READY_TIMEOUT`, `CORE_SERVICES_READY_TIMEOUT` | Initialization waits: 600 / 180 seconds |
-| `AUTO_INIT_ON_MISSING` | `1`; set to `0` to disable automatic database rebuild |
 | `WAIT_HEALTH_TIMEOUT_SECONDS`, `WAIT_HEALTH_INTERVAL_SECONDS` | Health wrapper: 180 / 3 seconds per service |
 | `BASE_URL`, `HOST_HEADER` | Smoke target: `https://127.0.0.1`, `hanjie-chen.com` |
 | `SMOKE_TIMEOUT_SECONDS`, `SMOKE_INTERVAL_SECONDS` | Basic smoke-path retries: 60 / 2 seconds per path |
 | `BRIEF_INGEST_TEST_TOKEN` | Unset; enables probes that include a persistent test write |
 
-Database-specific wait settings are defined at the top of `ensure_db_ready.sh`.
 When editing scripts, run the repository's ShellCheck command and validate the
 relevant deployment behavior; see the root [AGENTS.md](../../AGENTS.md).
-Run the isolated image cleanup tests with
+Run the isolated deployment and image cleanup tests with
 `python3 -m unittest discover -s scripts/deploy/tests -p 'test_*.py' -v`.
 These tests replace the Docker CLI with a fixture and do not touch host images.

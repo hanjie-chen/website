@@ -20,7 +20,6 @@ services:
     environment:
       - APP_ENV=development
       - FLASK_ENV=development
-      - SQLALCHEMY_DATABASE_URI=sqlite:///project_test.db
     command: ["flask", "run", "--host=0.0.0.0", "--debug"]
 
   nginx-modsecurity:

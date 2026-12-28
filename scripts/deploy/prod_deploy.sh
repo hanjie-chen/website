@@ -127,8 +127,18 @@ else
   fi
 fi
 
-if ! ./scripts/deploy/ensure_db_ready.sh "${DEPLOY_SHA}"; then
-  fail_after_apply "Database readiness check failed."
+if ! ./scripts/deploy/wait_services_healthy.sh web-app; then
+  fail_after_apply "Web app health validation failed."
+fi
+
+# A release can change how notes render, and a new host has no notes yet, so bring
+# them up to date before the smoke checks open one. When this fails the site still
+# serves the last build: finish the checks, then report it without rolling back.
+notes_current=1
+echo "[deploy] Syncing and building notes..."
+if ! docker compose exec -T -e REQUIRE_REINDEX=1 articles-sync \
+  su-exec appuser /usr/local/bin/update-articles.sh; then
+  notes_current=0
 fi
 
 if ! ./scripts/deploy/wait_services_healthy.sh web-app nginx-modsecurity dozzle; then
@@ -143,13 +153,8 @@ if ! ./scripts/deploy/verify_image_refs.sh nginx-modsecurity dozzle; then
   fail_after_apply "Running third-party image references do not match compose.yml."
 fi
 
-# A release can change how notes render, so bring every note's HTML up to date;
-# notes already current are skipped. The services passed their checks above, so a
-# failure here fails the deploy without rolling them back.
-echo "[deploy] Syncing and reindexing notes..."
-if ! docker compose exec -T -e REQUIRE_REINDEX=1 articles-sync \
-  su-exec appuser /usr/local/bin/update-articles.sh; then
-  echo "[deploy] Services are up, but some notes may still show their old HTML." >&2
+if [[ "${notes_current}" != "1" ]]; then
+  echo "[deploy] Services are up, but the notes are still those of the last build." >&2
   exit 1
 fi
 

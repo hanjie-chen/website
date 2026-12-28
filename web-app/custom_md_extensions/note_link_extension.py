@@ -1,18 +1,15 @@
-# Turn links between notes into knowledge-base paths the note page resolves.
+# Turn links between notes into links between their pages.
 #
-# A note links another by its Markdown path ("../ssh/client-guide.md"), while
-# the site serves notes by id. Rendering cannot know ids (the target may not be
-# imported yet), so links become NOTE_LINK_PREFIX + the target's path from the
-# knowledge base root, and the note view swaps that for the target's page URL.
+# A note links another by its Markdown path ("../ssh/client-guide.md"), and a
+# note's page has the same path without ".md". The links stay relative, so they
+# hold in either language. A link to a note that is gone leads to a 404.
 
 import posixpath
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from bs4 import BeautifulSoup
 from markdown.extensions import Extension
 from markdown.postprocessors import Postprocessor
-
-NOTE_LINK_PREFIX = "/notes/path/"
 
 
 def note_link_target(href: str, note_dir: str) -> str | None:
@@ -24,10 +21,11 @@ def note_link_target(href: str, note_dir: str) -> str | None:
     parts = urlsplit(href)
     if parts.scheme or parts.netloc or not parts.path.lower().endswith(".md"):
         return None
-    if parts.path.startswith("/"):
-        target = posixpath.normpath(parts.path.lstrip("/"))
+    path = unquote(parts.path)
+    if path.startswith("/"):
+        target = posixpath.normpath(path.lstrip("/"))
     else:
-        target = posixpath.normpath(posixpath.join(note_dir, parts.path))
+        target = posixpath.normpath(posixpath.join(note_dir, path))
     if target.startswith("../") or target == "..":
         return None
     return target
@@ -45,9 +43,8 @@ class Note_Link_Processor(Postprocessor):
             if target is None:
                 continue
             fragment = urlsplit(link["href"]).fragment
-            link["href"] = (
-                NOTE_LINK_PREFIX + quote(target) + (f"#{fragment}" if fragment else "")
-            )
+            page = posixpath.relpath(target[: -len(".md")], self.note_dir or ".")
+            link["href"] = quote(page) + (f"#{fragment}" if fragment else "")
         return str(soup)
 
 

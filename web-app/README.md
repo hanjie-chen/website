@@ -2,7 +2,7 @@
 
 Flask application for the personal dashboard, the knowledge base's notes, Daily
 Brief pages and APIs. The knowledge base is mirrored by
-[articles-sync](../articles-sync/README.md); this service imports and renders it.
+[articles-sync](../articles-sync/README.md); this service renders it.
 Daily Briefs are generated externally and submitted through an authenticated
 publishing endpoint. Why the pages look and behave the way they do is in
 [DESIGN.md](DESIGN.md).
@@ -15,10 +15,10 @@ publishing endpoint. Why the pages look and behave the way they do is in
 | [owner_auth.py](owner_auth.py) | Owner enrollment, WebAuthn verification and browser sessions |
 | [server_status.py](server_status.py) | Server and container numbers for the owner's homepage |
 | [config.py](config.py) | Environment configuration |
-| [models.py](models.py), [db_health.py](db_health.py) | Note metadata and deployment-time database assessment |
-| [import_notes.py](import_notes.py) | Note discovery, titles and dates, incremental import and deletion cleanup |
+| [build_notes.py](build_notes.py) | Note discovery, titles and dates, building and publishing a version of all notes |
+| [note_store.py](note_store.py) | Layout of a build and its index, for the builder and the pages |
 | [markdown_render_scripts.py](markdown_render_scripts.py), [custom_md_extensions/](custom_md_extensions/) | Markdown rendering, nested blocks, image paths, links between notes, GitHub alerts and long table cells |
-| [note_views.py](note_views.py), [navigation.py](navigation.py) | Rendered note paths, TOC, note links, category tree and breadcrumbs |
+| [note_views.py](note_views.py), [navigation.py](navigation.py) | TOC, category tree and breadcrumbs |
 | [daily_briefs.py](daily_briefs.py) | Brief validation, JSON storage, current pointer and archive index |
 | [brief_views.py](brief_views.py) | What the homepage and the brief's page show of a brief |
 | [i18n.py](i18n.py) | Supported languages, UI translations and language-aware URLs |
@@ -40,16 +40,15 @@ runtime mounts and overrides; see [compose.yml](../compose.yml) and
 | Variable | Default / purpose |
 | --- | --- |
 | `SOURCE_ARTICLES_DIRECTORY` | `/articles/src`: synchronized Markdown and assets |
-| `RENDERED_ARTICLES_DIRECTORY` | `/articles/rendered`: generated HTML and copied assets |
-| `SQLALCHEMY_DATABASE_URI` | `sqlite:///project.db`: note metadata in the Flask instance directory; development Compose uses `project_test.db` |
+| `RENDERED_ARTICLES_DIRECTORY` | `/articles/rendered`: note builds; everything else in it is deleted |
 | `DAILY_BRIEF_DATA_DIRECTORY` | `/daily-briefs/data`: published briefs and their index/pointer |
 | `REIMPORT_ARTICLES_TOKEN` | Unset by default; enables authenticated note reindexing |
 | `DAILY_BRIEF_PUBLISH_TOKEN` | Unset by default; enables authenticated brief publishing |
-| `APP_ENV` | `production`; `development` or `dev` uses the local sign-in address and clears rendered output before each note import |
+| `APP_ENV` | `production`; `development` or `dev` uses the local sign-in address |
 
 If `APP_ENV` is absent, `FLASK_ENV` is used before the production default.
 Production runs Gunicorn; development Compose mounts the source and runs Flask
-with debug enabled. Keep development imports away from production data volumes.
+with debug enabled. Keep development builds away from production data volumes.
 Host initialization, deployment and health checks are documented in
 [scripts/deploy/README.md](../scripts/deploy/README.md).
 
@@ -134,19 +133,20 @@ ceremonies. Development uses `https://localhost:8444` with trusted local TLS and
 
 ## Note Pipeline
 
-`articles-sync → POST /internal/reindex → import/render → SQLite + HTML → pages`
+`articles-sync → POST /internal/reindex → new version of all notes → pages`
 
 The site is the owner's window onto the
 [knowledge base](https://github.com/hanjie-chen/knowledge-base): every note is
 published, drafts included, and the knowledge base's own README defines how notes
 are organized. This service alone decides what counts as a note. Notes live at
-`/<lang>/notes`, `/<lang>/notes/<id>` and `/<lang>/notes/category/<path>`; ids are
-assigned at import, so a moved note gets a new id. Infrastructure names that
+`/<lang>/notes`, `/<lang>/notes/<path>` and `/<lang>/notes/category/<folder>`. A
+note's path is its file's, without `.md`, so moving a file moves its page and
+nothing else does. Infrastructure names that
 predate notes (the `articles-sync` service, its volumes and environment
 variables, and `/rendered-articles/`) are kept.
 
-SQLite stores note metadata; generated HTML and copied assets live separately, and
-note pages require both. Note Markdown is trusted repository content: its HTML is
+There is no note database: everything shown comes from the repository and its
+history. Note Markdown is trusted repository content: its HTML is
 inserted without sanitization, so this is not an upload interface for untrusted
 Markdown. There is no public note API.
 
@@ -164,14 +164,14 @@ Every `.md` file is a note except:
 | Title | The first `# heading` outside code blocks, which leaves the body; otherwise the file name |
 | Written date | `RolloutDate: YYYY-MM-DD` in the optional front matter; no other field is read |
 | Updated date | The last commit that touched the file; none without history |
-| Images | Relative paths; `images/` and `resources/images/` are copied beside the HTML |
-| Links to notes | Relative paths, or `/tools/git/commands.md` from the root; resolved to the target's current id when the page opens, or 404 |
+| Images | Relative paths; `images/` and `resources/images/` are copied into the build |
+| Links to notes | Relative paths, or `/tools/git/commands.md` from the root; they become relative links between pages |
 
 Lists nest as in Typora and GitHub, by the item's own text column, which
 [nested_block_extension.py](custom_md_extensions/nested_block_extension.py) adapts
 to Python-Markdown. Extension configuration lives in
 [markdown_render_scripts.py](markdown_render_scripts.py); see the
-[import](tests/test_import_notes.py) and [render](tests/test_markdown_render.py)
+[build](tests/test_build_notes.py) and [render](tests/test_markdown_render.py)
 tests for accepted formats and edge cases.
 
 ### Reindex Authentication
@@ -181,34 +181,42 @@ tests for accepted formats and edge cases.
 
 - Unset or empty server token: HTTP 404.
 - Missing or incorrect request token: HTTP 403.
-- Completed import: HTTP 200 with `{"status":"ok"}`.
+- Notes built: HTTP 200 with `{"status":"built","notes":<count>}`.
+- Already current: HTTP 200 with `{"status":"unchanged"}`.
+- Build failed: HTTP 500 with an `error` that names the note, if one is to blame.
 
 This credential is separate from the Daily Brief publishing token. The
 `/internal/` prefix does not itself provide network access control.
 
-### Rebuild Behavior
+### Builds
 
-- Production imports skip existing canonical HTML when the source hash is
-  unchanged. Missing HTML is regenerated. The hash includes `RENDERER_VERSION`
-  from [markdown_render_scripts.py](markdown_render_scripts.py): bump it whenever a
-  renderer change alters HTML for unchanged Markdown, and the reindex that ends
-  each deployment re-renders every note.
-- An import saves its progress only at the end, so a request cut short starts
-  over. Gunicorn's `--timeout` in the [Dockerfile](Dockerfile) leaves room for
-  re-rendering every note, which takes about 30 seconds.
-- Development imports clear the rendered tree before rebuilding it.
-- Source files no longer discovered are removed from the note database and
-  their generated HTML is deleted. Verify the source tree before reindexing;
-  an empty scan can remove existing note records.
-- [scripts/init_db.py](scripts/init_db.py) **drops and recreates database tables**
-  before importing notes. It can change note IDs and is not a routine
-  rerender command. Deployment safeguards are described in the deploy guide.
+A build renders every note into a new version of the site's notes and then points
+`current` at it, so readers see either the old notes or the new ones. The layout
+is described in [note_store.py](note_store.py).
+
+- **All or nothing.** If any note fails, the unfinished version is dropped, the
+  site keeps the last one and the request reports the failure. A source without
+  notes, and a top-level folder named `category`, whose pages would share the
+  addresses of folder pages, are failures too. Broken front matter is not: the
+  note is shown as written.
+- **When it runs.** `/internal/reindex` builds unless the current version was made
+  from the same knowledge base commit by the same rendering code and dependencies.
+  A failed build is therefore retried by the next sync, and a release that changes
+  rendering needs no version number to bump. `RENDERER_SOURCES` in
+  [build_notes.py](build_notes.py) lists the files that count.
+- **By hand.** `docker compose exec -T web-app flask build-notes` always builds.
+- **Time and space.** Building about 250 notes takes under a minute; Gunicorn's
+  `--timeout` in the [Dockerfile](Dockerfile) leaves room for it. The replaced
+  version stays until the next build, for requests still reading it.
+
+Nginx serves only the images of the current version. The index, the HTML and other
+versions stay private.
 
 ## Daily Briefs
 
 `external generator → POST /internal/briefs → JSON files → pages and public API`
 
-Briefs are stored separately from the rebuildable note database: one
+Briefs are stored separately from the rebuildable notes: one
 `YYYY-MM-DD.json` per date, `current.json` for the latest date and
 `archive-index.json` for archive metadata. Writes are serialized with a file lock
 and each file is replaced atomically, but the files are not one transaction.
@@ -336,11 +344,11 @@ docker compose -f compose.yml -f compose.dev.yml run --rm --no-deps -T web-app r
 ```
 
 These commands build and check the application without starting the full stack.
-Tests isolate the database and rendered/brief data from development state; see
+Tests isolate owner, note and brief data from development state; see
 [tests/conftest.py](tests/conftest.py). Ruff targets Python 3.12 and uses its stable
 default rule set. CI adds coverage and full runtime checks; see
 [workflow documentation](../.github/workflows/README.md).
 
 A complete first-time local stack setup guide is still missing. Starting the
-whole stack also requires TLS material, source synchronization and database
-initialization; the commands above do not perform those steps.
+whole stack also requires TLS material and source synchronization; the commands
+above do not perform those steps.

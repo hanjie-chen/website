@@ -110,4 +110,4 @@ docker compose version
 
 You can rerun bootstrap to restore missing packages, service startup or group
 membership. An already configured host skips package operations and does not
-restart Docker. Bootstrap does not invoke Compose or initialize the database.
+restart Docker. Bootstrap does not invoke Compose or build the notes.

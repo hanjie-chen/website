@@ -1,6 +1,7 @@
 import hmac
 import os
 from datetime import datetime
+from pathlib import Path
 from urllib.parse import quote
 
 from flask import (
@@ -14,11 +15,11 @@ from flask import (
 )
 
 from brief_views import brief_glance, brief_page
+from build_notes import build_notes, notes_are_current
 from config import (
     DAILY_BRIEF_PUBLISH_TOKEN,
     IS_DEV,
     REIMPORT_ARTICLES_TOKEN,
-    SQLALCHEMY_DATABASE_URI,
     Articles_Directory,
     Daily_Briefs_Directory,
     Rendered_Articles,
@@ -42,39 +43,26 @@ from i18n import (
     switch_language_path,
     translate,
 )
-from import_notes import import_notes
-from models import Note, db
 from navigation import build_breadcrumbs, build_docs_context, phone_trail_start
-from note_views import build_note_toc, note_html_path, resolve_note_links
+from note_store import CURRENT, assets_path, load_note, load_notes
+from note_views import build_note_toc
 from owner_auth import init_auth, owner_signed_in
 from server_status import read_server_status
 
-# Flask route layer for the public site and the internal reindex endpoint.
+# Flask route layer for the public site and the internal endpoints.
 app = Flask(__name__)
 app.json.ensure_ascii = False
 init_auth(app, IS_DEV)
 
-# configure the database uri
-app.config["SQLALCHEMY_DATABASE_URI"] = SQLALCHEMY_DATABASE_URI
 app.config["MAX_CONTENT_LENGTH"] = 128 * 1024
-# Register rendered_articles as additional static folder
 app.config["RENDERED_ARTICLES_FOLDER"] = Rendered_Articles
 
-# 注册rendered-articles为静态文件夹
-app.add_url_rule(
-    "/rendered-articles/<path:filename>",
-    endpoint="rendered-articles",
-    view_func=lambda filename: send_from_directory(
-        app.config["RENDERED_ARTICLES_FOLDER"], filename
-    ),
-)
 
-# 初始化应用
-db.init_app(app)
-
-
-def _all_notes():
-    return db.session.execute(db.select(Note)).scalars().all()
+# Nginx answers these itself; this serves them when Flask runs alone.
+@app.route("/rendered-articles/<path:filename>")
+def rendered_articles(filename):
+    build = Path(app.config["RENDERED_ARTICLES_FOLDER"]) / CURRENT
+    return send_from_directory(assets_path(build), filename)
 
 
 def _asset_url(filename: str) -> str:
@@ -212,7 +200,7 @@ def api_server():
 @app.route("/<lang>/notes")
 def note_index(lang):
     current_lang = _require_supported_language(lang)
-    notes = _all_notes()
+    notes = load_notes(app.config["RENDERED_ARTICLES_FOLDER"])
     docs_context = build_docs_context(notes, current_category="", lang=current_lang)
     return render_template("note_index.html", **docs_context)
 
@@ -220,7 +208,7 @@ def note_index(lang):
 @app.route("/<lang>/notes/category/<path:category_path>")
 def note_category(lang, category_path):
     current_lang = _require_supported_language(lang)
-    notes = _all_notes()
+    notes = load_notes(app.config["RENDERED_ARTICLES_FOLDER"])
     docs_context = build_docs_context(
         notes, current_category=category_path, lang=current_lang
     )
@@ -292,30 +280,14 @@ def page_not_found(error_info):  # 接受异常对象作为参数
     ), 404  # 将错误信息传递给模板
 
 
-@app.route("/<lang>/notes/<int:note_id>")
-def view_note(lang, note_id):
+@app.route("/<lang>/notes/<path:note_path>")
+def view_note(lang, note_path):
     current_lang = _require_supported_language(lang)
-    note = db.session.get(Note, note_id)
-    if not note:
+    found = load_note(app.config["RENDERED_ARTICLES_FOLDER"], note_path)
+    if found is None:
         abort(404)
 
-    html_path = note_html_path(Rendered_Articles, note)
-
-    try:
-        with open(html_path, "r", encoding="utf-8") as f:
-            note_content = f.read()
-    except FileNotFoundError:
-        abort(404)
-
-    def note_url_for_path(file_path: str):
-        target = db.session.execute(
-            db.select(Note.id).where(Note.file_path == file_path)
-        ).scalar()
-        if target is None:
-            return None
-        return url_for("view_note", lang=current_lang, note_id=target)
-
-    note_content = resolve_note_links(note_content, note_url_for_path)
+    note, note_content = found
     note_content, toc_items = build_note_toc(note_content)
     breadcrumbs = build_breadcrumbs(note.category, lang=current_lang)
     return render_template(
@@ -339,9 +311,21 @@ def reindex_notes():
     if not _token_matches(request_token, REIMPORT_ARTICLES_TOKEN):
         abort(403)
 
-    with app.app_context():
-        import_notes(Articles_Directory, db)
-    return {"status": "ok"}
+    rendered = app.config["RENDERED_ARTICLES_FOLDER"]
+    try:
+        if notes_are_current(Articles_Directory, rendered):
+            return {"status": "unchanged"}
+        return {"status": "built", "notes": build_notes(Articles_Directory, rendered)}
+    except Exception as error:
+        # The caller logs the answer, so it says which note stopped the build.
+        app.logger.exception("Building the notes failed")
+        return {"error": str(error)}, 500
+
+
+@app.cli.command("build-notes")
+def build_notes_command():
+    """Build every note now, even when nothing changed."""
+    build_notes(Articles_Directory, app.config["RENDERED_ARTICLES_FOLDER"])
 
 
 @app.route("/internal/briefs", methods=["POST"])

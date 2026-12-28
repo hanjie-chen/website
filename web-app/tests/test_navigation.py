@@ -10,7 +10,6 @@ TEST_DATE = date(2026, 1, 1)
 
 def _note(category, title, updated_date=TEST_DATE):
     return SimpleNamespace(
-        id=1,
         title=title,
         rollout_date=None,
         updated_date=updated_date,

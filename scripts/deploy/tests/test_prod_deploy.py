@@ -12,7 +12,6 @@ import unittest
 SCRIPT = Path(__file__).resolve().parents[1] / "prod_deploy.sh"
 CONFIG_FILES = ("conf.d/default.conf", "REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf")
 HELPERS = (
-    "ensure_db_ready.sh",
     "wait_services_healthy.sh",
     "smoke_check.sh",
     "verify_image_refs.sh",
@@ -43,25 +42,37 @@ elif line.startswith("compose exec -T nginx-modsecurity cat "):
     print(state["mounted"], end="")
 elif line == "compose exec -T nginx-modsecurity nginx -s reload":
     status = state["reload_status"]
+elif line.endswith("/usr/local/bin/update-articles.sh"):
+    status = state["notes_status"]
 path.write_text(json.dumps(state))
 sys.exit(status)
 '''
 
+HELPER_FIXTURE = '''#!/bin/sh
+exec docker helper "$(basename "$0")" "$@"
+'''
+
 RELOAD = "compose exec -T nginx-modsecurity nginx -s reload"
 RESTART = "compose restart nginx-modsecurity"
+NOTES = (
+    "compose exec -T -e REQUIRE_REINDEX=1 articles-sync"
+    " su-exec appuser /usr/local/bin/update-articles.sh"
+)
 RECREATE = "compose up -d --no-deps --force-recreate nginx-modsecurity"
 
 
-class ProdDeployNginxTest(unittest.TestCase):
-    def deploy(self, *, replaces_nginx=False, mounted="current\n", reload_status=0):
-        """Return which commands touched Nginx after Compose was applied."""
+class ProdDeployTest(unittest.TestCase):
+    def run_deploy(
+        self, *, replaces_nginx=False, mounted="current\n", reload_status=0, notes_status=0
+    ):
+        """Return the finished process and every Docker and helper command it ran."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             scripts = root / "scripts/deploy"
             scripts.mkdir(parents=True)
             shutil.copy(SCRIPT, scripts)
             for name in HELPERS:
-                (scripts / name).write_text("#!/bin/sh\n")
+                (scripts / name).write_text(HELPER_FIXTURE)
                 (scripts / name).chmod(0o755)
             for name in CONFIG_FILES:
                 config = root / "nginx-modsecurity" / name
@@ -79,6 +90,7 @@ class ProdDeployNginxTest(unittest.TestCase):
                         "replaces_nginx": replaces_nginx,
                         "mounted": mounted,
                         "reload_status": reload_status,
+                        "notes_status": notes_status,
                         "calls": [],
                     }
                 )
@@ -96,9 +108,34 @@ class ProdDeployNginxTest(unittest.TestCase):
                 timeout=30,
                 check=False,
             )
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            calls = json.loads(state.read_text())["calls"]
-            return [call for call in calls if call in (RELOAD, RESTART, RECREATE)]
+            return result, json.loads(state.read_text())["calls"]
+
+    def deploy(self, **state):
+        """Return which commands touched Nginx after Compose was applied."""
+        result, calls = self.run_deploy(**state)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return [call for call in calls if call in (RELOAD, RESTART, RECREATE)]
+
+    def test_notes_are_built_once_the_web_app_answers_and_before_the_smoke_checks(self):
+        _result, calls = self.run_deploy()
+
+        steps = [call for call in calls if call == NOTES or call.startswith("helper ")]
+        self.assertEqual(
+            steps[:4],
+            [
+                "helper wait_services_healthy.sh web-app",
+                NOTES,
+                "helper wait_services_healthy.sh web-app nginx-modsecurity dozzle",
+                "helper smoke_check.sh",
+            ],
+        )
+
+    def test_failed_note_build_fails_the_deploy_without_a_rollback(self):
+        result, calls = self.run_deploy(notes_status=1)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(calls.count("helper smoke_check.sh"), 1)
+        self.assertNotIn("[rollback]", result.stderr)
 
     def test_running_nginx_is_reloaded(self):
         self.assertEqual(self.deploy(), [RELOAD])

@@ -8,12 +8,12 @@
 每日简报由 [Daily Brief](https://github.com/hanjie-chen/daily-brief) 项目生成，通过本站页面与公开只读 JSON API 提供。
 本站按 `Asia/Singapore` 日期滚动保留今天及此前 13 天的简报，过期内容停止提供，过期文件在下次成功发布简报时自动清理。
 
-核心技术栈：Flask + SQLite + Docker Compose + Nginx (ModSecurity) + GitHub Actions + GCP + Cloudflare
+核心技术栈：Flask + Docker Compose + Nginx (ModSecurity) + GitHub Actions + GCP + Cloudflare
 
 ## Architecture
 
 - 站点访问：`Client → Cloudflare → GCP VM 上的 Nginx → Flask`；部分静态资源由 Nginx 直接提供。
-- 笔记更新：`knowledge-base push → content-sync workflow → articles-sync → web-app 导入与渲染`；每日定时同步作为兜底。
+- 笔记更新：`knowledge-base push → content-sync workflow → articles-sync → web-app 整批生成后一次切换`；生成失败时保留上一版，每日定时同步会重试。
 - 简报发布：`独立 Daily Brief 生成器 → 认证发布接口 → JSON 存储 → 页面与公开 API`。
 
 ## Repository Layout

@@ -23,27 +23,45 @@ def test_reindex_returns_403_on_missing_wrong_or_non_ascii_token(
 ):
     # Missing, wrong or non-ASCII header tokens should be rejected, never a 500.
     monkeypatch.setattr(app_module, "REIMPORT_ARTICLES_TOKEN", "secret-token")
-    monkeypatch.setattr(app_module, "import_notes", lambda *_args, **_kwargs: None)
 
     response = client.post("/internal/reindex", headers=headers)
     assert response.status_code == 403
 
 
-def test_reindex_returns_200_on_valid_token(client, monkeypatch):
-    # Valid token should trigger import pipeline and return success JSON.
-    called = {"import_called": False}
-
-    def fake_import_notes(*_args, **_kwargs):
-        called["import_called"] = True
-
+@pytest.fixture()
+def reindex(client, monkeypatch, tmp_path):
+    source = tmp_path / "kb"
+    source.mkdir()
     monkeypatch.setattr(app_module, "REIMPORT_ARTICLES_TOKEN", "secret-token")
-    monkeypatch.setattr(app_module, "import_notes", fake_import_notes)
+    monkeypatch.setattr(app_module, "Articles_Directory", str(source))
+    headers = {"X-REIMPORT-ARTICLES-TOKEN": "secret-token"}
+    return source, lambda: client.post("/internal/reindex", headers=headers)
 
-    response = client.post(
-        "/internal/reindex",
-        headers={"X-REIMPORT-ARTICLES-TOKEN": "secret-token"},
-    )
+
+def test_reindex_builds_the_notes(client, reindex):
+    source, post = reindex
+    (source / "note.md").write_text("# Note\n\nbody\n")
+
+    response = post()
 
     assert response.status_code == 200
-    assert response.get_json() == {"status": "ok"}
-    assert called["import_called"] is True
+    assert response.get_json() == {"status": "built", "notes": 1}
+    assert "body" in client.get("/zh/notes/note").text
+
+
+def test_reindex_skips_notes_that_are_current(reindex, monkeypatch):
+    _source, post = reindex
+    monkeypatch.setattr(app_module, "notes_are_current", lambda *_args: True)
+
+    assert post().get_json() == {"status": "unchanged"}
+
+
+def test_reindex_reports_a_failed_build(reindex):
+    source, post = reindex
+    (source / "broken.md").write_bytes(b"\xe9")
+
+    response = post()
+
+    # The sync job depends on the status, and its log on the message.
+    assert response.status_code == 500
+    assert "broken.md" in response.get_json()["error"]

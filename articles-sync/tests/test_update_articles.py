@@ -1,10 +1,12 @@
 """Run the sync script against local repositories, never the network."""
 
 import fcntl
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import os
 from pathlib import Path
 import subprocess
 import tempfile
+import threading
 import unittest
 
 
@@ -13,6 +15,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "update-articles.sh"
 
 class UpdateArticlesTest(unittest.TestCase):
     def setUp(self):
+        self.environment = {}
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         root = Path(temp.name)
@@ -36,11 +39,37 @@ class UpdateArticlesTest(unittest.TestCase):
         self.git("-C", str(self.origin), "add", ".")
         self.git("-C", str(self.origin), "commit", "-q", "-m", name)
 
+    def serve_reindex(self, statuses):
+        """Answer reindex requests with these statuses; return what was asked."""
+        requests = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                requests.append(self.headers["X-REIMPORT-ARTICLES-TOKEN"])
+                status = statuses[len(requests) - 1]
+                self.send_response(status)
+                self.end_headers()
+                self.wfile.write(b"built" if status == 200 else b"note.md: broken")
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.environment = {
+            "WEB_APP_REINDEX_URL": f"http://127.0.0.1:{server.server_port}/",
+            "REIMPORT_ARTICLES_TOKEN": "secret",
+        }
+        return requests
+
     def start(self, origin=None):
         env = {
             "PATH": os.environ["PATH"],
             "SOURCE_ARTICLES_DIRECTORY": str(self.mirror),
             "GITHUB_REPO": origin or self.origin.as_uri(),
+            **self.environment,
         }
         return subprocess.Popen(
             ["sh", str(SCRIPT)],
@@ -93,6 +122,27 @@ class UpdateArticlesTest(unittest.TestCase):
 
         self.assertEqual(process.returncode, 0, output)
         self.assertEqual(self.notes(), ["one.md", "two.md"])
+
+    def test_failed_reindex_is_tried_again_without_a_new_commit(self):
+        requests = self.serve_reindex([500, 200])
+
+        code, output = self.sync()
+        self.assertEqual(code, 0, output)
+        self.assertIn("Reindex failed: note.md: broken", output)
+
+        code, output = self.sync()
+        self.assertEqual(code, 0, output)
+        self.assertIn("Reindex done: built", output)
+        self.assertEqual(requests, ["secret", "secret"])
+
+    def test_failed_reindex_fails_a_run_that_requires_it(self):
+        self.serve_reindex([500])
+        self.environment["REQUIRE_REINDEX"] = "1"
+
+        code, output = self.sync()
+
+        self.assertNotEqual(code, 0, output)
+        self.assertIn("note.md: broken", output)
 
 
 if __name__ == "__main__":

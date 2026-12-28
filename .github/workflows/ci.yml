@@ -186,9 +186,9 @@ jobs:
           docker compose -f compose.yml -f compose.dev.yml run --rm --no-deps -T web-app
           pytest -q
           --cov=app
-          --cov=import_notes
+          --cov=build_notes
+          --cov=note_store
           --cov=markdown_render_scripts
-          --cov=models
           --cov-report=term-missing
           --cov-fail-under=30
 
@@ -215,8 +215,12 @@ jobs:
           BRIEF_INGEST_TEST_TOKEN: ci-daily-brief-token
         run: |
           set -euo pipefail
+          # One note, in place of the knowledge base, for the smoke checks to open.
+          mkdir -p "${RUNNER_TEMP}/notes/docker-learn/dockerfile"
+          printf '# Smoke\n\nText\n' > "${RUNNER_TEMP}/notes/docker-learn/dockerfile/smoke.md"
           docker compose -f compose.yml -f compose.dev.yml \
-            run --rm --no-deps -T web-app python scripts/init_db.py
+            run --rm --no-deps -T -v "${RUNNER_TEMP}/notes:/articles/src:ro" \
+            web-app flask build-notes
           docker compose -f compose.yml -f compose.dev.yml \
             up -d --no-deps web-app dozzle nginx-modsecurity
           COMPOSE_FILE=compose.yml:compose.dev.yml \

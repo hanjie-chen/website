@@ -8,12 +8,7 @@ Daily_Briefs_Directory = os.environ.get(
     "DAILY_BRIEF_DATA_DIRECTORY", "/daily-briefs/data"
 )
 
-# sqlite database uri (allow override for safe testing)
-SQLALCHEMY_DATABASE_URI = os.environ.get(
-    "SQLALCHEMY_DATABASE_URI", "sqlite:///project.db"
-)
-
-# token for internal reimport endpoint
+# tokens for the internal reindex and publishing endpoints
 REIMPORT_ARTICLES_TOKEN = os.environ.get("REIMPORT_ARTICLES_TOKEN", "")
 DAILY_BRIEF_PUBLISH_TOKEN = os.environ.get("DAILY_BRIEF_PUBLISH_TOKEN", "")
 

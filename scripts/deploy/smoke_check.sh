@@ -44,6 +44,15 @@ wait_request_ok "/"
 echo "[smoke] Checking /zh/notes"
 wait_request_ok "/zh/notes"
 
+echo "[smoke] Checking that /zh/notes lists a note that opens"
+note_address="$(request "/zh/notes" | sed -nE 's/.*href="([^"]+)" class="notes-row".*/\1/p' \
+  | sed -n '1{s/&amp;/\&/g;p}')"
+if [[ -z "${note_address}" ]]; then
+  echo "[smoke] /zh/notes lists no notes." >&2
+  exit 1
+fi
+wait_request_ok "${note_address}"
+
 echo "[smoke] Checking /zh/briefs"
 wait_request_ok "/zh/briefs"
 

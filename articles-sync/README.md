@@ -1,9 +1,9 @@
 # Knowledge Base Sync Service
 
 Maintains a mirror of the knowledge-base repository, with full history, in the
-shared source volume and notifies the web app when its checked-out commit changes.
-The web app reads each note's last commit date from that history; note discovery,
-database import and HTML rendering belong to
+shared source volume and asks the web app to bring its notes up to date after each
+run. The web app reads each note's last commit date from that history; note
+discovery and rendering belong to
 [web-app](../web-app/README.md#note-pipeline).
 
 ## Files
@@ -12,7 +12,7 @@ database import and HTML rendering belong to
 | --- | --- |
 | [Dockerfile](Dockerfile) | Alpine image with Git, curl, dcron, tini and su-exec; creates `appuser` and the source directory |
 | [init.sh](init.sh) | Initial clone or update, cron installation and foreground cron daemon |
-| [update-articles.sh](update-articles.sh) | Fetch/reset the mirror and conditionally request reindexing |
+| [update-articles.sh](update-articles.sh) | Fetch/reset the mirror and request reindexing |
 | [cron-heartbeat-sync.sh](cron-heartbeat-sync.sh) | Log a scheduled run and execute the update as `appuser` |
 | [tests/](tests/) | Update script tests against local repositories |
 
@@ -24,8 +24,8 @@ writable by that user (image build defaults: UID/GID 1000).
 
 - **Empty source directory:** initialization clones the configured branch with
   its full history, then starts cron. This initial clone does not request reindexing;
-  [production initialization](../scripts/deploy/README.md#initial-setup) imports
-  the source through the web app's database initializer.
+  [production initialization](../scripts/deploy/README.md#initial-setup) builds
+  the notes itself.
 - **Existing source directory:** initialization runs the update script before
   starting cron. An update failure that returns nonzero stops initialization.
 - **Triggered update:** the website's [Content Sync workflow](../.github/workflows/content-sync.yml)
@@ -53,23 +53,18 @@ Sync and manual runs wait for one another instead of overlapping.
 
 ### Reindex Trigger
 
-If both the before/after HEAD values are non-empty and equal, the script exits
-without reindexing. Otherwise, when `WEB_APP_REINDEX_URL` is configured, it sends
-an HTTP POST with `X-REIMPORT-ARTICLES-TOKEN` if a token is configured.
+Every run ends by sending an HTTP POST to `WEB_APP_REINDEX_URL`, even when nothing
+new was fetched. The web app compares the mirror's commit with the one its notes
+were [built from](../web-app/README.md#builds) and answers at once when they match,
+so a build that failed is tried again by the next run. Its answer is logged.
 
-Use the same non-empty `REIMPORT_ARTICLES_TOKEN` in both services. The client can
-omit the header, but the web app rejects anonymous reindexing; see
+Use the same non-empty `REIMPORT_ARTICLES_TOKEN` in both services; see
 [Reindex Authentication](../web-app/README.md#reindex-authentication).
 
-Deployments and Content Sync run the script with `REQUIRE_REINDEX=1`: it reindexes
-even when HEAD is unchanged, and a failed POST or missing `WEB_APP_REINDEX_URL`
-fails the run. A deployment does this so a renderer change reaches every note.
-After fixing the endpoint or token, rerun Content Sync to recover; unchanged
-notes are skipped by the web app's incremental import.
-
-Startup and cron runs leave `REQUIRE_REINDEX` unset. They only log a failed POST,
-so a web app that is still starting cannot stop the container. There is no retry
-queue: a later cron run that sees the same HEAD skips the request.
+Deployments and Content Sync run the script with `REQUIRE_REINDEX=1`: a failed POST
+or missing `WEB_APP_REINDEX_URL` fails the run. Startup and cron runs leave it unset
+and only log the failure, so a web app that is still starting cannot stop the
+container.
 
 ## Configuration
 
@@ -85,7 +80,7 @@ read-only in the web app.
 | `TZ` | Compose sets `UTC` |
 | `WEB_APP_REINDEX_URL` | Unset in the script; Compose sets `http://web-app:5000/internal/reindex` |
 | `REIMPORT_ARTICLES_TOKEN` | Unset by default; must match the web app token for successful reindexing |
-| `REQUIRE_REINDEX` | Unset by default; deployments and Content Sync pass `1` to always reindex and fail on reindex errors |
+| `REQUIRE_REINDEX` | Unset by default; deployments and Content Sync pass `1` to fail on reindex errors |
 
 If changing the source mount path, update the Compose health check too: it
 currently checks the literal `/articles/src/.git` path.
@@ -109,8 +104,7 @@ The health check only verifies that `.git` exists and `crond` is running. It doe
 not prove Git integrity, successful remote fetching, successful reindexing or
 fresh rendered pages. For stale content, inspect the fetch/reset and reindex log
 messages separately, then check web-app logs and token configuration without
-printing the token. Web-app import may also skip unchanged canonical HTML; see
-[Rebuild Behavior](../web-app/README.md#rebuild-behavior).
+printing the token.
 
 When editing shell scripts, run from the repository root:
 

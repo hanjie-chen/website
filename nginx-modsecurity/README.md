@@ -27,7 +27,7 @@ HTTP redirect does not add the development HTTPS port.
 | --- | --- |
 | HTTP port 80 | Redirect to `https://$host$request_uri` |
 | HTTPS `/` | Proxy to `web-app:5000`, forwarding Host and client/protocol headers |
-| `/rendered-articles/` | Serve generated HTML and copied assets from the shared volume through `alias`; directory listing disabled |
+| `/rendered-articles/` | Serve the images of the current [note build](../web-app/README.md#builds) from the shared volume through `alias`; directory listing disabled |
 | Exact `/internal/briefs` | Proxy to Flask with a 128 KiB body limit and WAF disabled |
 | Prefix `/web-log/` | For the signed-in owner only: proxy to `dozzle:8080` with WAF disabled, buffering off and WebSocket/streaming headers. Everyone else is redirected to `/` |
 
@@ -48,13 +48,13 @@ exclusion and two explicit exceptions in the site template.
 is mounted over the image's empty exclusion file, so CRS loads it before its own
 rules:
 
-- **Note paths:** `/<lang>/notes/category/` and `/rendered-articles/` paths come
+- **Note paths:** `/<lang>/notes/` and `/rendered-articles/` paths come
   from knowledge base folder and file names. Names such as `docker-learn`,
   `ansible` or `dockerfile` match CRS path rules for Unix commands (932260) and
   restricted files (930130), so these two prefixes skip only the RCE and LFI
   checks on the decoded path. Arguments, headers, bodies and the raw-URI path
-  traversal checks still apply. Flask looks categories up among imported notes
-  and Nginx serves assets from a read-only folder.
+  traversal checks still apply. Flask looks paths up among the notes it lists
+  and Nginx serves images from a read-only folder.
 
 The site template's exceptions:
 
@@ -123,4 +123,4 @@ includes `nginx -t`, service health and runtime smoke checks. Image policy and
 exceptions belong in the [security guide](../scripts/security/README.md);
 CI/CD orchestration belongs in the [workflow guide](../.github/workflows/README.md).
 Production reload/recreation and limited third-party image rollback are covered
-by the [deployment guide](../scripts/deploy/README.md#database-repair-and-rollback).
+by the [deployment guide](../scripts/deploy/README.md#rollback).

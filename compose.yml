@@ -43,7 +43,7 @@ services:
       - rendered_html_articles:/articles/rendered
       - source_md_articles:/articles/src:ro
       - daily_brief_data:/daily-briefs/data
-      # Persist Flask instance folder so sqlite DB survives container recreation.
+      # The owner's passkeys and sessions (owner.sqlite), which nothing can rebuild.
       - webapp_instance:/app/instance
       # Resource counters of the host's containers, for the signed-in homepage.
       - /sys/fs/cgroup/system.slice:/host/cgroup:ro
@@ -129,6 +129,6 @@ services:
 
 volumes:
   source_md_articles: # source markdown files volume
-  rendered_html_articles: # the html files volme which rendered form source markdown file
-  webapp_instance: # sqlite DB (Flask instance folder) volume
+  rendered_html_articles: # note builds: HTML, images and the index
+  webapp_instance: # the owner's passkeys and sessions
   daily_brief_data: # validated Daily Brief JSON files

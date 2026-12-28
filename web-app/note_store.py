@@ -1,0 +1,106 @@
+"""Where a build of the notes lives, shared by the builder and the pages.
+
+    <rendered>/
+      current -> <version>        the build the site serves
+      <version>/
+        index.json                every note, and what the build was made from
+        html/<note path>.html     note bodies
+        assets/<folder>/...       images
+
+A build is never changed once `current` points at it. Nginx serves only
+`current/assets`, as /rendered-articles/, so nothing else here is public.
+"""
+
+import json
+import posixpath
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+CURRENT = "current"
+INDEX = "index.json"
+
+
+@dataclass(frozen=True)
+class Note:
+    """One Markdown note from the knowledge base."""
+
+    # Source path without ".md", e.g. "tools/git/commands". It is the note's
+    # address on the site, so moving a file moves its page.
+    path: str
+    # The note's single `# heading`, or its file name when it has none.
+    title: str
+    # `RolloutDate` from front matter: when the owner says the note was written.
+    rollout_date: date | None = None
+    # Date of the last commit that touched the file, when git history is available.
+    updated_date: date | None = None
+
+    @property
+    def category(self) -> str:
+        # The path is the classification: a note's category is its folder.
+        return posixpath.dirname(self.path)
+
+
+def html_path(build: Path, note_path: str) -> Path:
+    return build / "html" / f"{note_path}.html"
+
+
+def assets_path(build: Path) -> Path:
+    return build / "assets"
+
+
+def write_index(build: Path, notes: list[Note], source: dict) -> None:
+    entries = [
+        {
+            "path": note.path,
+            "title": note.title,
+            "rollout_date": note.rollout_date and note.rollout_date.isoformat(),
+            "updated_date": note.updated_date and note.updated_date.isoformat(),
+        }
+        for note in notes
+    ]
+    text = json.dumps({"source": source, "notes": entries}, ensure_ascii=False)
+    (build / INDEX).write_text(text, encoding="utf-8")
+
+
+def _read_index(build: Path) -> dict:
+    """Return the build's index; before the first build there is an empty one."""
+    try:
+        return json.loads((build / INDEX).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"source": None, "notes": []}
+
+
+def _as_note(entry: dict) -> Note:
+    def day(value):
+        return value and date.fromisoformat(value)
+
+    return Note(
+        path=entry["path"],
+        title=entry["title"],
+        rollout_date=day(entry["rollout_date"]),
+        updated_date=day(entry["updated_date"]),
+    )
+
+
+def build_source(rendered_dir) -> dict | None:
+    """What the current build was made from, as the builder recorded it."""
+    return _read_index(Path(rendered_dir) / CURRENT)["source"]
+
+
+def load_notes(rendered_dir) -> list[Note]:
+    return [
+        _as_note(entry) for entry in _read_index(Path(rendered_dir) / CURRENT)["notes"]
+    ]
+
+
+def load_note(rendered_dir, note_path: str) -> tuple[Note, str] | None:
+    """Return a note and its HTML, or None when there is no such note."""
+    # One resolved build for both reads: `current` may move between them.
+    build = (Path(rendered_dir) / CURRENT).resolve()
+    for entry in _read_index(build)["notes"]:
+        # Only a listed path is opened, so a request cannot reach other files.
+        if entry["path"] == note_path:
+            html = html_path(build, note_path).read_text(encoding="utf-8")
+            return _as_note(entry), html
+    return None

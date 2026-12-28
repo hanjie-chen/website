@@ -6,7 +6,7 @@ GITHUB_REPO="${GITHUB_REPO:-https://github.com/hanjie-chen/knowledge-base.git}"
 REPO_BRANCH="${REPO_BRANCH:-main}"
 WEB_APP_REINDEX_URL="${WEB_APP_REINDEX_URL:-}"
 REIMPORT_ARTICLES_TOKEN="${REIMPORT_ARTICLES_TOKEN:-}"
-# Deploys and Content Sync set this to 1: always reindex, and fail the run if reindexing fails.
+# Deploys and Content Sync set this to 1: fail the run if reindexing fails.
 # Startup and cron runs keep it unset so a busy web app never stops the container.
 REQUIRE_REINDEX="${REQUIRE_REINDEX:-0}"
 
@@ -70,11 +70,6 @@ if ! flock -n 9; then
     flock 9
 fi
 
-before_head=""
-if [ -d .git ]; then
-    before_head="$(/usr/bin/git rev-parse HEAD 2>/dev/null || true)"
-fi
-
 # This service mirrors the branch, with full history so the web app can date notes.
 if [ -d .git ] && update_mirror; then
     log_message "Local mirror updated"
@@ -88,33 +83,15 @@ else
     log_message "Local mirror rebuilt"
 fi
 
-# check if repo changed
-after_head="$(/usr/bin/git rev-parse HEAD 2>/dev/null || true)"
-if [ -n "$before_head" ] && [ -n "$after_head" ] && [ "$before_head" = "$after_head" ]; then
-    if [ "$REQUIRE_REINDEX" != "1" ]; then
-        log_message "No changes detected, skip reindex"
-        log_message "Articles synchronization completed"
-        echo "----------------------------------------"
-        exit 0
-    fi
-    # A rerun after a failed reindex sees the same HEAD, so it must still reindex.
-    log_message "No changes detected, reindexing because REQUIRE_REINDEX=1"
-fi
-
+# Always ask, even when nothing new was fetched: the web app knows whether its pages
+# match this commit, so a build that failed is tried again on the next run.
 if [ -n "$WEB_APP_REINDEX_URL" ]; then
     log_message "Triggering reindex: $WEB_APP_REINDEX_URL"
-    if [ -n "$REIMPORT_ARTICLES_TOKEN" ]; then
-        if curl -fsS -X POST -H "X-REIMPORT-ARTICLES-TOKEN: $REIMPORT_ARTICLES_TOKEN" "$WEB_APP_REINDEX_URL" >/dev/null; then
-            log_message "Reindex triggered successfully"
-        else
-            reindex_failed "Reindex trigger failed"
-        fi
+    if answer="$(curl -sS --fail-with-body -X POST \
+        -H "X-REIMPORT-ARTICLES-TOKEN: $REIMPORT_ARTICLES_TOKEN" "$WEB_APP_REINDEX_URL")"; then
+        log_message "Reindex done: $answer"
     else
-        if curl -fsS -X POST "$WEB_APP_REINDEX_URL" >/dev/null; then
-            log_message "Reindex triggered successfully"
-        else
-            reindex_failed "Reindex trigger failed"
-        fi
+        reindex_failed "Reindex failed: $answer"
     fi
 else
     reindex_failed "WEB_APP_REINDEX_URL is not set, skip reindex"

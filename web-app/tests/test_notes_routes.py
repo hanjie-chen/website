@@ -3,37 +3,34 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-import app as app_module
-from models import Note, db
+from note_store import Note, html_path, load_notes, write_index
 
 TEST_DATE = date(2026, 1, 1)
 
 
+def _rendered(app):
+    return Path(app.config["RENDERED_ARTICLES_FOLDER"])
+
+
 def _insert_note(
+    app,
     title="Test Note",
-    category="tests/category",
-    file_path="tests/category/test-note.md",
+    path="tests/category/test-note",
     rollout_date=TEST_DATE,
     updated_date=TEST_DATE,
 ):
-    # Create one deterministic note row for route tests.
-    note = Note(
-        title=title,
-        category=category,
-        file_path=file_path,
-        rollout_date=rollout_date,
-        updated_date=updated_date,
-        content_hash="a" * 64,
-    )
-    db.session.add(note)
-    db.session.commit()
+    # Add one note to the build the site serves.
+    note = Note(path, title, rollout_date, updated_date)
+    build = _rendered(app) / "current"
+    build.mkdir(exist_ok=True)
+    write_index(build, [*load_notes(_rendered(app)), note], source=None)
     return note
 
 
-def _write_html(note, html_body):
-    html_dir = Path(app_module.Rendered_Articles) / note.category.replace("/", "-")
-    html_dir.mkdir(parents=True, exist_ok=True)
-    (html_dir / f"{note.id}.html").write_text(html_body, encoding="utf-8")
+def _write_html(app, note, html_body):
+    path = html_path(_rendered(app) / "current", note.path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(html_body, encoding="utf-8")
 
 
 def test_notes_index_returns_200(client):
@@ -53,21 +50,20 @@ def test_notes_index_uses_chinese_shell_labels(client):
 
 
 def test_notes_index_shows_folders_beside_recent_notes(client, app):
-    with app.app_context():
-        _insert_note(
-            title="Older Note",
-            category="tools/git",
-            file_path="tools/git/older.md",
-            rollout_date=None,
-            updated_date=date(2026, 1, 1),
-        )
-        _insert_note(
-            title="Newer Note",
-            category="cloud-infra/terraform",
-            file_path="cloud-infra/terraform/newer.md",
-            rollout_date=None,
-            updated_date=date(2026, 2, 1),
-        )
+    _insert_note(
+        app,
+        title="Older Note",
+        path="tools/git/older",
+        rollout_date=None,
+        updated_date=date(2026, 1, 1),
+    )
+    _insert_note(
+        app,
+        title="Newer Note",
+        path="cloud-infra/terraform/newer",
+        rollout_date=None,
+        updated_date=date(2026, 2, 1),
+    )
 
     soup = BeautifulSoup(client.get("/zh/notes").get_data(as_text=True), "html.parser")
 
@@ -121,27 +117,12 @@ def test_unprefixed_notes_index_route_returns_404(client):
     assert response.status_code == 404
 
 
-def test_article_routes_are_gone(client, app):
-    # Ids were reassigned when notes replaced articles, so old links are not redirected.
-    with app.app_context():
-        note = _insert_note()
-        _write_html(note, "<p>Body</p>")
-
-    for path in (
-        "/zh/articles",
-        f"/zh/articles/{note.id}",
-        "/zh/articles/category/tests/category",
-    ):
-        assert client.get(path).status_code == 404
-
-
 def test_note_category_returns_200(client, app):
-    with app.app_context():
-        _insert_note(
-            title="Terraform Intro",
-            category="tests/infra",
-            file_path="tests/infra/terraform-intro.md",
-        )
+    _insert_note(
+        app,
+        title="Terraform Intro",
+        path="tests/infra/terraform-intro",
+    )
 
     response = client.get("/zh/notes/category/tests/infra")
     body = response.get_data(as_text=True)
@@ -151,12 +132,11 @@ def test_note_category_returns_200(client, app):
 
 
 def test_unprefixed_note_category_route_returns_404(client, app):
-    with app.app_context():
-        _insert_note(
-            title="Terraform Intro",
-            category="tests/infra",
-            file_path="tests/infra/terraform-intro.md",
-        )
+    _insert_note(
+        app,
+        title="Terraform Intro",
+        path="tests/infra/terraform-intro",
+    )
 
     response = client.get("/notes/category/tests/infra")
 
@@ -168,22 +148,21 @@ def test_unknown_note_category_returns_404(client):
 
 
 def test_category_lists_subfolders_then_its_own_notes(client, app):
-    with app.app_context():
-        _insert_note(
-            title="Terraform Intro",
-            category="tests/infra",
-            file_path="tests/infra/terraform-intro.md",
-        )
-        _insert_note(
-            title="Second Infra Note",
-            category="tests/infra",
-            file_path="tests/infra/second.md",
-        )
-        _insert_note(
-            title="Top Note",
-            category="tests",
-            file_path="tests/top.md",
-        )
+    _insert_note(
+        app,
+        title="Terraform Intro",
+        path="tests/infra/terraform-intro",
+    )
+    _insert_note(
+        app,
+        title="Second Infra Note",
+        path="tests/infra/second",
+    )
+    _insert_note(
+        app,
+        title="Top Note",
+        path="tests/top",
+    )
 
     response = client.get("/zh/notes/category/tests")
     soup = BeautifulSoup(response.get_data(as_text=True), "html.parser")
@@ -208,12 +187,11 @@ def test_category_lists_subfolders_then_its_own_notes(client, app):
 def test_every_folder_travels_with_the_page_while_the_sidebar_stays_top_level(
     client, app
 ):
-    with app.app_context():
-        _insert_note(
-            title="Deep Note",
-            category="tests/infra/terraform",
-            file_path="tests/infra/terraform/deep.md",
-        )
+    _insert_note(
+        app,
+        title="Deep Note",
+        path="tests/infra/terraform/deep",
+    )
 
     soup = BeautifulSoup(
         client.get("/zh/notes/category/tests/infra").get_data(as_text=True),
@@ -243,12 +221,11 @@ def test_every_folder_travels_with_the_page_while_the_sidebar_stays_top_level(
 
 
 def test_index_and_folders_share_one_heading_line(client, app):
-    with app.app_context():
-        _insert_note(
-            title="Deep Note",
-            category="tests/infra/terraform",
-            file_path="tests/infra/terraform/deep.md",
-        )
+    _insert_note(
+        app,
+        title="Deep Note",
+        path="tests/infra/terraform/deep",
+    )
 
     index = BeautifulSoup(client.get("/zh/notes").get_data(as_text=True), "html.parser")
     heading = index.select_one(".notes-content .notes-heading .notes-title")
@@ -270,12 +247,11 @@ def test_index_and_folders_share_one_heading_line(client, app):
 
 
 def test_english_folder_count_uses_singular_for_one_note(client, app):
-    with app.app_context():
-        _insert_note(
-            title="Terraform Intro",
-            category="tests/infra",
-            file_path="tests/infra/terraform-intro.md",
-        )
+    _insert_note(
+        app,
+        title="Terraform Intro",
+        path="tests/infra/terraform-intro",
+    )
 
     soup = BeautifulSoup(
         client.get("/en/notes/category/tests").get_data(as_text=True), "html.parser"
@@ -287,29 +263,26 @@ def test_english_folder_count_uses_singular_for_one_note(client, app):
 
 
 def test_view_note_returns_404_for_missing_note(client):
-    # Unknown note id should return 404.
-    response = client.get("/zh/notes/999999")
+    # An unknown path should return 404.
+    response = client.get("/zh/notes/tests/no-such-note")
     assert response.status_code == 404
 
 
 def test_unprefixed_note_detail_route_returns_404(client, app):
-    with app.app_context():
-        note = _insert_note()
-        _write_html(note, "<h2>Test Content</h2>")
+    note = _insert_note(app)
+    _write_html(app, note, "<h2>Test Content</h2>")
 
-    response = client.get(f"/notes/{note.id}")
+    response = client.get(f"/notes/{note.path}")
 
     assert response.status_code == 404
 
 
 def test_view_note_returns_200_for_existing_note(client, app):
-    # /<lang>/notes/<id> requires both DB metadata and rendered HTML file.
-    with app.app_context():
-        note = _insert_note()
-        _write_html(note, "<h2>Test Content</h2>")
-        note_id = note.id
+    # /<lang>/notes/<path> needs an index entry and the rendered HTML.
+    note = _insert_note(app)
+    _write_html(app, note, "<h2>Test Content</h2>")
 
-    response = client.get(f"/en/notes/{note_id}")
+    response = client.get(f"/en/notes/{note.path}")
     body = response.get_data(as_text=True)
     assert response.status_code == 200
     assert "Test Content" in body
@@ -319,29 +292,25 @@ def test_view_note_returns_200_for_existing_note(client, app):
 
 def test_english_view_note_shows_the_note_as_written(client, app):
     # Notes have one language; /en/ only switches the interface.
-    with app.app_context():
-        note = _insert_note(title="中文标题", file_path="tests/category/guide.md")
-        _write_html(note, "<p>中文内容</p>")
-        note_id = note.id
+    note = _insert_note(app, title="中文标题", path="tests/category/guide")
+    _write_html(app, note, "<p>中文内容</p>")
 
-    body = client.get(f"/en/notes/{note_id}").get_data(as_text=True)
+    body = client.get(f"/en/notes/{note.path}").get_data(as_text=True)
 
     assert "<title>中文标题</title>" in body
     assert "中文内容" in body
 
 
 def test_view_note_uses_chinese_shell_labels(client, app):
-    with app.app_context():
-        note = _insert_note(
-            title="Chinese Shell Note",
-            category="tests/chinese",
-            file_path="tests/chinese/shell.md",
-        )
-        note.updated_date = date(2026, 2, 1)
-        db.session.commit()
-        _write_html(note, "<h2>中文内容</h2>")
+    note = _insert_note(
+        app,
+        title="Chinese Shell Note",
+        updated_date=date(2026, 2, 1),
+        path="tests/chinese/shell",
+    )
+    _write_html(app, note, "<h2>中文内容</h2>")
 
-    response = client.get(f"/zh/notes/{note.id}")
+    response = client.get(f"/zh/notes/{note.path}")
     body = response.get_data(as_text=True)
 
     assert response.status_code == 200
@@ -353,15 +322,14 @@ def test_view_note_uses_chinese_shell_labels(client, app):
 
 
 def test_view_note_renders_nested_toc_markup(client, app):
-    with app.app_context():
-        note = _insert_note(
-            title="Nested TOC Note",
-            category="tests/nested",
-            file_path="tests/nested/toc.md",
-        )
-        _write_html(note, "<h2>Intro</h2><h3>Setup</h3><h4>Git Add</h4>")
+    note = _insert_note(
+        app,
+        title="Nested TOC Note",
+        path="tests/nested/toc",
+    )
+    _write_html(app, note, "<h2>Intro</h2><h3>Setup</h3><h4>Git Add</h4>")
 
-    response = client.get(f"/zh/notes/{note.id}")
+    response = client.get(f"/zh/notes/{note.path}")
     body = response.get_data(as_text=True)
 
     assert response.status_code == 200
@@ -389,18 +357,18 @@ def test_view_note_renders_nested_toc_markup(client, app):
 
 
 def test_view_note_includes_image_preview_modal_and_script(client, app):
-    with app.app_context():
-        note = _insert_note(
-            title="Image Preview Note",
-            category="tests/images",
-            file_path="tests/images/preview.md",
-        )
-        _write_html(
-            note,
-            '<p><img src="/rendered-articles/tests-images/resources/images/cover.png" alt="架构图"></p>',
-        )
+    note = _insert_note(
+        app,
+        title="Image Preview Note",
+        path="tests/images/preview",
+    )
+    _write_html(
+        app,
+        note,
+        '<p><img src="/rendered-articles/tests/images/resources/images/cover.png" alt="架构图"></p>',
+    )
 
-    response = client.get(f"/zh/notes/{note.id}")
+    response = client.get(f"/zh/notes/{note.path}")
     body = response.get_data(as_text=True)
 
     assert response.status_code == 200
@@ -414,18 +382,18 @@ def test_view_note_includes_image_preview_modal_and_script(client, app):
 
 
 def test_view_note_includes_katex_assets(client, app):
-    with app.app_context():
-        note = _insert_note(
-            title="Math Note",
-            category="tests/math",
-            file_path="tests/math/note.md",
-        )
-        _write_html(
-            note,
-            '<p>尺寸：140cm <span class="arithmatex">\\(\\times\\)</span> 80cm</p>',
-        )
+    note = _insert_note(
+        app,
+        title="Math Note",
+        path="tests/math/note",
+    )
+    _write_html(
+        app,
+        note,
+        '<p>尺寸：140cm <span class="arithmatex">\\(\\times\\)</span> 80cm</p>',
+    )
 
-    response = client.get(f"/zh/notes/{note.id}")
+    response = client.get(f"/zh/notes/{note.path}")
     body = response.get_data(as_text=True)
 
     assert response.status_code == 200
@@ -436,21 +404,20 @@ def test_view_note_includes_katex_assets(client, app):
 
 
 def test_view_note_leaves_category_browsing_to_breadcrumbs(client, app):
-    with app.app_context():
-        note = _insert_note(
-            title="Primary Note",
-            category="tests/shared",
-            file_path="tests/shared/primary.md",
-        )
-        _insert_note(
-            title="Sibling Note",
-            category="tests/shared",
-            file_path="tests/shared/sibling.md",
-        )
+    note = _insert_note(
+        app,
+        title="Primary Note",
+        path="tests/shared/primary",
+    )
+    _insert_note(
+        app,
+        title="Sibling Note",
+        path="tests/shared/sibling",
+    )
 
-        _write_html(note, "<h2>Primary Content</h2>")
+    _write_html(app, note, "<h2>Primary Content</h2>")
 
-    response = client.get(f"/zh/notes/{note.id}")
+    response = client.get(f"/zh/notes/{note.path}")
     body = response.get_data(as_text=True)
 
     assert response.status_code == 200
@@ -468,16 +435,15 @@ def test_view_note_leaves_category_browsing_to_breadcrumbs(client, app):
 
 
 def test_note_page_keeps_internal_links_in_same_language_namespace(client, app):
-    with app.app_context():
-        note = _insert_note(
-            title="Language Scoped Note",
-            category="tests/category",
-            file_path="tests/category/language-scoped.md",
-        )
+    note = _insert_note(
+        app,
+        title="Language Scoped Note",
+        path="tests/category/language-scoped",
+    )
 
-        _write_html(note, "<h2>Scoped Content</h2>")
+    _write_html(app, note, "<h2>Scoped Content</h2>")
 
-    response = client.get(f"/en/notes/{note.id}")
+    response = client.get(f"/en/notes/{note.path}")
     body = response.get_data(as_text=True)
 
     assert response.status_code == 200
@@ -487,15 +453,14 @@ def test_note_page_keeps_internal_links_in_same_language_namespace(client, app):
 
 
 def test_view_note_folds_a_long_trail_for_phones(client, app):
-    with app.app_context():
-        note = _insert_note(
-            title="Deep Note",
-            category="devops/docker-learn/03-images/popular-images",
-            file_path="devops/docker-learn/03-images/popular-images/deep.md",
-        )
-        _write_html(note, "<p>Deep</p>")
+    note = _insert_note(
+        app,
+        title="Deep Note",
+        path="devops/docker-learn/03-images/popular-images/deep",
+    )
+    _write_html(app, note, "<p>Deep</p>")
 
-    body = client.get(f"/zh/notes/{note.id}").get_data(as_text=True)
+    body = client.get(f"/zh/notes/{note.path}").get_data(as_text=True)
     trail = BeautifulSoup(body, "html.parser").select_one("nav.notes-trail")
 
     fold = trail.select_one("a.is-fold")
@@ -509,49 +474,26 @@ def test_view_note_folds_a_long_trail_for_phones(client, app):
 
 
 def test_view_note_shows_only_the_dates_it_knows(client, app):
-    with app.app_context():
-        undated = _insert_note(
-            title="Draft",
-            file_path="tests/category/draft.md",
-            rollout_date=None,
-            updated_date=date(2026, 3, 4),
-        )
-        bare = _insert_note(
-            title="No History",
-            file_path="tests/category/bare.md",
-            rollout_date=None,
-            updated_date=None,
-        )
-        _write_html(undated, "<p>Draft body</p>")
-        _write_html(bare, "<p>Bare body</p>")
+    undated = _insert_note(
+        app,
+        title="Draft",
+        path="tests/category/draft",
+        rollout_date=None,
+        updated_date=date(2026, 3, 4),
+    )
+    bare = _insert_note(
+        app,
+        title="No History",
+        path="tests/category/bare",
+        rollout_date=None,
+        updated_date=None,
+    )
+    _write_html(app, undated, "<p>Draft body</p>")
+    _write_html(app, bare, "<p>Bare body</p>")
 
-    body = client.get(f"/zh/notes/{undated.id}").get_data(as_text=True)
+    body = client.get(f"/zh/notes/{undated.path}").get_data(as_text=True)
     meta = BeautifulSoup(body, "html.parser").select_one(".article-meta")
     assert " ".join(meta.time.parent.get_text().split()) == "更新 2026-03-04"
 
-    body = client.get(f"/zh/notes/{bare.id}").get_data(as_text=True)
+    body = client.get(f"/zh/notes/{bare.path}").get_data(as_text=True)
     assert BeautifulSoup(body, "html.parser").select_one(".article-meta time") is None
-
-
-def test_view_note_points_links_between_notes_at_their_pages(client, app):
-    with app.app_context():
-        source = _insert_note(title="SSH", file_path="tests/category/ssh.md")
-        target = _insert_note(
-            title="Server", category="tests/other", file_path="tests/other/server.md"
-        )
-        _write_html(
-            source,
-            '<p><a href="/notes/path/tests/other/server.md#setup">server</a>'
-            ' <a href="/notes/path/tests/gone.md">gone</a></p>',
-        )
-        source_id, target_id = source.id, target.id
-
-    body = client.get(f"/en/notes/{source_id}").get_data(as_text=True)
-    links = {
-        link.get_text(): link["href"]
-        for link in BeautifulSoup(body, "html.parser").select(".article-body p a")
-    }
-
-    assert links["server"] == f"/en/notes/{target_id}#setup"
-    # A link to a note that no longer exists keeps its path and 404s.
-    assert links["gone"] == "/notes/path/tests/gone.md"
