@@ -3,7 +3,7 @@
 from datetime import date
 from urllib.parse import urlsplit
 
-from daily_briefs import retention_window
+from briefs.store import retention_window
 from i18n import format_day, translate
 
 OFFICIAL_SOURCE_LABELS = {

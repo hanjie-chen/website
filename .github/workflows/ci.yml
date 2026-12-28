@@ -186,6 +186,7 @@ jobs:
           docker compose -f compose.yml -f compose.dev.yml run --rm --no-deps -T web-app
           pytest -q
           --cov=app
+          --cov=briefs
           --cov=notes
           --cov-report=term-missing
           --cov-fail-under=30

@@ -5,7 +5,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 import app as app_module
-from daily_briefs import BRIEF_TIMEZONE
+from briefs.schema import BRIEF_TIMEZONE
 from i18n import get_language_from_header
 
 

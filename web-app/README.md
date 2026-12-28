@@ -11,7 +11,7 @@ publishing endpoint. Why the pages look and behave the way they do is in
 
 | Entry | Responsibility |
 | --- | --- |
-| [app.py](app.py) | `create_app()`, the homepage, brief pages and APIs, page context and template helpers |
+| [app.py](app.py) | `create_app()`, the homepage and about page, page context and template helpers |
 | [owner_auth.py](owner_auth.py) | Owner enrollment, WebAuthn verification and browser sessions |
 | [server_status.py](server_status.py) | Server and container numbers for the owner's homepage |
 | [internal_auth.py](internal_auth.py) | Token check of the `/internal/` endpoints |
@@ -21,8 +21,10 @@ publishing endpoint. Why the pages look and behave the way they do is in
 | [notes/store.py](notes/store.py) | Layout of a build and its index, for the builder and the pages |
 | [notes/render.py](notes/render.py), [notes/extensions/](notes/extensions/) | Markdown rendering, nested blocks, image paths, links between notes, GitHub alerts and long table cells |
 | [notes/toc.py](notes/toc.py), [notes/navigation.py](notes/navigation.py) | TOC, category tree and breadcrumbs |
-| [daily_briefs.py](daily_briefs.py) | Brief validation, JSON storage, current pointer and archive index |
-| [brief_views.py](brief_views.py) | What the homepage and the brief's page show of a brief |
+| [briefs/routes.py](briefs/routes.py) | Brief pages, public API and publishing endpoint |
+| [briefs/schema.py](briefs/schema.py) | What a brief may contain |
+| [briefs/store.py](briefs/store.py) | JSON files, current pointer, archive index and retention |
+| [briefs/views.py](briefs/views.py) | What the homepage and the brief's page show of a brief |
 | [i18n.py](i18n.py) | Supported languages, UI translations and language-aware URLs |
 | [templates/](templates/), [static/](static/) | Jinja pages, styles and browser scripts |
 | [scripts/](scripts/), [tests/](tests/) | Maintenance helpers and automated checks |
@@ -247,7 +249,7 @@ makes publishing fail rather than discard it.
 Nginx publishing location.
 
 Only strict schema v2 is accepted, and unknown fields are rejected. Exact fields,
-limits and allowed values are defined in [daily_briefs.py](daily_briefs.py), with
+limits and allowed values are defined in [briefs/schema.py](briefs/schema.py), with
 examples in [test_daily_briefs.py](tests/test_daily_briefs.py).
 
 | Result | HTTP response |

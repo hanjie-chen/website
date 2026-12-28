@@ -5,7 +5,6 @@ from urllib.parse import quote
 from flask import (
     Blueprint,
     Flask,
-    abort,
     current_app,
     redirect,
     render_template,
@@ -13,15 +12,10 @@ from flask import (
     url_for,
 )
 
-from brief_views import brief_glance, brief_page
-from daily_briefs import (
-    BRIEF_TIMEZONE,
-    BriefValidationError,
-    load_brief,
-    load_brief_archive,
-    load_current_brief,
-    store_brief,
-)
+from briefs.routes import briefs
+from briefs.schema import BRIEF_TIMEZONE
+from briefs.store import load_current_brief
+from briefs.views import brief_glance
 from i18n import (
     DEFAULT_LANGUAGE,
     LANG_COOKIE_NAME,
@@ -34,12 +28,11 @@ from i18n import (
     switch_language_path,
     translate,
 )
-from internal_auth import require_token
 from notes.routes import notes
 from owner_auth import auth, owner_signed_in
 from server_status import read_server_status
 
-# The homepage, the briefs, and what every page of the site shares.
+# The homepage, the about page, and what every page of the site shares.
 site = Blueprint("site", __name__)
 
 
@@ -56,10 +49,6 @@ def _asset_url(filename: str) -> str:
         return url_for("static", filename=filename)
 
     return url_for("static", filename=filename, v=version)
-
-
-def _briefs_dir() -> str:
-    return current_app.config["DAILY_BRIEF_DATA_DIRECTORY"]
 
 
 def _console_now() -> datetime:
@@ -146,7 +135,7 @@ def index_without_trailing_slash(lang):
 def index(lang):
     current_lang = require_language(lang)
     now = _console_now()
-    brief = load_current_brief(_briefs_dir())
+    brief = load_current_brief(current_app.config["DAILY_BRIEF_DATA_DIRECTORY"])
     owner = owner_signed_in()
     page = render_template(
         "index.html",
@@ -172,73 +161,9 @@ def about_me(lang):
     return render_template("about_me.html", current_lang=current_lang)
 
 
-@site.get("/<lang>/briefs")
-def brief_latest(lang):
-    """Open the latest brief; other days are reached from its day strip."""
-    current_lang = require_language(lang)
-    brief = load_current_brief(_briefs_dir())
-    if brief is None:
-        return render_template("brief_empty.html", current_lang=current_lang)
-    return redirect(
-        url_for("site.brief_detail", lang=current_lang, brief_date=brief["date"])
-    )
-
-
-@site.get("/<lang>/briefs/<brief_date>")
-def brief_detail(lang, brief_date):
-    current_lang = require_language(lang)
-    brief = load_brief(_briefs_dir(), brief_date)
-    if brief is None:
-        abort(404)
-    return render_template(
-        "brief_detail.html",
-        current_lang=current_lang,
-        **brief_page(brief, load_brief_archive(_briefs_dir()), current_lang),
-    )
-
-
-@site.get("/api/briefs")
-def api_briefs():
-    return {"items": load_brief_archive(_briefs_dir())}
-
-
-@site.get("/api/briefs/latest")
-def api_brief_latest():
-    brief = load_current_brief(_briefs_dir())
-    if brief is None:
-        return {"error": "brief_not_found"}, 404
-    return brief
-
-
-@site.get("/api/briefs/<brief_date>")
-def api_brief_detail(brief_date):
-    brief = load_brief(_briefs_dir(), brief_date)
-    if brief is None:
-        return {"error": "brief_not_found"}, 404
-    return brief
-
-
 @site.app_errorhandler(404)
 def page_not_found(error):
     return render_template("404.html", error=error, url=request.url), 404
-
-
-@site.post("/internal/briefs")
-def publish_brief():
-    require_token("DAILY_BRIEF_PUBLISH_TOKEN", "X-DAILY-BRIEF-TOKEN")
-    if not request.is_json:
-        return {"error": "Content-Type must be application/json"}, 415
-
-    payload = request.get_json(silent=True)
-    if payload is None:
-        return {"error": "request body must contain valid JSON"}, 400
-    try:
-        status, normalized = store_brief(_briefs_dir(), payload)
-    except BriefValidationError as exc:
-        return {"error": str(exc)}, 400
-
-    response_code = 201 if status == "created" else 200
-    return {"status": status, "date": normalized["date"]}, response_code
 
 
 def create_app(**settings) -> Flask:
@@ -247,6 +172,6 @@ def create_app(**settings) -> Flask:
     app.config.from_object("config")
     app.config.update(settings)
     app.json.ensure_ascii = False
-    for blueprint in (site, notes, auth):
+    for blueprint in (site, notes, briefs, auth):
         app.register_blueprint(blueprint)
     return app

@@ -6,14 +6,9 @@ from datetime import date
 import pytest
 from test_daily_briefs import brief_payload
 
-import daily_briefs
-from daily_briefs import (
-    BriefValidationError,
-    load_brief,
-    load_current_brief,
-    store_brief,
-    validate_brief_payload,
-)
+from briefs import schema, store
+from briefs.schema import BriefValidationError, validate_brief_payload
+from briefs.store import load_brief, load_current_brief, store_brief
 
 
 def generation_info():
@@ -45,11 +40,11 @@ def payload_with_info(info):
 
 @pytest.fixture(autouse=True)
 def fixed_brief_clock(monkeypatch):
-    monkeypatch.setattr(daily_briefs, "_brief_today", lambda: date(2026, 7, 27))
+    monkeypatch.setattr(store, "_brief_today", lambda: date(2026, 7, 27))
 
 
 @pytest.mark.parametrize(
-    "sources", [None, [], ["hn_comments"], sorted(daily_briefs.SUMMARY_SOURCES)]
+    "sources", [None, [], ["hn_comments"], sorted(schema.SUMMARY_SOURCES)]
 )
 @pytest.mark.parametrize(
     "model", [None, "x", "a" * 128, "provider/model:v2@revision+test"]
@@ -203,7 +198,7 @@ def test_rejects_unsafe_or_overlong_model_identifier(model):
         validate_brief_payload(payload_with_info(info))
 
 
-@pytest.mark.parametrize("effort", sorted(daily_briefs.REASONING_EFFORTS) + [None])
+@pytest.mark.parametrize("effort", sorted(schema.REASONING_EFFORTS) + [None])
 def test_recorded_reasoning_effort_is_preserved(effort):
     info = generation_info()
     info["generation"]["reasoning_effort"] = effort

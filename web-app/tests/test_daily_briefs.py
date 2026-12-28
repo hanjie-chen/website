@@ -7,25 +7,22 @@ import pytest
 from bs4 import BeautifulSoup
 
 import app as app_module
-import daily_briefs
-from brief_views import source_display_name, source_hostname
-from daily_briefs import (
-    BRIEF_TIMEZONE,
-    BriefValidationError,
+from briefs import store
+from briefs.schema import BRIEF_TIMEZONE, BriefValidationError
+from briefs.store import _brief_today as real_brief_today
+from briefs.store import (
     load_brief,
     load_brief_archive,
     load_current_brief,
     store_brief,
 )
-from daily_briefs import (
-    _brief_today as real_brief_today,
-)
+from briefs.views import source_display_name, source_hostname
 
 
 @pytest.fixture(autouse=True)
 def brief_clock(monkeypatch):
     clock = [date(2026, 7, 27)]
-    monkeypatch.setattr(daily_briefs, "_brief_today", lambda: clock[0])
+    monkeypatch.setattr(store, "_brief_today", lambda: clock[0])
     return clock
 
 
@@ -987,5 +984,5 @@ def test_brief_today_uses_singapore_midnight(monkeypatch, instant, expected):
         def now(cls, tz=None):
             return instant.astimezone(tz)
 
-    monkeypatch.setattr(daily_briefs, "datetime", FixedDatetime)
+    monkeypatch.setattr(store, "datetime", FixedDatetime)
     assert real_brief_today() == expected
