@@ -83,6 +83,15 @@ if ! docker compose pull --policy always web-app articles-sync nginx-modsecurity
   exit 1
 fi
 
+# A release can change how notes render or are stored. Build them with the new image
+# while the running site still serves its own, so a failure leaves it untouched and
+# readers never meet an empty list.
+echo "[deploy] Building notes for the new release..."
+if ! docker compose run --rm --no-deps -T web-app flask build-notes --if-changed; then
+  echo "[deploy] Notes failed to build; the running site was not changed." >&2
+  exit 1
+fi
+
 # Apply compose changes for all services.
 if ! docker compose up -d --remove-orphans; then
   fail_after_apply "Compose apply failed."
@@ -131,11 +140,11 @@ if ! ./scripts/deploy/wait_services_healthy.sh web-app; then
   fail_after_apply "Web app health validation failed."
 fi
 
-# A release can change how notes render, and a new host has no notes yet, so bring
-# them up to date before the smoke checks open one. When this fails the site still
-# serves the last build: finish the checks, then report it without rolling back.
+# Pick up what was pushed to the knowledge base since its last sync. When this fails
+# the site still serves the build made above: finish the checks, then report it
+# without rolling back.
 notes_current=1
-echo "[deploy] Syncing and building notes..."
+echo "[deploy] Syncing notes..."
 if ! docker compose exec -T -e REQUIRE_REINDEX=1 articles-sync \
   su-exec appuser /usr/local/bin/update-articles.sh; then
   notes_current=0

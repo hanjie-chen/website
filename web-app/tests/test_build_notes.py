@@ -162,9 +162,6 @@ def test_what_leaves_the_knowledge_base_leaves_the_site(source, rendered):
 
 
 def test_a_build_keeps_only_the_version_it_replaces(source, rendered):
-    # Files of the layout before versions go with the first build.
-    _write(rendered / "tools-git/12.html", "old layout")
-    _write(rendered / "7.html", "old layout")
     _write(source / "note.md", "# Note\n")
 
     build_notes(str(source), str(rendered))
@@ -220,6 +217,47 @@ def test_a_failed_build_leaves_the_site_as_it_was(
     assert "old body" in html
     assert (rendered / "current/assets/images/p.png").read_text() == "old image"
     assert _versions(rendered) == before
+
+
+def test_an_unreadable_folder_stops_the_build(source, rendered, monkeypatch):
+    _write(source / "a.md", "# A\n")
+    _write(source / "tools/b.md", "# B\n")
+    build_notes(str(source), str(rendered))
+    scandir = os.scandir
+
+    def broken(path):
+        if str(path).endswith("tools"):
+            raise OSError(5, "Input/output error", path)
+        return scandir(path)
+
+    monkeypatch.setattr(os, "scandir", broken)
+    with pytest.raises(OSError, match="tools"):
+        build_notes(str(source), str(rendered))
+    assert set(_notes(rendered)) == {"a", "tools/b"}
+
+
+def test_nothing_is_removed_until_a_first_version_is_published(source, rendered):
+    _write(rendered / "tools/1.html", "from an earlier release")
+    (source / "a.md").write_bytes(b"\xe9")
+    with pytest.raises(NoteBuildError):
+        build_notes(str(source), str(rendered))
+    assert [path.name for path in rendered.iterdir()] == ["tools"]
+
+    _write(source / "a.md", "# A\n")
+    build_notes(str(source), str(rendered))
+    assert (rendered / "tools/1.html").exists()
+    build_notes(str(source), str(rendered))
+    assert not (rendered / "tools").exists()
+
+
+def test_a_relative_folder_keeps_its_current_version(source, rendered, monkeypatch):
+    monkeypatch.chdir(rendered.parent)
+    _write(source / "a.md", "# A\n")
+    build_notes(str(source), rendered.name)
+    (source / "a.md").write_bytes(b"\xe9")
+    with pytest.raises(NoteBuildError):
+        build_notes(str(source), rendered.name)
+    assert set(_notes(rendered)) == {"a"}
 
 
 def test_pages_work_before_the_first_build(client, rendered):

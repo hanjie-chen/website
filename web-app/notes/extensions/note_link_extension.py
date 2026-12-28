@@ -43,7 +43,11 @@ class Note_Link_Processor(Postprocessor):
             if target is None:
                 continue
             fragment = urlsplit(link["href"]).fragment
-            page = posixpath.relpath(target[: -len(".md")], self.note_dir or ".")
+            # The way to the folder, then the note: a note can share its path with
+            # a folder above this one, and the way to that would end in "." or "..".
+            folder, name = posixpath.split(target.removesuffix(".md"))
+            way = posixpath.relpath(folder or ".", self.note_dir or ".")
+            page = posixpath.normpath(posixpath.join(way, name))
             link["href"] = quote(page) + (f"#{fragment}" if fragment else "")
         return str(soup)
 

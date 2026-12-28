@@ -49,13 +49,17 @@ DEPLOY_SHA=<commit_sha>
 
 [prod_deploy.sh](prod_deploy.sh) selects the `web-app` and `articles-sync` image
 tags, records running third-party image references, explicitly pulls all four
-service images, applies Compose,
-reloads or recreates Nginx and waits for the web app. It then runs the
-[articles-sync](../../articles-sync/README.md#reindex-trigger) update, which builds
-the notes when the release or the knowledge base changed them, and checks service
-health, HTTP smoke paths and third-party image references. When the notes fail to
-build, the site keeps its last build: the checks still run, and the deployment
-then fails without rolling back. Rerun Content Sync to recover.
+service images and [builds the notes](../../web-app/README.md#builds) with the new
+one while the old release still serves the site. When that fails, the deployment
+stops there and the site stays as it was; fix the note it names, run Content Sync
+and deploy again.
+
+It then applies Compose, reloads or recreates Nginx, waits for the web app, runs the
+[articles-sync](../../articles-sync/README.md#reindex-trigger) update for anything
+pushed to the knowledge base since, and checks service health, HTTP smoke paths and
+third-party image references. When that update fails, the site keeps the notes it
+has: the checks still run, and the deployment then fails without rolling back. Rerun
+Content Sync to recover.
 
 Deployment and rollback reload Nginx with
 `docker compose exec -T nginx-modsecurity nginx -s reload`. This refreshes the
@@ -94,8 +98,8 @@ recorded previous image is skipped; rollback itself can fail. The deployment
 returns failure even when rollback succeeds.
 
 This rollback does not restore application images, stored data, Git files or
-mounted configuration. A pull failure before Compose apply exits without
-attempting rollback. Keep data backups and recovery decisions separate
+mounted configuration. A failed pull or note build before Compose apply exits
+without attempting rollback. Keep data backups and recovery decisions separate
 from this limited image rollback.
 
 ## Independent Checks

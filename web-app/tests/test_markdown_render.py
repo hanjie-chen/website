@@ -225,3 +225,17 @@ def test_only_longer_table_cells_outside_the_first_column_are_marked():
         "匹配从接口 eth0 进来的包",
         "Standard_B2s, Standard_B4ms",
     ]
+
+
+@pytest.mark.parametrize(
+    "note_dir,link,page",
+    [
+        ("a", "../a.md", "../a"),
+        ("a/x", "../../a.md", "../../a"),
+        ("a/x", "../x.md", "../x"),
+        ("a", "x/c.md", "x/c"),
+        ("", "a.md", "a"),
+    ],
+)
+def test_links_reach_a_note_named_like_a_folder(note_dir, link, page):
+    assert f'href="{page}"' in _render(f"[note]({link})", note_dir)

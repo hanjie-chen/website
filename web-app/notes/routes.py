@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import click
 from flask import Blueprint, abort, current_app, render_template, send_from_directory
 
 from i18n import require_language
@@ -65,24 +66,37 @@ def image(filename):
     return send_from_directory(assets_path(Path(_rendered_dir()) / CURRENT), filename)
 
 
+def _build_if_changed() -> int | None:
+    """Build the notes and count them, or return None when they are current."""
+    source = current_app.config["SOURCE_ARTICLES_DIRECTORY"]
+    if notes_are_current(source, _rendered_dir()):
+        return None
+    return build_notes(source, _rendered_dir())
+
+
 @notes.post("/internal/reindex")
 def reindex():
     # Only the sync pipeline should hit this endpoint; public callers should
     # not be able to force a build of the knowledge base.
     require_token("REIMPORT_ARTICLES_TOKEN", "X-REIMPORT-ARTICLES-TOKEN")
 
-    source = current_app.config["SOURCE_ARTICLES_DIRECTORY"]
     try:
-        if notes_are_current(source, _rendered_dir()):
-            return {"status": "unchanged"}
-        return {"status": "built", "notes": build_notes(source, _rendered_dir())}
+        count = _build_if_changed()
     except Exception as error:
         # The caller logs the answer, so it says which note stopped the build.
         current_app.logger.exception("Building the notes failed")
         return {"error": str(error)}, 500
+    if count is None:
+        return {"status": "unchanged"}
+    return {"status": "built", "notes": count}
 
 
 @notes.cli.command("build-notes")
-def build_notes_command():
-    """Build every note now, even when nothing changed."""
+@click.option("--if-changed", is_flag=True, help="Skip when the notes are current.")
+def build_notes_command(if_changed):
+    """Build every note now."""
+    if if_changed:
+        if _build_if_changed() is None:
+            click.echo("The notes are current.")
+        return
     build_notes(current_app.config["SOURCE_ARTICLES_DIRECTORY"], _rendered_dir())

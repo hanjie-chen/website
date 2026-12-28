@@ -63,3 +63,18 @@ def test_reindex_reports_a_failed_build(reindex):
     # The sync job depends on the status, and its log on the message.
     assert response.status_code == 500
     assert "broken.md" in response.get_json()["error"]
+
+
+def test_the_command_can_skip_notes_that_are_current(app, reindex, monkeypatch):
+    source, _post = reindex
+    (source / "note.md").write_text("# Note\n")
+    run = app.test_cli_runner().invoke
+
+    monkeypatch.setattr(routes, "notes_are_current", lambda *_args: True)
+    assert (
+        run(args=["build-notes", "--if-changed"]).output == "The notes are current.\n"
+    )
+    assert "Built 1 notes" in run(args=["build-notes"]).output
+
+    monkeypatch.setattr(routes, "notes_are_current", lambda *_args: False)
+    assert "Built 1 notes" in run(args=["build-notes", "--if-changed"]).output

@@ -42,8 +42,10 @@ elif line.startswith("compose exec -T nginx-modsecurity cat "):
     print(state["mounted"], end="")
 elif line == "compose exec -T nginx-modsecurity nginx -s reload":
     status = state["reload_status"]
+elif line.startswith("compose run "):
+    status = state["build_status"]
 elif line.endswith("/usr/local/bin/update-articles.sh"):
-    status = state["notes_status"]
+    status = state["sync_status"]
 path.write_text(json.dumps(state))
 sys.exit(status)
 '''
@@ -54,7 +56,9 @@ exec docker helper "$(basename "$0")" "$@"
 
 RELOAD = "compose exec -T nginx-modsecurity nginx -s reload"
 RESTART = "compose restart nginx-modsecurity"
-NOTES = (
+BUILD = "compose run --rm --no-deps -T web-app flask build-notes --if-changed"
+APPLY = "compose up -d --remove-orphans"
+SYNC = (
     "compose exec -T -e REQUIRE_REINDEX=1 articles-sync"
     " su-exec appuser /usr/local/bin/update-articles.sh"
 )
@@ -63,7 +67,13 @@ RECREATE = "compose up -d --no-deps --force-recreate nginx-modsecurity"
 
 class ProdDeployTest(unittest.TestCase):
     def run_deploy(
-        self, *, replaces_nginx=False, mounted="current\n", reload_status=0, notes_status=0
+        self,
+        *,
+        replaces_nginx=False,
+        mounted="current\n",
+        reload_status=0,
+        build_status=0,
+        sync_status=0,
     ):
         """Return the finished process and every Docker and helper command it ran."""
         with tempfile.TemporaryDirectory() as directory:
@@ -90,7 +100,8 @@ class ProdDeployTest(unittest.TestCase):
                         "replaces_nginx": replaces_nginx,
                         "mounted": mounted,
                         "reload_status": reload_status,
-                        "notes_status": notes_status,
+                        "build_status": build_status,
+                        "sync_status": sync_status,
                         "calls": [],
                     }
                 )
@@ -116,22 +127,34 @@ class ProdDeployTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return [call for call in calls if call in (RELOAD, RESTART, RECREATE)]
 
-    def test_notes_are_built_once_the_web_app_answers_and_before_the_smoke_checks(self):
+    def test_notes_are_built_before_the_release_goes_live_and_synced_after(self):
         _result, calls = self.run_deploy()
 
-        steps = [call for call in calls if call == NOTES or call.startswith("helper ")]
+        steps = [
+            call
+            for call in calls
+            if call in (BUILD, APPLY, SYNC) or call.startswith("helper ")
+        ]
         self.assertEqual(
-            steps[:4],
+            steps[:6],
             [
+                BUILD,
+                APPLY,
                 "helper wait_services_healthy.sh web-app",
-                NOTES,
+                SYNC,
                 "helper wait_services_healthy.sh web-app nginx-modsecurity dozzle",
                 "helper smoke_check.sh",
             ],
         )
 
-    def test_failed_note_build_fails_the_deploy_without_a_rollback(self):
-        result, calls = self.run_deploy(notes_status=1)
+    def test_failed_note_build_leaves_the_running_site_alone(self):
+        result, calls = self.run_deploy(build_status=1)
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(calls[-1], BUILD)
+
+    def test_failed_sync_fails_the_deploy_without_a_rollback(self):
+        result, calls = self.run_deploy(sync_status=1)
 
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertEqual(calls.count("helper smoke_check.sh"), 1)

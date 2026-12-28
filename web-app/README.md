@@ -199,8 +199,9 @@ A build renders every note into a new version of the site's notes and then point
 `current` at it, so readers see either the old notes or the new ones. The layout
 is described in [notes/store.py](notes/store.py).
 
-- **All or nothing.** If any note fails, the unfinished version is dropped, the
-  site keeps the last one and the request reports the failure. A source without
+- **All or nothing.** If any note or folder cannot be read or rendered, the
+  unfinished version is dropped, the site keeps the last one and the request
+  reports the failure. A source without
   notes, and a top-level folder named `category`, whose pages would share the
   addresses of folder pages, are failures too. Broken front matter is not: the
   note is shown as written.
@@ -209,7 +210,9 @@ is described in [notes/store.py](notes/store.py).
   A failed build is therefore retried by the next sync, and a release that changes
   rendering needs no version number to bump. `RENDERER_SOURCES` in
   [notes/build.py](notes/build.py) lists the files that count.
-- **By hand.** `docker compose exec -T web-app flask build-notes` always builds.
+- **By command.** `docker compose exec -T web-app flask build-notes` always builds;
+  `--if-changed` applies the check above. Deployments run it with the new image
+  before that release goes live.
 - **Time and space.** Building about 250 notes takes under a minute; Gunicorn's
   `--timeout` in the [Dockerfile](Dockerfile) leaves room for it. The replaced
   version stays until the next build, for requests still reading it.

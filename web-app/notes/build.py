@@ -70,9 +70,15 @@ def _is_hidden_item(item_name: str):
     )
 
 
+def _stop(error: OSError):
+    raise error
+
+
 def iter_note_folders(root_dir: str):
     """Yield (folder, note file names) for every folder that may hold notes."""
-    for current_dir, folders, files in os.walk(root_dir):
+    # os.walk skips a folder it cannot read unless told otherwise, and its notes
+    # would be missing from a build that looks complete.
+    for current_dir, folders, files in os.walk(root_dir, onerror=_stop):
         folders[:] = sorted(
             folder
             for folder in folders
@@ -114,19 +120,6 @@ def split_title(body: str):
             title = " ".join(match.group(1).replace("`", "").split())
             return title, "".join(lines[:index] + lines[index + 1 :])
     return None, body
-
-
-def _as_date(value) -> date | None:
-    if isinstance(value, datetime):
-        return value.date()
-    if isinstance(value, date):
-        return value
-    if isinstance(value, str):
-        try:
-            return date.fromisoformat(value.strip())
-        except ValueError:
-            return None
-    return None
 
 
 def _as_date(value) -> date | None:
@@ -230,10 +223,13 @@ def _remove_old_versions(rendered_dir: Path) -> None:
     """Leave only the current version: earlier ones, unfinished ones, stray files.
 
     This runs before a build, not after it, so requests that were reading the
-    replaced version have long finished.
+    replaced version have long finished. Without a published version,
+    what is there may be all an earlier release has to serve, so it stays.
     """
     current = rendered_dir / CURRENT
-    kept = {current, current.resolve()} if current.is_symlink() else set()
+    if not current.is_symlink():
+        return
+    kept = {current, current.resolve()}
     for entry in rendered_dir.iterdir():
         if entry in kept:
             continue
@@ -289,7 +285,7 @@ def _write_version(root_dir: str, version: Path) -> int:
 
 def build_notes(root_dir: str, rendered_dir: str) -> int:
     """Build every note under root_dir, publish the result and count the notes."""
-    rendered = Path(rendered_dir)
+    rendered = Path(rendered_dir).resolve()
     rendered.mkdir(parents=True, exist_ok=True)
     with _build_lock(rendered):
         _remove_old_versions(rendered)
