@@ -1,6 +1,5 @@
 __pycache__
 instance
-rendered_articles
 
 .pytest_cache
 .ruff_cache

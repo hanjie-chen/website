@@ -18,7 +18,7 @@ fi
 
 # Wait each target service in sequence; fail fast on first timeout/error.
 for svc in "$@"; do
-  wait_for_service_state "${svc}" healthy "${WAIT_HEALTH_TIMEOUT_SECONDS}" "${WAIT_HEALTH_INTERVAL_SECONDS}" "wait"
+  wait_for_healthy "${svc}" "${WAIT_HEALTH_TIMEOUT_SECONDS}" "${WAIT_HEALTH_INTERVAL_SECONDS}" "wait"
 done
 
 echo "[wait] All target services are healthy."

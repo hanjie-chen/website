@@ -88,8 +88,7 @@ class CleanupTests(unittest.TestCase):
             state_file.write_text(json.dumps({"containers": containers,
                                               "images": images, **options}))
             env = {**os.environ, "PATH": f"{root}:{os.environ['PATH']}",
-                   "DOCKER_FIXTURE_STATE": str(state_file),
-                   "KEEP_PREVIOUS_RELEASES": "99"}
+                   "DOCKER_FIXTURE_STATE": str(state_file)}
             result = subprocess.run(["bash", str(SCRIPT), "current"], env=env,
                                     capture_output=True, text=True, check=False)
             return result, json.loads(state_file.read_text())

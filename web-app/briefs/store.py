@@ -145,9 +145,9 @@ def _prune_locked(directory: Path, entries: list[dict], today: date) -> None:
     if _load_current_date(directory) != retained[0]["date"]:
         _atomic_write(pointer_path, pointer)
 
-    # Scan dated filenames here to remove out-of-window orphan files as well.
-    # Legacy future-dated payloads also fall outside the retention window. Public
-    # reads continue to use the index/pointer without a directory scan.
+    # Scan dated filenames here to remove out-of-window orphan files as well,
+    # future-dated ones included. Public reads use the index and pointer without
+    # a directory scan.
     for path in directory.glob("*.json"):
         try:
             date_label = validate_date(path.stem)

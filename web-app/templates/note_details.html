@@ -3,7 +3,7 @@
 {% macro render_toc_items(items) %}
 <ol class="article-toc-list">
     {% for item in items %}
-    <li class="article-toc-item">
+    <li>
         <a href="#{{ item.id }}" class="article-toc-link level-{{ item.level }}">
             {{ item.text }}
         </a>

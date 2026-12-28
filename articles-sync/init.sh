@@ -5,7 +5,6 @@ ARTICLES_DIR="${SOURCE_ARTICLES_DIRECTORY:-/articles/src}"
 GITHUB_REPO="${GITHUB_REPO:-https://github.com/hanjie-chen/knowledge-base.git}"
 REPO_BRANCH="${REPO_BRANCH:-main}"
 CRON_SCHEDULE="${CRON_SCHEDULE:-0 */4 * * *}"
-SU_EXEC_BIN="${SU_EXEC_BIN:-}"
 
 # record the time
 log_message() {
@@ -15,27 +14,20 @@ log_message() {
 log_message "Using GITHUB_REPO: $GITHUB_REPO"
 log_message "Using REPO_BRANCH: $REPO_BRANCH"
 log_message "Using CRON_SCHEDULE: $CRON_SCHEDULE"
-if [ -z "$SU_EXEC_BIN" ]; then
-    SU_EXEC_BIN="$(command -v su-exec || true)"
-fi
-if [ -z "$SU_EXEC_BIN" ]; then
-    log_message "su-exec command not found"
-    exit 1
-fi
 
 # initial the repo or update the repo
 if [ -z "$(ls -A "$ARTICLES_DIR")" ]; then
     log_message "Initializing articles directory..."
     cd "$ARTICLES_DIR"
     # Keep full history: the web app reads each note's last commit date from it.
-    if ! "$SU_EXEC_BIN" appuser git clone -b "$REPO_BRANCH" "$GITHUB_REPO" .; then
+    if ! su-exec appuser git clone -b "$REPO_BRANCH" "$GITHUB_REPO" .; then
         log_message "Git clone failed"
         exit 1
     fi
     log_message "Repository cloned successfully"
 else
     log_message "Articles directory exists, performing update..."
-    if ! "$SU_EXEC_BIN" appuser /usr/local/bin/update-articles.sh; then
+    if ! su-exec appuser /usr/local/bin/update-articles.sh; then
         log_message "run update-articles.sh scripts failed"
         exit 1
     fi

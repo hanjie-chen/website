@@ -3,11 +3,8 @@ __pycache__/
 .pytest_cache/
 .coverage
 
-# Generated content and local runtime data
-rendered-articles/
+# Local runtime data
 instance/
-articles-data-test/
-logs/
 
 # Local secrets and certificates
 .env

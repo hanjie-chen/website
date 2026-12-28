@@ -11,10 +11,6 @@ RUN apk add --no-cache git dcron tini curl su-exec
 RUN addgroup -g ${GROUP_ID} -S appgroup && \
     adduser -u ${USER_ID} -S appuser -G appgroup
 
-# create log directory, change the dir owner to appuser
-RUN mkdir -p /var/log/personal-website && \
-    chown appuser:appgroup /var/log/personal-website
-
 # create working dir and set permission to appuser
 RUN mkdir -p /articles/src && chown -R appuser:appgroup /articles
 WORKDIR /articles/src
