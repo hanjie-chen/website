@@ -297,6 +297,8 @@ def build_notes(root_dir: str, rendered_dir: str) -> int:
             # site pointing at empty files.
             os.sync()
             link = rendered / f"{CURRENT}.new"
+            # Left behind when an earlier build failed right here.
+            link.unlink(missing_ok=True)
             link.symlink_to(version.name)
             os.replace(link, rendered / CURRENT)
         except BaseException:

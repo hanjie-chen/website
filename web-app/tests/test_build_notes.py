@@ -250,6 +250,23 @@ def test_nothing_is_removed_until_a_first_version_is_published(source, rendered)
     assert not (rendered / "tools").exists()
 
 
+def test_a_first_build_that_fails_to_publish_can_be_retried(
+    source, rendered, monkeypatch
+):
+    _write(source / "a.md", "# A\n")
+
+    def broken(*_args):
+        raise OSError(5, "Input/output error")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", broken)
+        with pytest.raises(OSError, match="Input/output error"):
+            build_notes(str(source), str(rendered))
+
+    build_notes(str(source), str(rendered))
+    assert set(_notes(rendered)) == {"a"}
+
+
 def test_a_relative_folder_keeps_its_current_version(source, rendered, monkeypatch):
     monkeypatch.chdir(rendered.parent)
     _write(source / "a.md", "# A\n")
