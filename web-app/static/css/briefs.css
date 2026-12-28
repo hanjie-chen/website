@@ -11,7 +11,8 @@
 /*
  * ‹ date ›, centered like the dock the top bar shows once this row scrolls
  * under it. The middle column has a fixed width, so the steps stay put while
- * paging through days whose labels differ in length.
+ * paging through days whose labels differ in length. Keep the row and the dock
+ * centered and worded alike, so the date seems to rise into the bar.
  */
 .brief-date-row {
     display: grid;

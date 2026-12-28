@@ -180,7 +180,11 @@ def _brief_glance(brief: dict | None, today: date, lang: str) -> dict | None:
 
 
 def _community_roundup_summary_view(summary: str) -> dict | None:
-    """Return the structured display form for the generator's roundup format."""
+    """Return the structured display form for the generator's roundup format.
+
+    Only the structure decides, never the wording of the introduction: a lead, a
+    blank line, then two or three "- name：description" lines.
+    """
     lead, separator, raw_items = summary.partition("\n\n")
     if not separator:
         return None

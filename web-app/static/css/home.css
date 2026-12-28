@@ -221,6 +221,8 @@
     opacity: 0.3;
 }
 
+/* Each name carries its own amount: the stretches of the band differ too much in
+   width for names to stand under them. */
 .home-containers {
     display: flex;
     flex-wrap: wrap;

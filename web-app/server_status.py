@@ -82,8 +82,8 @@ def _container_memory(container_id: str) -> int | None:
 def _restarted_ago(container: dict, now: datetime) -> int | None:
     """Return seconds since a recent restart.
 
-    A deployment replaces the container, so only one that stopped and came back
-    has a finish time.
+    A deployment replaces the container, so only one that stopped and came back,
+    on its own or with the whole server, has a finish time.
     """
     if container["finishedAt"].startswith("0001-"):
         return None

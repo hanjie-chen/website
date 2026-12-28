@@ -23,6 +23,7 @@
  *
  * The bar's box stays in place, unseen, so moving the pointer to the top brings
  * it back; so do keyboard focus, the command line and an open settings panel.
+ * Scrolling up a little does not: rereading a few lines is still reading.
  * reading-topbar.js sets the class and --bar-lift. --bar-recalled is a registered
  * number so that coming back can ease while the lift follows the scroll exactly.
  */
@@ -537,7 +538,8 @@ html:has(.image-preview[open]) {
  * A portrait monitor has no room for the side column, but enough for a dash per
  * heading, halfway down the right edge: long for the first level, short for the
  * second, pine for the section being read. Dashes near the pointer grow (the
- * script sets --growth from 0 to 1) and the one under it shows its title.
+ * script sets --growth from 0 to 1) and the one under it shows its title. A panel
+ * with the whole list was tried and covered the text.
  */
 @media (min-width: 860px) and (max-width: 1099.98px) and (hover: hover) {
   .article-toc-rail {
@@ -614,7 +616,8 @@ html:has(.image-preview[open]) {
 /*
  * Without room for the side column or a pointer for the rail, a button in the
  * thumb's corner opens the contents as a sheet from the bottom edge. Its lines
- * repeat the rail: one long, two short, pine for the first.
+ * repeat the rail: one long, two short, pine for the first. The sheet is a native
+ * popover, so it opens and closes without scripts.
  */
 @media (max-width: 859.98px), (max-width: 1099.98px) and (hover: none) {
   .article-toc-button {
