@@ -34,9 +34,10 @@ from webauthn.helpers.structs import (
 auth = Blueprint("auth", __name__, url_prefix="/auth")
 DAY = 86400
 FLOW_TTL = 300
-SESSION = "__Secure-owner"
-FLOW = "__Secure-ceremony"
-COOKIE = {"secure": True, "httponly": True, "samesite": "Strict", "path": "/auth"}
+# Site-wide, because Nginx also checks the session in front of the log panel.
+SESSION = "__Host-owner"
+FLOW = "__Host-ceremony"
+COOKIE = {"secure": True, "httponly": True, "samesite": "Strict", "path": "/"}
 UV = UserVerificationRequirement.REQUIRED
 
 
@@ -172,6 +173,7 @@ def no_store(response):
 
 
 @auth.errorhandler(400)
+@auth.errorhandler(401)
 @auth.errorhandler(403)
 @auth.errorhandler(409)
 def denied(error):
@@ -184,18 +186,34 @@ def _session(db):
     ).fetchone()
 
 
+def _use_session(db):
+    """Return the caller's live session, counting this request as activity."""
+    return db.execute(
+        "UPDATE sessions SET last_seen=? WHERE token=? RETURNING *",
+        (_now(), g.session_token),
+    ).fetchone()
+
+
+@auth.get("/owner")
+def owner_check():
+    """Answer Nginx's auth_request: 204 for the signed-in owner, 401 otherwise."""
+    if not request.cookies.get(SESSION):
+        abort(401)
+    with _transaction() as db:
+        if not _use_session(db):
+            abort(401)
+    return "", 204
+
+
 @auth.get("/session")
 def session_status():
     guest = {"authenticated": False, "temporary": False, "keys": []}
     if not request.cookies.get(SESSION):
         return guest
     with _transaction() as db:
-        session = _session(db)
+        session = _use_session(db)
         if not session:
             return guest
-        db.execute(
-            "UPDATE sessions SET last_seen=? WHERE token=?", (_now(), g.session_token)
-        )
         keys = db.execute("SELECT id,name,created FROM keys ORDER BY id")
         return {
             "authenticated": True,

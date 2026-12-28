@@ -54,8 +54,9 @@ Host initialization, deployment and health checks are documented in
 ## Owner Passkeys
 
 The site has one owner. There is no public signup, password or email fallback.
-Public pages render the same HTML for every reader. Dozzle still has its own
-Cloudflare Access policy. Publishing and reindexing still require their own tokens.
+Public pages render the same HTML for every reader. The same sign-in opens the
+Dozzle log panel at `/web-log/`. Publishing and reindexing still require their
+own tokens.
 
 ### First enrollment, additional devices and recovery
 
@@ -134,8 +135,11 @@ If registration is interrupted and you cannot sign in, run
 [passkeys.js](static/passkeys.js) reads `GET /auth/session` on page load.
 A valid session read refreshes activity and returns the owner's key names and
 creation dates. Keep `/auth/*` out of shared caches. Responses use
-`private, no-store`. Auth cookies are host-only, scoped to `/auth`, Secure,
-HttpOnly and SameSite=Strict. Future private data must require a verified
+`private, no-store`. Auth cookies are host-only, Secure, HttpOnly and
+SameSite=Strict. They are sent to the whole site because Nginx passes them to
+`GET /auth/owner` to guard the
+[log panel](../nginx-modsecurity/README.md#security-notes): it answers `204` to the
+signed-in owner, `401` to anyone else, and also refreshes activity. Future private data must require a verified
 server session. Hiding a control in the browser does not protect an endpoint.
 Same-origin scripts, including any HTML in the owner's Notes, are trusted.
 

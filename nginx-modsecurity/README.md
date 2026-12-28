@@ -29,7 +29,7 @@ HTTP redirect does not add the development HTTPS port.
 | HTTPS `/` | Proxy to `web-app:5000`, forwarding Host and client/protocol headers |
 | `/rendered-articles/` | Serve generated HTML and copied assets from the shared volume through `alias`; directory listing disabled |
 | Exact `/internal/briefs` | Proxy to Flask with a 128 KiB body limit and WAF disabled |
-| Prefix `/web-log/` | Proxy to `dozzle:8080` with WAF disabled, buffering off and WebSocket/streaming headers |
+| Prefix `/web-log/` | For the signed-in owner only: proxy to `dozzle:8080` with WAF disabled, buffering off and WebSocket/streaming headers. Everyone else is redirected to `/` |
 
 Dozzle's `DOZZLE_BASE=/web-log` setting in Compose must stay aligned with its
 proxy path. Other paths, including `/static/` and `/internal/reindex`, use the
@@ -64,9 +64,16 @@ The site template's exceptions:
   schema, field bounds and URLs before storage. Templates escape brief content.
   The application does not execute submitted text or fetch submitted URLs.
   See the [publishing contract](../web-app/README.md#publishing-api).
-- **Dozzle:** `/web-log/` bypasses WAF to support log queries and streams. Access
-  protection relies on the separately managed Cloudflare Access policy. This
-  Nginx configuration does not enforce Basic Auth or validate Access tokens.
+- **Dozzle:** `/web-log/` bypasses WAF to support log queries and streams. Dozzle
+  itself has no login. For every request, `auth_request` asks Flask's
+  `/auth/owner` whether the cookie belongs to a live
+  [owner session](../web-app/README.md#authentication-boundary). Only a `204`
+  lets the request through: signed-out requests go to the homepage, and any
+  other answer is an error, so the panel stays closed while `web-app` is down.
+  Read the logs over SSH with `docker compose logs` then. The check runs when a
+  request starts; a log stream already open outlives a sign-out until its page
+  closes. The session cookie is not passed on to Dozzle, and responses are
+  marked `private` to keep them out of Cloudflare's cache.
 
 The `/internal/` prefix is not network isolation. Origin reachability and
 Cloudflare policies must preserve the intended access boundary; the repository
@@ -98,7 +105,8 @@ docker compose logs --tail=120 nginx-modsecurity web-app
 | `502` response | Web-app state/logs and container DNS; inspect with `docker compose exec -T nginx-modsecurity getent hosts web-app` |
 | Publishing `403` | Identify whether Cloudflare or the origin returned it; for requests reaching Flask through the exact publishing location, check the publishing token |
 | Publishing `413` | Request body exceeds the configured limit |
-| Log panel unavailable | Dozzle health, `DOZZLE_BASE`, proxy streaming headers and the external Cloudflare Access policy |
+| Log panel redirects to the homepage | The owner session has ended; sign in again |
+| Log panel unavailable | Dozzle and `web-app` health, `DOZZLE_BASE` and proxy streaming headers |
 
 Do not print publishing tokens while diagnosing authentication. Application
 validation/status semantics are documented in the publishing contract.

@@ -83,14 +83,38 @@ if ! docker compose up -d --remove-orphans; then
   fail_after_apply "Compose apply failed."
 fi
 
-# nginx can keep stale upstream target after web-app container recreation.
-# Reload nginx so upstream DNS/cache state is refreshed to current container IPs.
-# Send the reload signal inside the container: Docker's kill API marks even HUP
-# as a manual stop, preventing an unless-stopped container from starting at boot.
-echo "[deploy] Reloading nginx-modsecurity..."
-if ! docker compose exec -T nginx-modsecurity nginx -s reload \
-  && ! docker compose restart nginx-modsecurity; then
-  fail_after_apply "Nginx reload/restart failed."
+# Succeed when nginx still runs with the config files of an earlier checkout.
+# Compose does not notice edits to mounted files, and git replaces them, so the
+# container keeps the old ones until it is recreated.
+nginx_config_changed() {
+  local file
+
+  for file in \
+    conf.d/default.conf:/etc/nginx/templates/conf.d/default.conf.template \
+    REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf; do
+    if ! docker compose exec -T nginx-modsecurity cat "${file#*:}" \
+      | cmp -s - "nginx-modsecurity/${file%%:*}"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+if nginx_config_changed; then
+  echo "[deploy] Recreating nginx-modsecurity with its new configuration..."
+  if ! docker compose up -d --no-deps --force-recreate nginx-modsecurity; then
+    fail_after_apply "Nginx recreation failed."
+  fi
+else
+  # nginx can keep stale upstream target after web-app container recreation.
+  # Reload nginx so upstream DNS/cache state is refreshed to current container IPs.
+  # Send the reload signal inside the container: Docker's kill API marks even HUP
+  # as a manual stop, preventing an unless-stopped container from starting at boot.
+  echo "[deploy] Reloading nginx-modsecurity..."
+  if ! docker compose exec -T nginx-modsecurity nginx -s reload \
+    && ! docker compose restart nginx-modsecurity; then
+    fail_after_apply "Nginx reload/restart failed."
+  fi
 fi
 
 if ! ./scripts/deploy/ensure_db_ready.sh "${DEPLOY_SHA}"; then

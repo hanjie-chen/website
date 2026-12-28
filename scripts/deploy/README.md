@@ -51,7 +51,7 @@ DEPLOY_SHA=<commit_sha>
 [prod_deploy.sh](prod_deploy.sh) selects the `web-app` and `articles-sync` image
 tags, records running third-party image references, explicitly pulls all four
 service images, applies Compose,
-reloads Nginx, then checks database readiness,
+reloads or recreates Nginx, then checks database readiness,
 service health, HTTP smoke paths and third-party image references. Last, it runs
 the [articles-sync](../../articles-sync/README.md#reindex-trigger) update with a
 required reindex, so a renderer change reaches every note; unchanged notes are
@@ -63,6 +63,12 @@ Deployment and rollback reload Nginx with
 active configuration without marking the container as manually stopped in
 Docker, preserving automatic startup under its `unless-stopped` restart policy.
 Deployment falls back to a container restart if the reload command fails.
+
+A reload does not pick up changes to the mounted site template or CRS exclusions:
+the image renders the template only when the container starts, and Compose does
+not notice edited files. When either file in the checkout differs from the one
+inside the container, deployment recreates Nginx instead, which interrupts the
+site for a few seconds.
 
 Daily Brief reads enforce the rolling 14-day window; expired files are cleaned
 on successful publishing. Deployment does not trigger brief cleanup. The existing
@@ -110,7 +116,7 @@ from this limited image rollback.
 | Command | Scope |
 | --- | --- |
 | `./scripts/deploy/wait_services_healthy.sh [services...]` | Wait for Docker health; defaults to `web-app nginx-modsecurity` |
-| `./scripts/deploy/smoke_check.sh` | Request `/`, `/zh/notes` and `/zh/briefs` through local Nginx, following redirects to the page they open |
+| `./scripts/deploy/smoke_check.sh` | Request `/`, `/zh/notes` and `/zh/briefs` through local Nginx, following redirects to the page they open, and check that `/web-log/` turns away signed-out requests |
 | `./scripts/deploy/verify_image_refs.sh [services...]` | Compare running container image references with resolved Compose configuration; defaults to `nginx-modsecurity dozzle` |
 | `./scripts/deploy/ensure_db_ready.sh [deploy_sha]` | Check and potentially rebuild the note DB as described above |
 
@@ -121,9 +127,9 @@ image reference string; it does not independently attest image contents.
 ### Smoke Check Boundaries
 
 [smoke_check.sh](smoke_check.sh) defaults to `https://127.0.0.1` with
-`Host: hanjie-chen.com`. It skips TLS certificate verification and does not follow
-redirects. These checks exercise the host's Nginx/application path, not public DNS,
-Cloudflare Access/cache rules or end-to-end certificate validity.
+`Host: hanjie-chen.com`. It skips TLS certificate verification.
+These checks exercise the host's Nginx/application path, not public DNS,
+Cloudflare rules or end-to-end certificate validity.
 
 For an already prepared development stack:
 

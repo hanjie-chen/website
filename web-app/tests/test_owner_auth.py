@@ -206,7 +206,7 @@ def test_platform_session(client, key, clock):
         "HttpOnly",
         "Secure",
         "SameSite=Strict",
-        "Path=/auth",
+        "Path=/",
         "Max-Age=7776000",
     ):
         assert attr in cookie
@@ -220,12 +220,34 @@ def test_platform_session(client, key, clock):
     assert not session(client)["authenticated"]
 
 
+def test_owner_check_follows_the_session(client, key, clock):
+    def check():
+        response = client.get("/auth/owner", base_url=ORIGIN)
+        assert response.cache_control.no_store
+        return response.status_code
+
+    assert check() == 401
+    client.set_cookie(auth.SESSION, "forged", domain=RP, path="/")
+    assert check() == 401
+    key.authenticate(client)
+    for _ in range(2):
+        # Each check counts as activity, so the 30-day idle limit starts over.
+        clock[0] += 29 * DAY
+        assert check() == 204
+    clock[0] += 30 * DAY
+    assert check() == 401
+    key.authenticate(client)
+    assert check() == 204
+    post(client, "logout")
+    assert check() == 401
+
+
 def test_logout_revokes_session_and_pending_grant(client, key):
     key.authenticate(client)
-    token = client.get_cookie(auth.SESSION, domain=RP, path="/auth").value
+    token = client.get_cookie(auth.SESSION, domain=RP, path="/").value
     invite = key.authenticate(client, "add").json["grant"]
     assert post(client, "logout").status_code == 200
-    client.set_cookie(auth.SESSION, token, domain=RP, path="/auth")
+    client.set_cookie(auth.SESSION, token, domain=RP, path="/")
     assert not session(client)["authenticated"]
     assert post(client, "register/options", name="x", grant=invite).status_code == 403
 

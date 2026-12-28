@@ -47,6 +47,14 @@ wait_request_ok "/zh/notes"
 echo "[smoke] Checking /zh/briefs"
 wait_request_ok "/zh/briefs"
 
+echo "[smoke] Checking that the log panel turns away signed-out requests"
+log_panel_answer="$(curl -ksS -o /dev/null -w '%{http_code} %header{location}' \
+  "${BASE_URL}/web-log/" -H "Host: ${HOST_HEADER}")"
+if [[ "${log_panel_answer}" != "302 /" ]]; then
+  echo "[smoke] /web-log/ answered '${log_panel_answer}'; expected '302 /'." >&2
+  exit 1
+fi
+
 if [[ -n "${BRIEF_INGEST_TEST_TOKEN:-}" ]]; then
   echo "[smoke] Checking technical prose on the WAF-bypassed Daily Brief endpoint"
   brief_probe_date="$(TZ=Asia/Singapore date +%F)"
