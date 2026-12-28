@@ -41,8 +41,8 @@ changing proxy rules; container IPs can change after recreation.
 
 ## Security Notes
 
-WAF protection is enabled by the image's default configuration, with one rule
-exclusion and two explicit exceptions in the site template.
+WAF protection is enabled by the image's default configuration, with two rule
+exclusions and two explicit exceptions in the site template.
 
 [REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf](REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf)
 is mounted over the image's empty exclusion file, so CRS loads it before its own
@@ -55,6 +55,9 @@ rules:
   checks on the decoded path. Arguments, headers, bodies and the raw-URI path
   traversal checks still apply. Flask looks paths up among the notes it lists
   and Nginx serves images from a read-only folder.
+- **Note text:** pages under `/<lang>/notes/` skip the check for leaked Ruby errors
+  (956100), which cut short a note that quotes a Python `NameError:`. The site runs
+  no Ruby; the other leakage checks still apply.
 
 The site template's exceptions:
 
