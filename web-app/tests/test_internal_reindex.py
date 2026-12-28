@@ -1,11 +1,11 @@
 import pytest
 
-import app as app_module
+from notes import routes
 
 
-def test_reindex_returns_404_when_token_not_configured(client, monkeypatch):
+def test_reindex_returns_404_when_token_not_configured(client, app):
     # Endpoint is hidden (404) when server token is not configured.
-    monkeypatch.setattr(app_module, "REIMPORT_ARTICLES_TOKEN", "")
+    app.config["REIMPORT_ARTICLES_TOKEN"] = ""
     response = client.post("/internal/reindex")
     assert response.status_code == 404
 
@@ -18,22 +18,20 @@ def test_reindex_returns_404_when_token_not_configured(client, monkeypatch):
         {"X-REIMPORT-ARTICLES-TOKEN": "été"},
     ],
 )
-def test_reindex_returns_403_on_missing_wrong_or_non_ascii_token(
-    client, monkeypatch, headers
-):
+def test_reindex_returns_403_on_missing_wrong_or_non_ascii_token(client, app, headers):
     # Missing, wrong or non-ASCII header tokens should be rejected, never a 500.
-    monkeypatch.setattr(app_module, "REIMPORT_ARTICLES_TOKEN", "secret-token")
+    app.config["REIMPORT_ARTICLES_TOKEN"] = "secret-token"
 
     response = client.post("/internal/reindex", headers=headers)
     assert response.status_code == 403
 
 
 @pytest.fixture()
-def reindex(client, monkeypatch, tmp_path):
+def reindex(client, app, tmp_path):
     source = tmp_path / "kb"
     source.mkdir()
-    monkeypatch.setattr(app_module, "REIMPORT_ARTICLES_TOKEN", "secret-token")
-    monkeypatch.setattr(app_module, "Articles_Directory", str(source))
+    app.config["REIMPORT_ARTICLES_TOKEN"] = "secret-token"
+    app.config["SOURCE_ARTICLES_DIRECTORY"] = str(source)
     headers = {"X-REIMPORT-ARTICLES-TOKEN": "secret-token"}
     return source, lambda: client.post("/internal/reindex", headers=headers)
 
@@ -51,7 +49,7 @@ def test_reindex_builds_the_notes(client, reindex):
 
 def test_reindex_skips_notes_that_are_current(reindex, monkeypatch):
     _source, post = reindex
-    monkeypatch.setattr(app_module, "notes_are_current", lambda *_args: True)
+    monkeypatch.setattr(routes, "notes_are_current", lambda *_args: True)
 
     assert post().get_json() == {"status": "unchanged"}
 

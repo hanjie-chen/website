@@ -4,7 +4,6 @@ import pytest
 from bs4 import BeautifulSoup
 from test_daily_briefs import brief_payload
 
-import app as app_module
 import daily_briefs
 
 
@@ -34,7 +33,9 @@ def render_info(client, monkeypatch, info, lang="zh"):
     payload = brief_payload()
     item = payload["sections"]["ai"]["items"][0]
     item["generation_info"] = info
-    daily_briefs.store_brief(app_module.Daily_Briefs_Directory, payload)
+    daily_briefs.store_brief(
+        client.application.config["DAILY_BRIEF_DATA_DIRECTORY"], payload
+    )
     response = client.get(f"/{lang}/briefs/2026-07-25")
     assert response.status_code == 200
     return BeautifulSoup(response.get_data(as_text=True), "html.parser")

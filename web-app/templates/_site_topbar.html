@@ -1,5 +1,5 @@
 {# The brand links home, so the menu lists only the other sections. #}
-{% set nav_items = [('notes', 'note_index'), ('briefs', 'brief_latest'), ('about', 'about_me')] %}
+{% set nav_items = [('notes', 'notes.index'), ('briefs', 'site.brief_latest'), ('about', 'site.about_me')] %}
 {% set nav_pages = nav_items | map('first') | list %}
 {% macro nav_links() %}
     {% for page, endpoint in nav_items %}
@@ -12,7 +12,7 @@
 <nav class="navbar-custom">
     <div class="site-nav-shell">
         <div class="site-nav-identity">
-            <a href="{{ url_for('index', lang=current_lang) }}" class="site-nav-brand">
+            <a href="{{ url_for('site.index', lang=current_lang) }}" class="site-nav-brand">
                 <span class="site-nav-brand-mark" aria-hidden="true"></span>
                 <span class="site-nav-brand-text"><span>hanjie site</span></span>
             </a>

@@ -6,7 +6,6 @@ from datetime import date
 import pytest
 from test_daily_briefs import brief_payload
 
-import app as app_module
 import daily_briefs
 from daily_briefs import (
     BriefValidationError,
@@ -57,9 +56,9 @@ def fixed_brief_clock(monkeypatch):
 )
 @pytest.mark.parametrize("effort", ["omitted", None, "medium"])
 def test_generation_info_survives_storage_and_public_api(
-    client, monkeypatch, sources, model, effort
+    client, app, sources, model, effort
 ):
-    monkeypatch.setattr(app_module, "DAILY_BRIEF_PUBLISH_TOKEN", "secret-token")
+    app.config["DAILY_BRIEF_PUBLISH_TOKEN"] = "secret-token"
     info = generation_info()
     info["summary_sources"] = sources
     info["generation"]["model"] = model
@@ -74,9 +73,13 @@ def test_generation_info_survives_storage_and_public_api(
     assert response.status_code == 201
     assert client.get("/api/briefs/latest").get_json() == payload
     assert client.get(f"/api/briefs/{payload['date']}").get_json() == payload
-    assert load_current_brief(app_module.Daily_Briefs_Directory) == payload
-    assert load_brief(app_module.Daily_Briefs_Directory, payload["date"]) == payload
-    assert store_brief(app_module.Daily_Briefs_Directory, payload)[0] == "unchanged"
+    assert load_current_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"]) == payload
+    assert (
+        load_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], payload["date"]) == payload
+    )
+    assert (
+        store_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], payload)[0] == "unchanged"
+    )
 
 
 @pytest.mark.parametrize("with_generation_info", [False, True])
@@ -244,9 +247,9 @@ def test_compatible_recovery_and_failure_codes_are_preserved():
     ],
 )
 def test_retrieval_failure_reason_survives_publishing_and_public_api(
-    client, monkeypatch, method, reason
+    client, app, method, reason
 ):
-    monkeypatch.setattr(app_module, "DAILY_BRIEF_PUBLISH_TOKEN", "secret-token")
+    app.config["DAILY_BRIEF_PUBLISH_TOKEN"] = "secret-token"
     info = generation_info()
     info["materials"]["webpage"].update(
         status="failed", method=method, origin="unknown", reason=reason
@@ -262,8 +265,8 @@ def test_retrieval_failure_reason_survives_publishing_and_public_api(
     assert client.get("/api/briefs/latest").get_json() == payload
 
 
-def test_invalid_generation_info_publish_leaves_no_stored_data(client, monkeypatch):
-    monkeypatch.setattr(app_module, "DAILY_BRIEF_PUBLISH_TOKEN", "secret-token")
+def test_invalid_generation_info_publish_leaves_no_stored_data(client, app):
+    app.config["DAILY_BRIEF_PUBLISH_TOKEN"] = "secret-token"
     info = generation_info()
     info["generation"]["reason"] = "private provider exception"
     response = client.post(

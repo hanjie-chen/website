@@ -1,29 +1,19 @@
-import hmac
 import os
 from datetime import datetime
-from pathlib import Path
 from urllib.parse import quote
 
 from flask import (
+    Blueprint,
     Flask,
     abort,
+    current_app,
     redirect,
     render_template,
     request,
-    send_from_directory,
     url_for,
 )
 
 from brief_views import brief_glance, brief_page
-from build_notes import build_notes, notes_are_current
-from config import (
-    DAILY_BRIEF_PUBLISH_TOKEN,
-    IS_DEV,
-    REIMPORT_ARTICLES_TOKEN,
-    Articles_Directory,
-    Daily_Briefs_Directory,
-    Rendered_Articles,
-)
 from daily_briefs import (
     BRIEF_TIMEZONE,
     BriefValidationError,
@@ -39,34 +29,22 @@ from i18n import (
     format_day,
     get_language_from_path,
     html_lang_code,
+    require_language,
     resolve_preferred_language,
     switch_language_path,
     translate,
 )
-from navigation import build_breadcrumbs, build_docs_context, phone_trail_start
-from note_store import CURRENT, assets_path, load_note, load_notes
-from note_views import build_note_toc
-from owner_auth import init_auth, owner_signed_in
+from internal_auth import require_token
+from notes.routes import notes
+from owner_auth import auth, owner_signed_in
 from server_status import read_server_status
 
-# Flask route layer for the public site and the internal endpoints.
-app = Flask(__name__)
-app.json.ensure_ascii = False
-init_auth(app, IS_DEV)
-
-app.config["MAX_CONTENT_LENGTH"] = 128 * 1024
-app.config["RENDERED_ARTICLES_FOLDER"] = Rendered_Articles
-
-
-# Nginx answers these itself; this serves them when Flask runs alone.
-@app.route("/rendered-articles/<path:filename>")
-def rendered_articles(filename):
-    build = Path(app.config["RENDERED_ARTICLES_FOLDER"]) / CURRENT
-    return send_from_directory(assets_path(build), filename)
+# The homepage, the briefs, and what every page of the site shares.
+site = Blueprint("site", __name__)
 
 
 def _asset_url(filename: str) -> str:
-    static_folder = app.static_folder or ""
+    static_folder = current_app.static_folder or ""
     asset_path = os.path.join(static_folder, filename)
 
     try:
@@ -80,10 +58,8 @@ def _asset_url(filename: str) -> str:
     return url_for("static", filename=filename, v=version)
 
 
-def _token_matches(request_token: str, expected_token: str) -> bool:
-    # Compare bytes in constant time: compare_digest rejects non-ASCII str, which
-    # would turn a malformed header into a 500 instead of a 403.
-    return hmac.compare_digest(request_token.encode(), expected_token.encode())
+def _briefs_dir() -> str:
+    return current_app.config["DAILY_BRIEF_DATA_DIRECTORY"]
 
 
 def _console_now() -> datetime:
@@ -106,7 +82,7 @@ def _console_greeting(now: datetime, lang: str) -> dict:
     }
 
 
-@app.context_processor
+@site.app_context_processor
 def inject_template_helpers():
     # Keep template logic shallow: routes decide the language namespace, and
     # templates consume shared helpers for translated UI copy and asset URLs.
@@ -132,7 +108,7 @@ def inject_template_helpers():
     }
 
 
-@app.after_request
+@site.after_app_request
 def remember_language(response):
     # "/" leads to the language opened last, so the switch is a plain link to the
     # same page. An address in a query string, such as .../docker-learn, would
@@ -151,33 +127,26 @@ def remember_language(response):
     return response
 
 
-def _require_supported_language(lang: str) -> str:
-    canonical_language = get_language_from_path(lang)
-    if canonical_language is None:
-        abort(404)
-    return canonical_language
-
-
-@app.route("/")
+@site.get("/")
 def root_index():
     preferred_language = resolve_preferred_language(
         request.cookies.get(LANG_COOKIE_NAME),
         request.headers.get("Accept-Language"),
     )
-    return redirect(url_for("index", lang=preferred_language), code=302)
+    return redirect(url_for("site.index", lang=preferred_language), code=302)
 
 
-@app.route("/<lang>")
+@site.get("/<lang>")
 def index_without_trailing_slash(lang):
-    canonical_language = _require_supported_language(lang)
-    return redirect(url_for("index", lang=canonical_language), code=302)
+    canonical_language = require_language(lang)
+    return redirect(url_for("site.index", lang=canonical_language), code=302)
 
 
-@app.route("/<lang>/")
+@site.get("/<lang>/")
 def index(lang):
-    current_lang = _require_supported_language(lang)
+    current_lang = require_language(lang)
     now = _console_now()
-    brief = load_current_brief(Daily_Briefs_Directory)
+    brief = load_current_brief(_briefs_dir())
     owner = owner_signed_in()
     page = render_template(
         "index.html",
@@ -189,7 +158,7 @@ def index(lang):
     return page, {"Cache-Control": "private, no-store"} if owner else {}
 
 
-@app.get("/api/server")
+@site.get("/api/server")
 def api_server():
     headers = {"Cache-Control": "private, no-store"}
     if not owner_signed_in():
@@ -197,145 +166,66 @@ def api_server():
     return read_server_status(), headers
 
 
-@app.route("/<lang>/notes")
-def note_index(lang):
-    current_lang = _require_supported_language(lang)
-    notes = load_notes(app.config["RENDERED_ARTICLES_FOLDER"])
-    docs_context = build_docs_context(notes, current_category="", lang=current_lang)
-    return render_template("note_index.html", **docs_context)
-
-
-@app.route("/<lang>/notes/category/<path:category_path>")
-def note_category(lang, category_path):
-    current_lang = _require_supported_language(lang)
-    notes = load_notes(app.config["RENDERED_ARTICLES_FOLDER"])
-    docs_context = build_docs_context(
-        notes, current_category=category_path, lang=current_lang
-    )
-
-    if docs_context["current_folder"] is None:
-        abort(404)
-
-    return render_template("note_index.html", **docs_context)
-
-
-@app.route("/<lang>/about")
+@site.get("/<lang>/about")
 def about_me(lang):
-    current_lang = _require_supported_language(lang)
+    current_lang = require_language(lang)
     return render_template("about_me.html", current_lang=current_lang)
 
 
-@app.route("/<lang>/briefs")
+@site.get("/<lang>/briefs")
 def brief_latest(lang):
     """Open the latest brief; other days are reached from its day strip."""
-    current_lang = _require_supported_language(lang)
-    brief = load_current_brief(Daily_Briefs_Directory)
+    current_lang = require_language(lang)
+    brief = load_current_brief(_briefs_dir())
     if brief is None:
         return render_template("brief_empty.html", current_lang=current_lang)
     return redirect(
-        url_for("brief_detail", lang=current_lang, brief_date=brief["date"])
+        url_for("site.brief_detail", lang=current_lang, brief_date=brief["date"])
     )
 
 
-@app.route("/<lang>/briefs/<brief_date>")
+@site.get("/<lang>/briefs/<brief_date>")
 def brief_detail(lang, brief_date):
-    current_lang = _require_supported_language(lang)
-    brief = load_brief(Daily_Briefs_Directory, brief_date)
+    current_lang = require_language(lang)
+    brief = load_brief(_briefs_dir(), brief_date)
     if brief is None:
         abort(404)
     return render_template(
         "brief_detail.html",
         current_lang=current_lang,
-        **brief_page(brief, load_brief_archive(Daily_Briefs_Directory), current_lang),
+        **brief_page(brief, load_brief_archive(_briefs_dir()), current_lang),
     )
 
 
-@app.get("/api/briefs")
+@site.get("/api/briefs")
 def api_briefs():
-    return {"items": load_brief_archive(Daily_Briefs_Directory)}
+    return {"items": load_brief_archive(_briefs_dir())}
 
 
-@app.get("/api/briefs/latest")
+@site.get("/api/briefs/latest")
 def api_brief_latest():
-    brief = load_current_brief(Daily_Briefs_Directory)
+    brief = load_current_brief(_briefs_dir())
     if brief is None:
         return {"error": "brief_not_found"}, 404
     return brief
 
 
-@app.get("/api/briefs/<brief_date>")
+@site.get("/api/briefs/<brief_date>")
 def api_brief_detail(brief_date):
-    brief = load_brief(Daily_Briefs_Directory, brief_date)
+    brief = load_brief(_briefs_dir(), brief_date)
     if brief is None:
         return {"error": "brief_not_found"}, 404
     return brief
 
 
-# deal with 404 error
-@app.errorhandler(404)
-def page_not_found(error_info):  # 接受异常对象作为参数
-    # print(f"Error: {error_info}, Description: {error_info.description}, URL: {request.url}") # 打印错误信息到控制台
-    return render_template(
-        "404.html", error=error_info, url=request.url
-    ), 404  # 将错误信息传递给模板
+@site.app_errorhandler(404)
+def page_not_found(error):
+    return render_template("404.html", error=error, url=request.url), 404
 
 
-@app.route("/<lang>/notes/<path:note_path>")
-def view_note(lang, note_path):
-    current_lang = _require_supported_language(lang)
-    found = load_note(app.config["RENDERED_ARTICLES_FOLDER"], note_path)
-    if found is None:
-        abort(404)
-
-    note, note_content = found
-    note_content, toc_items = build_note_toc(note_content)
-    breadcrumbs = build_breadcrumbs(note.category, lang=current_lang)
-    return render_template(
-        "note_details.html",
-        note=note,
-        note_content=note_content,
-        toc_items=toc_items,
-        breadcrumbs=breadcrumbs,
-        trail_start=phone_trail_start(breadcrumbs),
-    )
-
-
-@app.route("/internal/reindex", methods=["POST"])
-def reindex_notes():
-    # Only the sync pipeline should hit this endpoint; public callers should
-    # not be able to force a re-import of the knowledge base.
-    if not REIMPORT_ARTICLES_TOKEN:
-        abort(404)
-
-    request_token = request.headers.get("X-REIMPORT-ARTICLES-TOKEN", "")
-    if not _token_matches(request_token, REIMPORT_ARTICLES_TOKEN):
-        abort(403)
-
-    rendered = app.config["RENDERED_ARTICLES_FOLDER"]
-    try:
-        if notes_are_current(Articles_Directory, rendered):
-            return {"status": "unchanged"}
-        return {"status": "built", "notes": build_notes(Articles_Directory, rendered)}
-    except Exception as error:
-        # The caller logs the answer, so it says which note stopped the build.
-        app.logger.exception("Building the notes failed")
-        return {"error": str(error)}, 500
-
-
-@app.cli.command("build-notes")
-def build_notes_command():
-    """Build every note now, even when nothing changed."""
-    build_notes(Articles_Directory, app.config["RENDERED_ARTICLES_FOLDER"])
-
-
-@app.route("/internal/briefs", methods=["POST"])
+@site.post("/internal/briefs")
 def publish_brief():
-    if not DAILY_BRIEF_PUBLISH_TOKEN:
-        abort(404)
-
-    request_token = request.headers.get("X-DAILY-BRIEF-TOKEN", "")
-    if not _token_matches(request_token, DAILY_BRIEF_PUBLISH_TOKEN):
-        abort(403)
+    require_token("DAILY_BRIEF_PUBLISH_TOKEN", "X-DAILY-BRIEF-TOKEN")
     if not request.is_json:
         return {"error": "Content-Type must be application/json"}, 415
 
@@ -343,9 +233,20 @@ def publish_brief():
     if payload is None:
         return {"error": "request body must contain valid JSON"}, 400
     try:
-        status, normalized = store_brief(Daily_Briefs_Directory, payload)
+        status, normalized = store_brief(_briefs_dir(), payload)
     except BriefValidationError as exc:
         return {"error": str(exc)}, 400
 
     response_code = 201 if status == "created" else 200
     return {"status": status, "date": normalized["date"]}, response_code
+
+
+def create_app(**settings) -> Flask:
+    """Return the web app; settings given here replace those in config.py."""
+    app = Flask(__name__)
+    app.config.from_object("config")
+    app.config.update(settings)
+    app.json.ensure_ascii = False
+    for blueprint in (site, notes, auth):
+        app.register_blueprint(blueprint)
+    return app

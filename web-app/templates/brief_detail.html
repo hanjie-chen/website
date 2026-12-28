@@ -10,7 +10,7 @@
 {% macro date_step(date_label, direction) %}
 {% if date_label %}
 <a class="brief-date-step brief-date-step--{{ direction }}"
-    href="{{ url_for('brief_detail', lang=current_lang, brief_date=date_label) }}"
+    href="{{ url_for('site.brief_detail', lang=current_lang, brief_date=date_label) }}"
     rel="{{ 'prev' if direction == 'older' else 'next' }}"
     aria-label="{{ t('briefs.previous' if direction == 'older' else 'briefs.next') }}: {{ date_label }}"
     title="{{ t('briefs.previous' if direction == 'older' else 'briefs.next') }}: {{ date_label }}">
@@ -64,7 +64,7 @@
                                 <span class="brief-day" aria-current="date" aria-label="{{ day.label }}">{{ day.number }}</span>
                                 {% elif day.published %}
                                 <a class="brief-day" data-brief-day="{{ day.date }}" aria-label="{{ day.label }}" title="{{ day.label }}"
-                                    href="{{ url_for('brief_detail', lang=current_lang, brief_date=day.date) }}">{{ day.number }}</a>
+                                    href="{{ url_for('site.brief_detail', lang=current_lang, brief_date=day.date) }}">{{ day.number }}</a>
                                 {% else %}
                                 <span class="brief-day is-missing" aria-label="{{ t('briefs.days.missing').format(date=day.label) }}"
                                     title="{{ t('briefs.days.missing').format(date=day.label) }}">{{ day.number }}</span>

@@ -31,7 +31,7 @@
         </div>
         <h1 class="error-heading">{{ t("error.404.heading") }}</h1>
         <p class="error-body">{{ t("error.404.body") }}</p>
-        <a class="error-home-link" href="{{ url_for('index', lang=current_lang) }}">{{ t("error.404.home") }}</a>
+        <a class="error-home-link" href="{{ url_for('site.index', lang=current_lang) }}">{{ t("error.404.home") }}</a>
         <p class="error-launch" lang="zh-CN">原神！启动！</p>
     </div>
 </div>

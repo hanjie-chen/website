@@ -24,8 +24,8 @@ from urllib.parse import quote
 import frontmatter
 import yaml
 
-from markdown_render_scripts import render_markdown
-from note_store import (
+from notes.render import render_markdown
+from notes.store import (
     CURRENT,
     Note,
     assets_path,
@@ -45,14 +45,14 @@ AUXILIARY_FILES = {"README.md", "AGENTS.md", "CLAUDE.md"}
 # notes can have this name.
 RESERVED_FOLDER = "category"
 
-APP_DIR = Path(__file__).parent
+APP_DIR = Path(__file__).parents[1]
 # What decides how a note is rendered, besides the note itself.
 RENDERER_SOURCES = (
-    "build_notes.py",
-    "markdown_render_scripts.py",
-    "note_store.py",
+    "notes/build.py",
+    "notes/render.py",
+    "notes/store.py",
+    "notes/extensions/*.py",
     "requirements.txt",
-    "custom_md_extensions/*.py",
 )
 
 fence_pattern = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")

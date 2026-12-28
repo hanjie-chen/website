@@ -11,14 +11,16 @@ publishing endpoint. Why the pages look and behave the way they do is in
 
 | Entry | Responsibility |
 | --- | --- |
-| [app.py](app.py) | Routes, authentication, page context and template helpers |
+| [app.py](app.py) | `create_app()`, the homepage, brief pages and APIs, page context and template helpers |
 | [owner_auth.py](owner_auth.py) | Owner enrollment, WebAuthn verification and browser sessions |
 | [server_status.py](server_status.py) | Server and container numbers for the owner's homepage |
-| [config.py](config.py) | Environment configuration |
-| [build_notes.py](build_notes.py) | Note discovery, titles and dates, building and publishing a version of all notes |
-| [note_store.py](note_store.py) | Layout of a build and its index, for the builder and the pages |
-| [markdown_render_scripts.py](markdown_render_scripts.py), [custom_md_extensions/](custom_md_extensions/) | Markdown rendering, nested blocks, image paths, links between notes, GitHub alerts and long table cells |
-| [note_views.py](note_views.py), [navigation.py](navigation.py) | TOC, category tree and breadcrumbs |
+| [internal_auth.py](internal_auth.py) | Token check of the `/internal/` endpoints |
+| [config.py](config.py) | Every setting, read from the environment |
+| [notes/routes.py](notes/routes.py) | Note and folder pages, the reindex endpoint and `flask build-notes` |
+| [notes/build.py](notes/build.py) | Note discovery, titles and dates, building and publishing a version of all notes |
+| [notes/store.py](notes/store.py) | Layout of a build and its index, for the builder and the pages |
+| [notes/render.py](notes/render.py), [notes/extensions/](notes/extensions/) | Markdown rendering, nested blocks, image paths, links between notes, GitHub alerts and long table cells |
+| [notes/toc.py](notes/toc.py), [notes/navigation.py](notes/navigation.py) | TOC, category tree and breadcrumbs |
 | [daily_briefs.py](daily_briefs.py) | Brief validation, JSON storage, current pointer and archive index |
 | [brief_views.py](brief_views.py) | What the homepage and the brief's page show of a brief |
 | [i18n.py](i18n.py) | Supported languages, UI translations and language-aware URLs |
@@ -29,11 +31,12 @@ HTML pages use `/zh/` and `/en/` prefixes. `/` chooses a language from the
 `preferred_language` cookie, then `Accept-Language`, then `zh`. The cookie holds
 the language of the last page opened, so the language switch is a plain link to
 the same page under the other prefix. Pages a script fetches do not count. API
-and internal routes have no language prefix. See `app.py` for the complete route list.
+and internal routes have no language prefix. `flask routes` lists every route.
 
 ## Configuration
 
-Settings are read at import time by `config.py`. Docker Compose supplies the
+`config.py` reads the settings at import time and `create_app()` copies them into
+`app.config`, where all other code looks them up. Docker Compose supplies the
 runtime mounts and overrides; see [compose.yml](../compose.yml) and
 [compose.dev.yml](../compose.dev.yml).
 
@@ -168,9 +171,9 @@ Every `.md` file is a note except:
 | Links to notes | Relative paths, or `/tools/git/commands.md` from the root; they become relative links between pages |
 
 Lists nest as in Typora and GitHub, by the item's own text column, which
-[nested_block_extension.py](custom_md_extensions/nested_block_extension.py) adapts
+[nested_block_extension.py](notes/extensions/nested_block_extension.py) adapts
 to Python-Markdown. Extension configuration lives in
-[markdown_render_scripts.py](markdown_render_scripts.py); see the
+[notes/render.py](notes/render.py); see the
 [build](tests/test_build_notes.py) and [render](tests/test_markdown_render.py)
 tests for accepted formats and edge cases.
 
@@ -192,7 +195,7 @@ This credential is separate from the Daily Brief publishing token. The
 
 A build renders every note into a new version of the site's notes and then points
 `current` at it, so readers see either the old notes or the new ones. The layout
-is described in [note_store.py](note_store.py).
+is described in [notes/store.py](notes/store.py).
 
 - **All or nothing.** If any note fails, the unfinished version is dropped, the
   site keeps the last one and the request reports the failure. A source without
@@ -203,7 +206,7 @@ is described in [note_store.py](note_store.py).
   from the same knowledge base commit by the same rendering code and dependencies.
   A failed build is therefore retried by the next sync, and a release that changes
   rendering needs no version number to bump. `RENDERER_SOURCES` in
-  [build_notes.py](build_notes.py) lists the files that count.
+  [notes/build.py](notes/build.py) lists the files that count.
 - **By hand.** `docker compose exec -T web-app flask build-notes` always builds.
 - **Time and space.** Building about 250 notes takes under a minute; Gunicorn's
   `--timeout` in the [Dockerfile](Dockerfile) leaves room for it. The replaced

@@ -1,10 +1,10 @@
 from bs4 import BeautifulSoup
 
-import note_views
+from notes import toc
 
 
 def _outline(html):
-    _, toc_items = note_views.build_note_toc(html)
+    _, toc_items = toc.build_note_toc(html)
     return [
         (item["text"], item["level"], [child["text"] for child in item["children"]])
         for item in toc_items
@@ -14,7 +14,7 @@ def _outline(html):
 def test_build_note_toc_assigns_ids_and_extracts_outline():
     html = "<h2>Intro</h2><p>Text</p><h3>Setup</h3><h3>Setup</h3>"
 
-    _, toc_items = note_views.build_note_toc(html)
+    _, toc_items = toc.build_note_toc(html)
 
     assert toc_items == [
         {
@@ -32,7 +32,7 @@ def test_build_note_toc_assigns_ids_and_extracts_outline():
 def test_build_note_toc_leaves_deeper_headings_out_but_linkable():
     html = "<h2>Intro</h2><h3>Setup</h3><h4>中文 标题</h4><h5>Detail</h5>"
 
-    updated_html, _ = note_views.build_note_toc(html)
+    updated_html, _ = toc.build_note_toc(html)
 
     assert _outline(html) == [("Intro", 1, ["Setup"])]
     soup = BeautifulSoup(updated_html, "html.parser")

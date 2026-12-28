@@ -7,15 +7,15 @@ from urllib.parse import unquote, urljoin
 import pytest
 from bs4 import BeautifulSoup
 
-import build_notes as builder
-from build_notes import (
+from notes import build as builder
+from notes.build import (
     NoteBuildError,
     build_notes,
     notes_are_current,
     parse_note,
     split_title,
 )
-from note_store import load_note, load_notes
+from notes.store import load_note, load_notes
 
 
 def _write(path: Path, text: str):
@@ -25,7 +25,7 @@ def _write(path: Path, text: str):
 
 @pytest.fixture()
 def rendered(app):
-    return Path(app.config["RENDERED_ARTICLES_FOLDER"])
+    return Path(app.config["RENDERED_ARTICLES_DIRECTORY"])
 
 
 @pytest.fixture()
@@ -317,6 +317,6 @@ def test_notes_are_current_until_the_commit_or_the_renderer_changes(
     assert not notes_are_current(str(source), str(rendered))
     build_notes(str(source), str(rendered))
 
-    _write(tmp_path / "app/build_notes.py", "changed")
+    _write(tmp_path / "app/notes/build.py", "changed")
     monkeypatch.setattr(builder, "APP_DIR", tmp_path / "app")
     assert not notes_are_current(str(source), str(rendered))

@@ -66,8 +66,8 @@ def post_brief(client, payload, token="secret-token"):
     )
 
 
-def test_public_brief_api_reads_published_content_without_token(client, monkeypatch):
-    monkeypatch.setattr(app_module, "DAILY_BRIEF_PUBLISH_TOKEN", "secret-token")
+def test_public_brief_api_reads_published_content_without_token(client, app):
+    app.config["DAILY_BRIEF_PUBLISH_TOKEN"] = "secret-token"
     latest = brief_payload("2026-07-25")
     older = brief_payload("2026-07-24")
     assert post_brief(client, latest).status_code == 201
@@ -97,12 +97,10 @@ def test_public_brief_api_reads_published_content_without_token(client, monkeypa
 
 
 @pytest.mark.parametrize("with_generation_info", [False, True])
-def test_publishing_rejects_retired_provenance(
-    client, monkeypatch, with_generation_info
-):
+def test_publishing_rejects_retired_provenance(client, app, with_generation_info):
     from test_brief_generation_info import generation_info
 
-    monkeypatch.setattr(app_module, "DAILY_BRIEF_PUBLISH_TOKEN", "secret-token")
+    app.config["DAILY_BRIEF_PUBLISH_TOKEN"] = "secret-token"
     payload = brief_payload()
     item = payload["sections"]["ai"]["items"][0]
     item["provenance"] = {
@@ -118,11 +116,11 @@ def test_publishing_rejects_retired_provenance(
     assert client.get("/api/briefs/latest").status_code == 404
 
 
-def test_reads_reject_retired_provenance_without_migrating_stored_payload(client):
+def test_reads_reject_retired_provenance_without_migrating_stored_payload(client, app):
     payload = brief_payload()
-    store_brief(app_module.Daily_Briefs_Directory, payload)
+    store_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], payload)
     payload["sections"]["ai"]["items"][0]["provenance"] = {}
-    stored = Path(app_module.Daily_Briefs_Directory) / f"{payload['date']}.json"
+    stored = Path(app.config["DAILY_BRIEF_DATA_DIRECTORY"]) / f"{payload['date']}.json"
     original = json.dumps(payload, ensure_ascii=False)
     stored.write_text(original)
 
@@ -149,10 +147,10 @@ def test_public_brief_api_missing_or_invalid_date_returns_json(client, date_labe
 
 @pytest.mark.parametrize("path", ["", "/latest", "/2026-07-25"])
 @pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
-def test_public_brief_api_rejects_writes(client, path, method):
+def test_public_brief_api_rejects_writes(client, app, path, method):
     response = client.open(f"/api/briefs{path}", method=method, json=brief_payload())
     assert response.status_code == 405
-    assert load_brief_archive(app_module.Daily_Briefs_Directory) == []
+    assert load_brief_archive(app.config["DAILY_BRIEF_DATA_DIRECTORY"]) == []
 
 
 @pytest.mark.parametrize(
@@ -337,16 +335,16 @@ def test_load_current_brief_does_not_fallback_when_target_is_corrupt(tmp_path):
     assert load_current_brief(tmp_path) is None
 
 
-def test_publish_endpoint_is_hidden_without_configured_token(client, monkeypatch):
-    monkeypatch.setattr(app_module, "DAILY_BRIEF_PUBLISH_TOKEN", "")
+def test_publish_endpoint_is_hidden_without_configured_token(client, app):
+    app.config["DAILY_BRIEF_PUBLISH_TOKEN"] = ""
 
     response = post_brief(client, brief_payload())
 
     assert response.status_code == 404
 
 
-def test_publish_endpoint_rejects_wrong_token_and_non_json(client, monkeypatch):
-    monkeypatch.setattr(app_module, "DAILY_BRIEF_PUBLISH_TOKEN", "secret-token")
+def test_publish_endpoint_rejects_wrong_token_and_non_json(client, app):
+    app.config["DAILY_BRIEF_PUBLISH_TOKEN"] = "secret-token"
 
     wrong = post_brief(client, brief_payload(), token="wrong")
     non_ascii = post_brief(client, brief_payload(), token="été")
@@ -361,8 +359,8 @@ def test_publish_endpoint_rejects_wrong_token_and_non_json(client, monkeypatch):
     assert non_json.status_code == 415
 
 
-def test_publish_endpoint_creates_and_updates_same_date(client, monkeypatch):
-    monkeypatch.setattr(app_module, "DAILY_BRIEF_PUBLISH_TOKEN", "secret-token")
+def test_publish_endpoint_creates_and_updates_same_date(client, app):
+    app.config["DAILY_BRIEF_PUBLISH_TOKEN"] = "secret-token"
     payload = brief_payload()
 
     created = post_brief(client, payload)
@@ -378,8 +376,8 @@ def test_publish_endpoint_creates_and_updates_same_date(client, monkeypatch):
     assert updated.get_json()["status"] == "updated"
 
 
-def test_publish_endpoint_validates_hn_id_urls_and_empty_briefs(client, monkeypatch):
-    monkeypatch.setattr(app_module, "DAILY_BRIEF_PUBLISH_TOKEN", "secret-token")
+def test_publish_endpoint_validates_hn_id_urls_and_empty_briefs(client, app):
+    app.config["DAILY_BRIEF_PUBLISH_TOKEN"] = "secret-token"
     mismatch = brief_payload()
     mismatch["sections"]["ai"]["items"][0]["discussion_url"] = (
         "https://news.ycombinator.com/item?id=999"
@@ -401,8 +399,8 @@ def test_publish_endpoint_validates_hn_id_urls_and_empty_briefs(client, monkeypa
     assert "at least one item" in empty_response.get_json()["error"]
 
 
-def test_publish_endpoint_rejects_oversized_body(client, monkeypatch):
-    monkeypatch.setattr(app_module, "DAILY_BRIEF_PUBLISH_TOKEN", "secret-token")
+def test_publish_endpoint_rejects_oversized_body(client, app):
+    app.config["DAILY_BRIEF_PUBLISH_TOKEN"] = "secret-token"
 
     response = client.post(
         "/internal/briefs",
@@ -421,10 +419,10 @@ def test_brief_routes_open_the_latest_brief_and_render_details(client, app):
     )
     with app.app_context():
         store_brief(
-            app_module.Daily_Briefs_Directory,
+            app.config["DAILY_BRIEF_DATA_DIRECTORY"],
             brief_payload("2026-07-24", "49038432"),
         )
-        store_brief(app_module.Daily_Briefs_Directory, current_payload)
+        store_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], current_payload)
 
     # The section link has no page of its own: it opens the latest brief.
     for lang in ("zh", "en"):
@@ -495,7 +493,9 @@ def test_brief_detail_links_adjacent_archived_briefs_in_hero_and_topbar_dock(
     # 2026-07-23 has no brief, so steps must skip archive gaps.
     with app.app_context():
         for date_label in ("2026-07-22", "2026-07-24", "2026-07-25"):
-            store_brief(app_module.Daily_Briefs_Directory, brief_payload(date_label))
+            store_brief(
+                app.config["DAILY_BRIEF_DATA_DIRECTORY"], brief_payload(date_label)
+            )
 
     middle = BeautifulSoup(
         client.get("/zh/briefs/2026-07-24").get_data(as_text=True), "html.parser"
@@ -540,7 +540,9 @@ def test_brief_detail_folds_every_retained_day_behind_its_date(client, app):
     # The clock is 2026-07-27, so the retained days run from 07-14 to 07-27.
     with app.app_context():
         for date_label in ("2026-07-22", "2026-07-24", "2026-07-25"):
-            store_brief(app_module.Daily_Briefs_Directory, brief_payload(date_label))
+            store_brief(
+                app.config["DAILY_BRIEF_DATA_DIRECTORY"], brief_payload(date_label)
+            )
 
     soup = BeautifulSoup(
         client.get("/zh/briefs/2026-07-24").get_data(as_text=True), "html.parser"
@@ -577,10 +579,10 @@ def test_brief_detail_folds_every_retained_day_behind_its_date(client, app):
     assert english.select_one("a.brief-day")["aria-label"] == "Wed, Jul 22"
 
 
-def test_brief_day_strip_crosses_the_new_year(client, brief_clock):
+def test_brief_day_strip_crosses_the_new_year(client, app, brief_clock):
     brief_clock[0] = date(2027, 1, 2)
     for day in ("2026-12-31", "2027-01-01"):
-        store_brief(app_module.Daily_Briefs_Directory, brief_payload(day))
+        store_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], brief_payload(day))
 
     soup = BeautifulSoup(
         client.get("/zh/briefs/2027-01-01").get_data(as_text=True), "html.parser"
@@ -598,7 +600,7 @@ def test_brief_day_strip_crosses_the_new_year(client, brief_clock):
 
 def test_topbar_date_dock_only_renders_on_brief_detail_pages(client, app):
     with app.app_context():
-        store_brief(app_module.Daily_Briefs_Directory, brief_payload())
+        store_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], brief_payload())
 
     detail = client.get("/zh/briefs/2026-07-25").get_data(as_text=True)
     assert 'class="site-nav-center"' in detail
@@ -633,9 +635,9 @@ def test_brief_route_renders_community_roundup_as_escaped_project_list(
             "\n- 账户地址变更：上传新地址的水电账单后通过审核。"
         )
     with app.app_context():
-        store_brief(app_module.Daily_Briefs_Directory, payload)
+        store_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], payload)
 
-    stored = load_brief(app_module.Daily_Briefs_Directory, "2026-07-25")
+    stored = load_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], "2026-07-25")
     response = client.get("/zh/briefs/2026-07-25")
     html = response.get_data(as_text=True)
     soup = BeautifulSoup(html, "html.parser")
@@ -673,10 +675,10 @@ def test_brief_route_renders_community_roundup_as_escaped_project_list(
         "\n\n- 项目一：说明。\n- 项目二：说明。",
     ],
 )
-def test_brief_route_keeps_unstructured_summaries_as_plain_text(client, summary):
+def test_brief_route_keeps_unstructured_summaries_as_plain_text(client, app, summary):
     payload = brief_payload()
     payload["sections"]["ai"]["items"][0]["summary"] = summary
-    store_brief(app_module.Daily_Briefs_Directory, payload)
+    store_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], payload)
 
     response = client.get("/zh/briefs/2026-07-25")
     soup = BeautifulSoup(response.get_data(as_text=True), "html.parser")
@@ -696,7 +698,7 @@ def test_brief_detail_keeps_generation_details_collapsed_and_summary_attribution
 
     item["generation_info"] = generation_info()
     with app.app_context():
-        store_brief(app_module.Daily_Briefs_Directory, payload)
+        store_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], payload)
 
     response = client.get("/zh/briefs/2026-07-25")
     soup = BeautifulSoup(response.get_data(as_text=True), "html.parser")
@@ -727,12 +729,12 @@ def test_brief_detail_keeps_generation_details_collapsed_and_summary_attribution
     "language,label", [("zh", "入选依据："), ("en", "Selection basis:")]
 )
 def test_missing_generation_info_does_not_invent_details(
-    client, status, language, label
+    client, app, status, language, label
 ):
     payload = brief_payload()
     item = payload["sections"]["ai"]["items"][0]
     item["content_status"] = status
-    store_brief(app_module.Daily_Briefs_Directory, payload)
+    store_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], payload)
     response = client.get(f"/{language}/briefs/2026-07-25")
     soup = BeautifulSoup(response.get_data(as_text=True), "html.parser")
     details = soup.select_one(".brief-details")
@@ -778,7 +780,7 @@ def test_homepage_shows_the_first_item_of_each_section(client, app, monkeypatch)
 
     def brief_sheet(path):
         with app.app_context():
-            store_brief(app_module.Daily_Briefs_Directory, payload)
+            store_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], payload)
         soup = BeautifulSoup(client.get(path).get_data(as_text=True), "html.parser")
         sheet = soup.select_one(".home-brief")
         assert sheet["data-brief-day"] == "2026-07-25"
@@ -835,19 +837,19 @@ def test_retention_includes_exactly_fourteen_calendar_dates(
 
 @pytest.mark.parametrize("date_label", ["2026-07-13", "2026-07-28"])
 def test_outside_window_publish_is_rejected_even_when_generated_today(
-    client, monkeypatch, date_label
+    client, app, date_label
 ):
-    monkeypatch.setattr(app_module, "DAILY_BRIEF_PUBLISH_TOKEN", "secret-token")
+    app.config["DAILY_BRIEF_PUBLISH_TOKEN"] = "secret-token"
     payload = brief_payload(date_label)
     payload["generated_at"] = "2026-07-27T08:00:00+08:00"
     response = post_brief(client, payload)
     assert response.status_code == 400
     assert "latest 14 calendar days" in response.get_json()["error"]
-    assert load_brief_archive(app_module.Daily_Briefs_Directory) == []
+    assert load_brief_archive(app.config["DAILY_BRIEF_DATA_DIRECTORY"]) == []
 
 
-def test_reads_expire_without_upload_or_cleanup(client, brief_clock):
-    root = app_module.Daily_Briefs_Directory
+def test_reads_expire_without_upload_or_cleanup(client, app, brief_clock):
+    root = app.config["DAILY_BRIEF_DATA_DIRECTORY"]
     store_brief(root, brief_payload("2026-07-14"))
     assert client.get("/api/briefs/latest").status_code == 200
     brief_clock[0] = date(2026, 7, 28)
@@ -898,9 +900,9 @@ def test_publish_cleans_expired_files_and_index(tmp_path, brief_clock):
     assert json.loads((tmp_path / "current.json").read_text()) == {"date": "2026-07-25"}
 
 
-def test_date_navigation_and_latest_brief_drop_expired_briefs(client, brief_clock):
+def test_date_navigation_and_latest_brief_drop_expired_briefs(client, app, brief_clock):
     for date_label in ("2026-07-14", "2026-07-15"):
-        store_brief(app_module.Daily_Briefs_Directory, brief_payload(date_label))
+        store_brief(app.config["DAILY_BRIEF_DATA_DIRECTORY"], brief_payload(date_label))
     brief_clock[0] = date(2026, 7, 28)
     for lang in ("zh", "en"):
         detail = client.get(f"/{lang}/briefs/2026-07-15")

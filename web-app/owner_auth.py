@@ -6,7 +6,6 @@ import secrets
 import sqlite3
 import time
 from contextlib import closing, contextmanager
-from pathlib import Path
 from urllib.parse import urlsplit
 
 import click
@@ -42,15 +41,6 @@ COOKIE = {"secure": True, "httponly": True, "samesite": "Lax", "path": "/"}
 UV = UserVerificationRequirement.REQUIRED
 
 
-def init_auth(app, dev):
-    app.config.update(
-        AUTH_DB=Path(app.instance_path)
-        / ("owner-dev.sqlite" if dev else "owner.sqlite"),
-        AUTH_ORIGIN="https://localhost:8444" if dev else "https://hanjie-chen.com",
-    )
-    app.register_blueprint(auth)
-
-
 def _now():
     return int(time.time())
 
@@ -61,8 +51,7 @@ def _digest(token):
 
 @contextmanager
 def _transaction():
-    # The note importer is free to drop/recreate its own database. Keep owner
-    # data separate, and serialize one-use transitions across Gunicorn workers.
+    # Serialize one-use transitions across Gunicorn workers.
     path = current_app.config["AUTH_DB"]
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists():

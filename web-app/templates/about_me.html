@@ -29,7 +29,7 @@
         <section class="about-site">
             <p class="about-lead">{{ t("about.site.lead") }}</p>
             <ul class="about-site-list">
-                {% for key, endpoint in [('home', 'index'), ('briefs', 'brief_latest'), ('notes', 'note_index')] %}
+                {% for key, endpoint in [('home', 'site.index'), ('briefs', 'site.brief_latest'), ('notes', 'notes.index')] %}
                 <li>
                     <a class="about-site-term" href="{{ url_for(endpoint, lang=current_lang) }}">{{ t("about.site." ~ key ~ ".term") }}</a>
                     {{- t("about.site." ~ key ~ ".text") }}

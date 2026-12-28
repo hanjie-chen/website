@@ -4,7 +4,7 @@
 {% macro note_row(note, show_category=false) %}
 {% set touched = note.updated_date or note.rollout_date %}
 <li>
-    <a href="{{ url_for('view_note', lang=current_lang, note_path=note.path) }}" class="notes-row">
+    <a href="{{ url_for('notes.note', lang=current_lang, note_path=note.path) }}" class="notes-row">
         <span class="notes-row-title">{{ note.title }}</span>
         {% if show_category and note.category %}<span class="notes-row-path">{{ note.category }}</span>{% endif %}
         {% if touched %}<time class="notes-row-aside" datetime="{{ touched.isoformat() }}">{{ touched.isoformat() }}</time>{% endif %}
@@ -18,7 +18,7 @@
     {% for node in top_folders %}
     {% set holds_current = node.path == current_category.split("/")[0] %}
     <li class="docs-tree-item">
-        <a href="{{ url_for('note_category', lang=current_lang, category_path=node.path) }}"
+        <a href="{{ url_for('notes.category', lang=current_lang, category_path=node.path) }}"
             class="docs-tree-link{% if holds_current %} is-active{% endif %}"{% if holds_current %} aria-current="{{ 'page' if node.path == current_category else 'true' }}"{% endif %}>
             {{- node.segment -}}
         </a>
@@ -60,7 +60,7 @@
 <ul class="notes-list">
     {% for child in folder.node.children %}
     <li>
-        <a href="{{ url_for('note_category', lang=current_lang, category_path=child.path) }}" class="notes-row notes-folder-row">
+        <a href="{{ url_for('notes.category', lang=current_lang, category_path=child.path) }}" class="notes-row notes-folder-row">
             <span class="notes-row-title">{{ child.segment }}<span class="notes-folder-mark" aria-hidden="true">/</span></span>
             <span class="notes-row-aside">
                 {%- if child.note_count == 1 -%}
@@ -125,9 +125,9 @@
 </div>
 
 {# Every view travels with the page, so notes-directory.js can open one in place. #}
-<template data-notes-path="{{ url_for('note_index', lang=current_lang) }}" data-title="{{ view_title() }}">{{ recent_view() }}</template>
+<template data-notes-path="{{ url_for('notes.index', lang=current_lang) }}" data-title="{{ view_title() }}">{{ recent_view() }}</template>
 {% for folder in folders %}
-<template data-notes-path="{{ url_for('note_category', lang=current_lang, category_path=folder.node.path) }}" data-title="{{ view_title(folder) }}">{{ folder_view(folder) }}</template>
+<template data-notes-path="{{ url_for('notes.category', lang=current_lang, category_path=folder.node.path) }}" data-title="{{ view_title(folder) }}">{{ folder_view(folder) }}</template>
 {% endfor %}
 {% endblock %}
 

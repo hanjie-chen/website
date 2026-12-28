@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from navigation import build_breadcrumbs, build_docs_context, phone_trail_start
+from notes.navigation import build_breadcrumbs, build_docs_context, phone_trail_start
 
 TEST_DATE = date(2026, 1, 1)
 

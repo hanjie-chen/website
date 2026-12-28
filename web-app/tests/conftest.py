@@ -9,33 +9,25 @@ APP_DIR = os.path.abspath(os.path.join(TESTS_DIR, ".."))
 if APP_DIR not in sys.path:
     sys.path.insert(0, APP_DIR)
 
-import app as app_module
+from app import create_app
 
 
 @pytest.fixture()
 def app(tmp_path):
-    # Use a per-test temporary rendered folder to avoid polluting real data.
-    test_rendered_path = tmp_path / "rendered"
-    test_rendered_path.mkdir(parents=True, exist_ok=True)
-
-    # Save original runtime settings and restore them after each test.
-    original_rendered_folder = app_module.app.config.get("RENDERED_ARTICLES_FOLDER")
-    original_briefs = app_module.Daily_Briefs_Directory
-    briefs_path = tmp_path / "daily-briefs"
-    briefs_path.mkdir(parents=True, exist_ok=True)
-
-    app_module.app.config.update(
+    """The site with its own data folders and no tokens set."""
+    rendered = tmp_path / "rendered"
+    briefs = tmp_path / "daily-briefs"
+    rendered.mkdir()
+    briefs.mkdir()
+    return create_app(
         TESTING=True,
         AUTH_DB=tmp_path / "owner.sqlite",
         AUTH_ORIGIN="https://hanjie-chen.com",
-        RENDERED_ARTICLES_FOLDER=str(test_rendered_path),
+        RENDERED_ARTICLES_DIRECTORY=str(rendered),
+        DAILY_BRIEF_DATA_DIRECTORY=str(briefs),
+        REIMPORT_ARTICLES_TOKEN="",
+        DAILY_BRIEF_PUBLISH_TOKEN="",
     )
-    app_module.Daily_Briefs_Directory = str(briefs_path)
-
-    yield app_module.app
-
-    app_module.Daily_Briefs_Directory = original_briefs
-    app_module.app.config["RENDERED_ARTICLES_FOLDER"] = original_rendered_folder
 
 
 @pytest.fixture()

@@ -1,7 +1,7 @@
 import pytest
 from bs4 import BeautifulSoup
 
-from markdown_render_scripts import render_markdown
+from notes.render import render_markdown
 
 
 def _render(markdown_content: str, note_dir: str = "") -> str:

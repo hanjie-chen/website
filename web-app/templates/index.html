@@ -38,7 +38,7 @@
         <section class="home-sheet home-brief" aria-labelledby="home-brief" data-refresh="brief"
             {%- if brief %} data-brief-day="{{ brief.date }}"{% endif %}>
             {% if brief %}
-            {% set brief_url = url_for("brief_detail", lang=current_lang, brief_date=brief.date) %}
+            {% set brief_url = url_for("site.brief_detail", lang=current_lang, brief_date=brief.date) %}
             <header>
                 <h2 id="home-brief">
                     {%- if brief.older_label %}{{ t("home.brief.older").format(date=brief.older_label) }}

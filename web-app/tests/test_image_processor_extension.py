@@ -1,6 +1,6 @@
 import markdown
 
-from custom_md_extensions import Image_Processor_Extension
+from notes.extensions import Image_Processor_Extension
 
 
 def test_image_processor_rewrites_relative_src_without_layout_classes():

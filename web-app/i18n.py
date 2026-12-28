@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from flask import abort
+
 SUPPORTED_LANGUAGES = ("zh", "en")
 DEFAULT_LANGUAGE = "zh"
 LANG_COOKIE_NAME = "preferred_language"
@@ -434,6 +436,13 @@ def get_language_from_path(path: str | None) -> str | None:
         return first_segment
 
     return None
+
+
+def require_language(lang: str) -> str:
+    """Return the language of a page's address, or answer 404 when it is not one."""
+    if lang not in SUPPORTED_LANGUAGES:
+        abort(404)
+    return lang
 
 
 def public_path(lang: str, suffix: str = "") -> str:

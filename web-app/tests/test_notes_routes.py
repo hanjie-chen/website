@@ -3,13 +3,13 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from note_store import Note, html_path, load_notes, write_index
+from notes.store import Note, html_path, load_notes, write_index
 
 TEST_DATE = date(2026, 1, 1)
 
 
 def _rendered(app):
-    return Path(app.config["RENDERED_ARTICLES_FOLDER"])
+    return Path(app.config["RENDERED_ARTICLES_DIRECTORY"])
 
 
 def _insert_note(

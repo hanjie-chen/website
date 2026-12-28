@@ -1,7 +1,7 @@
 import markdown
 import pymdownx.emoji
 
-from custom_md_extensions import (
+from notes.extensions import (
     Gfm_Alert_Extension,
     Image_Processor_Extension,
     Long_Cell_Extension,
