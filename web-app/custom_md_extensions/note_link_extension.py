@@ -65,7 +65,3 @@ class Note_Link_Extension(Extension):
             "note_link_postprocessor",
             24,
         )
-
-
-def makeExtension(**kwargs):
-    return Note_Link_Extension(**kwargs)

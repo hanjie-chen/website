@@ -14,7 +14,6 @@ from daily_briefs import (
     load_brief,
     load_brief_archive,
     load_current_brief,
-    prune_briefs,
     store_brief,
 )
 from daily_briefs import (
@@ -913,21 +912,22 @@ def test_date_navigation_and_latest_brief_drop_expired_briefs(client, brief_cloc
     ] == ["2026-07-15"]
 
 
-def test_cleanup_removes_orphans_and_clears_empty_current(tmp_path, brief_clock):
+def test_publish_removes_orphans_but_leaves_other_files(tmp_path, brief_clock):
     store_brief(tmp_path, brief_payload())
     (tmp_path / "2026-07-01.json").write_text("{broken")
     (tmp_path / "2026-12-01.json").write_text("{}")
     (tmp_path / "settings.json").write_text("{}")
     (tmp_path / "2026-7-01.json").write_text("{}")
     brief_clock[0] = date(2026, 8, 8)
-    assert prune_briefs(tmp_path) == 3
-    assert not (tmp_path / "current.json").exists()
-    assert not (tmp_path / "2026-12-01.json").exists()
-    assert load_brief_archive(tmp_path) == []
-    assert json.loads((tmp_path / "archive-index.json").read_text())["briefs"] == []
-    assert (tmp_path / "settings.json").exists()
-    assert (tmp_path / "2026-7-01.json").exists()
-    assert prune_briefs(tmp_path) == 0
+    store_brief(tmp_path, brief_payload("2026-08-08"))
+    assert sorted(path.name for path in tmp_path.glob("*.json")) == [
+        "2026-08-08.json",
+        "2026-7-01.json",
+        "archive-index.json",
+        "current.json",
+        "settings.json",
+    ]
+    assert [entry["date"] for entry in load_brief_archive(tmp_path)] == ["2026-08-08"]
 
 
 def test_republishing_does_not_extend_date_retention(tmp_path, brief_clock):
@@ -936,30 +936,30 @@ def test_republishing_does_not_extend_date_retention(tmp_path, brief_clock):
     brief_clock[0] = date(2026, 7, 28)
     with pytest.raises(BriefValidationError, match="latest 14 calendar days"):
         store_brief(tmp_path, brief_payload("2026-07-14"))
-    assert prune_briefs(tmp_path) == 1
 
 
-def test_cleanup_preserves_boundary_and_repairs_stale_pointer(tmp_path):
+def test_publish_keeps_the_oldest_day_and_repairs_a_stale_pointer(tmp_path):
     store_brief(tmp_path, brief_payload("2026-07-14"))
     (tmp_path / "current.json").write_text('{"date":"2026-07-01"}')
     (tmp_path / "2026-07-01.json").write_text("{}")
-    assert prune_briefs(tmp_path) == 1
+    assert store_brief(tmp_path, brief_payload("2026-07-14"))[0] == "unchanged"
+    assert not (tmp_path / "2026-07-01.json").exists()
     assert load_current_brief(tmp_path)["date"] == "2026-07-14"
     assert (tmp_path / "2026-07-14.json").exists()
 
 
-def test_cleanup_refuses_corrupt_archive_before_deleting_files(tmp_path):
+def test_publish_refuses_corrupt_archive_before_touching_files(tmp_path):
     (tmp_path / "2026-07-01.json").write_text("{}")
     (tmp_path / "archive-index.json").write_text("{broken")
     with pytest.raises(BriefValidationError, match="valid JSON"):
-        prune_briefs(tmp_path)
+        store_brief(tmp_path, brief_payload())
     assert (tmp_path / "2026-07-01.json").exists()
+    assert not (tmp_path / "2026-07-25.json").exists()
 
 
-def test_publishing_and_cleanup_share_lock(tmp_path):
+def test_concurrent_publishing_keeps_every_brief(tmp_path):
     def publish(day):
         store_brief(tmp_path, brief_payload(f"2026-07-{day}"))
-        prune_briefs(tmp_path)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(publish, range(14, 28)))

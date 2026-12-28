@@ -109,7 +109,3 @@ class Nested_Block_Extension(Extension):
     def extendMarkdown(self, md):
         # Between SuperFences (25) and raw HTML blocks (20).
         md.preprocessors.register(Nested_Block_Processor(md), "nested_block", 24)
-
-
-def makeExtension(**kwargs):
-    return Nested_Block_Extension(**kwargs)

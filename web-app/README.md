@@ -20,7 +20,6 @@ publishing endpoint. Why the pages look and behave the way they do is in
 | [markdown_render_scripts.py](markdown_render_scripts.py), [custom_md_extensions/](custom_md_extensions/) | Markdown rendering, nested blocks, image paths, links between notes, GitHub alerts and long table cells |
 | [note_views.py](note_views.py), [navigation.py](navigation.py) | Localized note views, TOC, note links, category tree and breadcrumbs |
 | [daily_briefs.py](daily_briefs.py) | Brief validation, JSON storage, current pointer and archive index |
-| [daily_brief_cleanup.py](daily_brief_cleanup.py) | Optional one-off retention cleanup |
 | [i18n.py](i18n.py) | Supported languages, UI translations and language-aware URLs |
 | [templates/](templates/), [static/](static/) | Jinja pages, styles and browser scripts |
 | [scripts/](scripts/), [tests/](tests/) | Maintenance helpers and automated checks |
@@ -45,7 +44,7 @@ runtime mounts and overrides; see [compose.yml](../compose.yml) and
 | `DAILY_BRIEF_DATA_DIRECTORY` | `/daily-briefs/data`: published briefs and their index/pointer |
 | `REIMPORT_ARTICLES_TOKEN` | Unset by default; enables authenticated note reindexing |
 | `DAILY_BRIEF_PUBLISH_TOKEN` | Unset by default; enables authenticated brief publishing |
-| `APP_ENV` | `production`; `development` or `dev` enables `/debug` and clears rendered output before each note import |
+| `APP_ENV` | `production`; `development` or `dev` uses the local sign-in address and clears rendered output before each note import |
 
 If `APP_ENV` is absent, `FLASK_ENV` is used before the production default.
 Production runs Gunicorn; development Compose mounts the source and runs Flask
@@ -226,13 +225,8 @@ backward.
 
 Pages and APIs enforce the window on every read, so an expired brief is never
 served even while its file remains. Each successful publish deletes expired files,
-orphans included; there is no scheduled cleanup. Corrupt archive metadata makes
-cleanup fail rather than discard it. For an optional one-off cleanup, which
-permanently deletes expired files from the active volume:
-
-```bash
-docker compose run --rm --no-deps -T web-app python -m daily_brief_cleanup
-```
+orphans included; there is no scheduled or manual cleanup. Corrupt archive metadata
+makes publishing fail rather than discard it.
 
 ### Publishing API
 

@@ -527,36 +527,6 @@ def view_note(lang, note_id):
     )
 
 
-if IS_DEV:
-    # 在路由函数之前添加这些调试代码
-    @app.route("/debug")
-    def debug_info():
-        # 1. 检查数据库中的笔记
-        notes = db.session.execute(db.select(Note)).scalars().all()
-        db_info = "Database Notes:\n"
-        for note in notes:
-            db_info += f"ID: {note.id}, Title: {note.title}, Path: {note.file_path}\n"
-
-        # 2. 检查rendered_articles目录
-        rendered_path = app.config["RENDERED_ARTICLES_FOLDER"]
-        dir_info = f"\nRendered Articles Directory ({rendered_path}):\n"
-        if os.path.exists(rendered_path):
-            for root, dirs, files in os.walk(rendered_path):
-                dir_info += f"Directory: {root}\n"
-                for file in files:
-                    dir_info += f"  File: {file}\n"
-        else:
-            dir_info += "Directory does not exist!\n"
-
-        # 3. 显示应用
-        config_info = "\nApp Configuration:\n"
-        config_info += (
-            f"RENDERED_ARTICLES_FOLDER: {app.config['RENDERED_ARTICLES_FOLDER']}\n"
-        )
-
-        return f"<pre>{db_info}\n{dir_info}\n{config_info}</pre>"
-
-
 @app.route("/internal/reindex", methods=["POST"])
 def reindex_notes():
     # Only the sync pipeline should hit this endpoint; public callers should

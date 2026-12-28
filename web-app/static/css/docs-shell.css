@@ -168,13 +168,6 @@
   letter-spacing: -0.02em;
 }
 
-.docs-page-title::before,
-.docs-page-title::after,
-.article-page-title::before,
-.article-page-title::after {
-  content: none;
-}
-
 /*
  * Notes index and folders: plain rows, like the brief archive. A row is the
  * title with its date (or a folder's note count) at the end of the line; the

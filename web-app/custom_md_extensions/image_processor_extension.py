@@ -60,7 +60,3 @@ class Image_Processor_Extension(Extension):
         md.postprocessors.register(
             Image_Processor(md, base_url), "image_path_postprocessor", 25
         )
-
-
-def makeExtension(**kwargs):
-    return Image_Processor_Extension(**kwargs)

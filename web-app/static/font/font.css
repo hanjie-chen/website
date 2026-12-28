@@ -1,4 +1,3 @@
-/* 2个URL让浏览器选择最适合自己的格式 */
 /* furture consider: 考虑字体子集化 让浏览器自动分析网页内容 并下载所需的字体子集文件 以提高性能*/
 
 /* 英文 */
@@ -6,8 +5,7 @@
     font-family: 'JetBrainsMono';
     src: local('JetBrains Mono'),
         local('JetBrainsMono-Regular'),
-        url('./JetBrainsMono/JetBrainsMono-Regular.woff2') format('woff2'),
-        url('./JetBrainsMono/JetBrainsMono-Regular.ttf') format('truetype');
+        url('./JetBrainsMono/JetBrainsMono-Regular.woff2') format('woff2');
     font-display: swap;
 }
 
@@ -24,8 +22,7 @@
     font-family: 'PingFangSC';
     src: local('PingFang SC'),
         local('PingFangSC-Regular'),
-        url('./PingFangSC/PingFang-SC-Regular.woff2') format('woff2'),
-        url('./PingFangSC/PingFang-SC-Regular.ttf') format('truetype');
+        url('./PingFangSC/PingFang-SC-Regular.woff2') format('woff2');
     font-display: fallback;
 }
 

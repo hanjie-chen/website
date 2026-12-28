@@ -25,14 +25,6 @@
     --bg: light-dark(#f7f5f0, #1c1b19);
     --surface-nav: light-dark(rgba(253, 252, 249, 0.92), rgba(37, 35, 32, 0.95));
     --surface-popover: light-dark(#fdfcf9, #252320);
-    --surface-panel: linear-gradient(
-        180deg,
-        light-dark(#fdfcf9, rgba(37, 35, 32, 0.82)) 0%,
-        light-dark(#fbf9f5, rgba(32, 30, 27, 0.72)) 100%
-    );
-    --surface-card: light-dark(rgba(242, 239, 232, 0.6), rgba(28, 26, 24, 0.7));
-    --surface-subtle: light-dark(rgba(60, 50, 30, 0.03), rgba(255, 248, 235, 0.03));
-    --surface-sunken: light-dark(rgba(60, 50, 30, 0.05), rgba(12, 11, 9, 0.35));
     /* A sheet laid on the page: brighter than --bg, and quieter than --code-bg at night. */
     --surface-quote: light-dark(#fdfcf9, #23211e);
     /* The paper margin around an image, seen against dark screenshots and white diagrams. */
@@ -73,7 +65,6 @@
      */
     --accent: light-dark(#9a5f0e, #e3a548);
     --accent-hover: light-dark(#7e4c08, #f0c27a);
-    --accent-soft: light-dark(rgba(154, 95, 14, 0.9), rgba(227, 165, 72, 0.9));
     --accent-line: light-dark(rgba(154, 95, 14, 0.35), rgba(227, 165, 72, 0.3));
     --accent-line-strong: light-dark(rgba(154, 95, 14, 0.55), rgba(227, 165, 72, 0.5));
     --accent-wash: light-dark(rgba(154, 95, 14, 0.05), rgba(227, 165, 72, 0.06));
@@ -84,8 +75,6 @@
     --on-current: light-dark(#fdfcf9, #1c1b19);
     --current-wash: light-dark(rgba(46, 107, 94, 0.06), rgba(114, 184, 166, 0.06));
     --current-tint: light-dark(rgba(46, 107, 94, 0.1), rgba(114, 184, 166, 0.1));
-    --current-tint-strong: light-dark(rgba(46, 107, 94, 0.14), rgba(114, 184, 166, 0.15));
-    --current-border-faint: light-dark(rgba(46, 107, 94, 0.2), rgba(114, 184, 166, 0.2));
 
     /*
      * Brand mark: the full moon of the 7.1 event art. At night it glows; on
@@ -125,6 +114,5 @@
 
     /* Shadows */
     --shadow-color-faint: light-dark(rgba(60, 50, 30, 0.05), rgba(0, 0, 0, 0.08));
-    --shadow-color: light-dark(rgba(60, 50, 30, 0.08), rgba(0, 0, 0, 0.18));
     --shadow-color-strong: light-dark(rgba(60, 50, 30, 0.14), rgba(0, 0, 0, 0.3));
 }

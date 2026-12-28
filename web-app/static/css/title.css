@@ -14,15 +14,6 @@
   scroll-margin-top: 88px;
 }
 
-.article-body h2::before,
-.article-body h2::after,
-.article-body h3::before,
-.article-body h3::after,
-.article-body h4::before,
-.article-body h4::after {
-  content: none;
-}
-
 .article-body h2 {
   margin-top: 3rem;
   margin-bottom: 1rem;

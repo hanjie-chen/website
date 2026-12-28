@@ -231,30 +231,22 @@ def _within_retention(date_label: str, today: date) -> bool:
     )
 
 
-def prune_briefs(directory) -> int:
-    """Remove expired dated files and refresh metadata under the publishing lock."""
-    root = Path(directory)
-    root.mkdir(parents=True, exist_ok=True)
-    with _store_lock(root):
-        return _prune_locked(root, _load_archive_entries(root), _brief_today())
+def _prune_locked(directory: Path, entries: list[dict], today: date) -> None:
+    """Remove expired dated files and refresh metadata under the publishing lock.
 
-
-def _prune_locked(directory: Path, entries: list[dict], today: date) -> int:
+    The brief just published is among the entries, so one is always retained.
+    """
     retained = [entry for entry in entries if _within_retention(entry["date"], today)]
     # Publish metadata before deleting payloads. Readers also enforce retention,
     # so a delayed or interrupted cleanup cannot expose expired briefs.
     _write_archive_index(directory, retained)
     pointer_path = directory / CURRENT_POINTER_NAME
-    if retained:
-        pointer = (
-            json.dumps({"date": retained[0]["date"]}, sort_keys=True) + "\n"
-        ).encode("utf-8")
-        if _load_current_date(directory) != retained[0]["date"]:
-            _atomic_write(pointer_path, pointer)
-    else:
-        pointer_path.unlink(missing_ok=True)
+    pointer = (json.dumps({"date": retained[0]["date"]}, sort_keys=True) + "\n").encode(
+        "utf-8"
+    )
+    if _load_current_date(directory) != retained[0]["date"]:
+        _atomic_write(pointer_path, pointer)
 
-    removed = 0
     # Scan dated filenames here to remove out-of-window orphan files as well.
     # Legacy future-dated payloads also fall outside the retention window. Public
     # reads continue to use the index/pointer without a directory scan.
@@ -265,8 +257,6 @@ def _prune_locked(directory: Path, entries: list[dict], today: date) -> int:
             continue
         if not _within_retention(date_label, today) and path.is_file():
             path.unlink(missing_ok=True)
-            removed += 1
-    return removed
 
 
 def _load_current_date(directory: Path) -> str | None:

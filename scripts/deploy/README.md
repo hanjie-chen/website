@@ -77,7 +77,7 @@ Daily Brief reads enforce the rolling 14-day window; expired files are cleaned
 on successful publishing. Deployment does not trigger brief cleanup. The existing
 `docker compose up -d --remove-orphans` removes the retired `daily-brief-cleanup`
 container when upgrading, while preserving the shared brief data volume.
-Data retention and manual cleanup are documented in the
+Data retention is documented in the
 [web app guide](../../web-app/README.md#daily-briefs).
 
 The script does not check out Git revisions. CD updates the host checkout to
