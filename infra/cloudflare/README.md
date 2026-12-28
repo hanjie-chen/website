@@ -26,8 +26,8 @@ The exact path match relies on URL normalization to catch variants such as
 `//auth/assert/options`. Normalization leaves `%2F` encoded, so the web app
 rejects percent-encoded `/auth` paths itself.
 
-Cloudflare Access for `/web-log`, other WAF rules, certificate issuance,
-origin keys and other zone settings remain outside this configuration.
+Other WAF rules, certificate issuance, origin keys and other zone settings
+remain outside this configuration.
 
 ## State and credentials
 
