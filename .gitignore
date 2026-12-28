@@ -8,7 +8,6 @@ instance/
 
 # Local secrets and certificates
 .env
-nginx-modsecurity/.htpasswd
 nginx-modsecurity/ssl/
 
 # Terraform local artifacts and sensitive variables
