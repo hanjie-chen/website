@@ -49,11 +49,6 @@
   color: var(--text-strong);
 }
 
-.code-copy-btn:focus-visible {
-  outline: 2px solid var(--current);
-  outline-offset: 2px;
-}
-
 /* Touch screens have no hover, so the copy control stays in view there, with a
    larger area to tap than it shows. */
 @media (hover: none) {

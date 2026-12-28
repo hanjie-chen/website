@@ -188,11 +188,6 @@ body {
     transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.site-nav-link:focus-visible {
-    outline: 2px solid var(--current);
-    outline-offset: 2px;
-}
-
 /* The top bar keeps one color, the moon; the current page shows in weight and a neutral rule. */
 .site-nav-link:hover {
     color: var(--text-strong);
@@ -330,218 +325,10 @@ body {
     font-weight: 700;
 }
 
-.site-settings-toggle:focus-visible,
-.site-language-option:focus-visible,
-.site-theme-option:focus-visible,
-.site-auth-option:focus-visible {
-    outline: 2px solid var(--current);
-    outline-offset: 2px;
-}
-
 /* Below the fixed top bar; the content area takes the remaining height. */
 .main-content {
     padding: 64px var(--page-gutter) 2rem;
     flex: 1 0 auto;
-}
-
-/*
- * About: the site's outward window, read in one narrow column. The name takes
- * the size and place of the homepage's greeting.
- */
-.about-page-shell {
-    width: 100%;
-    max-width: 680px;
-    display: grid;
-    align-content: start;
-    gap: 2.5rem;
-    padding-top: 1.5rem;
-}
-
-.about-header {
-    display: grid;
-    gap: 0.4rem;
-}
-
-.about-name {
-    margin: 0;
-    font-size: 1.75rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-.about-tagline {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 0.95rem;
-}
-
-.about-lead {
-    margin: 0 0 1.25rem;
-    color: var(--text);
-    font-size: 1.05rem;
-    font-weight: 500;
-    line-height: 1.6;
-}
-
-.about-site-list {
-    display: grid;
-    gap: 1.1rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    line-height: 1.7;
-}
-
-.about-site-term {
-    color: var(--text-strong);
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.about-site-term:hover {
-    color: var(--accent-hover);
-}
-
-/* Source and email: a label column and its links, quieter than the text above. */
-.about-facts {
-    display: grid;
-    /* Labels share one column as wide as the longest, so the links line up. */
-    grid-template-columns: max-content 1fr;
-    gap: 0.5rem 1.25rem;
-    margin: 0;
-}
-
-.about-facts div {
-    display: contents;
-}
-
-.about-facts dt {
-    color: var(--text-muted);
-    font-weight: 400;
-}
-
-.about-facts dd {
-    margin: 0;
-    min-width: 0;
-}
-
-.about-facts a {
-    color: var(--accent);
-    text-decoration: none;
-}
-
-.about-facts a:hover {
-    color: var(--accent-hover);
-}
-
-.about-facts-separator {
-    color: var(--text-faint);
-}
-
-/*
- * 404: the brand's moon, risen and full, with a cloud drifting across it, as
- * in the 7.1 event scenes. One sentence says nothing is here; one link leads
- * home. The cloud is cut from the page colour and outlined in the moon's.
- */
-.error-page-shell {
-    align-self: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    max-width: 680px;
-    padding-block: 2rem 4rem;
-    text-align: center;
-}
-
-.error-scene {
-    position: relative;
-    width: 15rem;
-    height: 10.5rem;
-    margin-bottom: 2.25rem;
-}
-
-.error-moon {
-    position: absolute;
-    top: 0.75rem;
-    left: 50%;
-    width: 8.5rem;
-    height: 8.5rem;
-    margin-left: -4.25rem;
-    border-radius: 50%;
-    background: var(--moon-disc);
-    outline: 1px solid var(--moon-ring);
-    outline-offset: 0.6rem;
-    box-shadow:
-        0 0 1.5rem 0.25rem var(--moon-glow),
-        0 0 4rem 2rem var(--moon-halo);
-}
-
-.error-cloud {
-    position: absolute;
-    right: -0.5rem;
-    bottom: 0;
-    width: 12rem;
-    fill: var(--bg);
-    stroke: var(--moon);
-    stroke-width: 1.6;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-}
-
-.error-cloud-curl {
-    fill: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .error-cloud {
-        animation: error-cloud-drift 14s ease-in-out infinite alternate;
-    }
-}
-
-@keyframes error-cloud-drift {
-    from {
-        transform: translateX(0.6rem);
-    }
-
-    to {
-        transform: translateX(-1.4rem);
-    }
-}
-
-.error-heading {
-    margin: 0 0 0.6rem;
-    font-size: 1.75rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-.error-body {
-    margin: 0 0 1.5rem;
-    color: var(--text-muted);
-}
-
-.error-home-link {
-    color: var(--accent);
-    text-decoration: none;
-}
-
-.error-home-link:hover {
-    color: var(--accent-hover);
-}
-
-/* The owner's own words for getting lost, kept small: a joke, not a message. */
-.error-launch {
-    margin: 3rem 0 0;
-    color: var(--text-faint);
-    font-size: 0.85rem;
-}
-
-.error-home-link:focus-visible,
-.about-site-term:focus-visible,
-.about-facts a:focus-visible {
-    outline: 2px solid var(--current);
-    outline-offset: 2px;
 }
 
 @media (max-width: 640px) {
@@ -598,12 +385,6 @@ body {
     content: "";
     position: absolute;
     inset: calc((var(--nav-control-height) - 44px) / 2 - 1px) 0;
-}
-
-.site-nav-toggle:focus-visible,
-.site-nav-dropdown a:focus-visible {
-    outline: 2px solid var(--current);
-    outline-offset: 2px;
 }
 
 .site-nav-dropdown {
@@ -675,16 +456,6 @@ body {
         height: auto;
         min-height: 88vh;
         padding-top: 0.75rem;
-    }
-
-    .about-page-shell {
-        gap: 2rem;
-        padding-top: 0.75rem;
-    }
-
-    .about-name,
-    .error-heading {
-        font-size: 1.5rem;
     }
 }
 

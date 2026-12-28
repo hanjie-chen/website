@@ -85,6 +85,10 @@
 <title>{{ view_title(current_folder) }}</title>
 {% endblock%}
 
+{% block extra_styles %}
+<link rel="stylesheet" href="{{ asset_url('css/docs-shell.css') }}">
+{% endblock %}
+
 <!-- Navbar -->
 {% block navbar%}
 {% set active_page = "notes" %}

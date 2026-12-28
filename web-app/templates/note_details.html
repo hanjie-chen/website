@@ -26,6 +26,12 @@
 {% endblock %}
 
 {% block extra_styles %}
+<link rel="stylesheet" href="{{ asset_url('css/docs-shell.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/article-details.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/blockquote.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/title.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/md-css/pygment-style.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/md-css/md-code-custom.css') }}">
 <link rel="stylesheet" href="{{ asset_url('vendor/katex/katex.min.css') }}">
 {% endblock %}
 
@@ -47,24 +53,24 @@
                     {% if breadcrumbs or shown_date %}
                     <div class="article-meta">
                         {% if breadcrumbs %}
-                        <nav class="docs-breadcrumb" aria-label="Breadcrumb">
+                        <nav class="notes-trail" aria-label="Breadcrumb">
                             {# Phones fold the levels before trail_start into a link to the last of them. #}
                             {% if trail_start %}
                             {% set folded = breadcrumbs[trail_start - 1] %}
-                            <a href="{{ folded.url }}" class="docs-breadcrumb-link is-fold" aria-label="{{ folded.label }}">…</a>
-                            <span class="docs-breadcrumb-separator is-fold" aria-hidden="true">/</span>
+                            <a href="{{ folded.url }}" class="notes-trail-link is-fold" aria-label="{{ folded.label }}">…</a>
+                            <span class="notes-trail-separator is-fold" aria-hidden="true">/</span>
                             {% endif %}
                             {% for crumb in breadcrumbs %}
                             {% set folded_class = " is-folded" if loop.index0 < trail_start else "" %}
-                            <a href="{{ crumb.url }}" class="docs-breadcrumb-link{{ folded_class }}">{{ crumb.label }}</a>
+                            <a href="{{ crumb.url }}" class="notes-trail-link{{ folded_class }}">{{ crumb.label }}</a>
                             {% if not loop.last %}
-                            <span class="docs-breadcrumb-separator{{ folded_class }}" aria-hidden="true">/</span>
+                            <span class="notes-trail-separator{{ folded_class }}" aria-hidden="true">/</span>
                             {% endif %}
                             {% endfor %}
                         </nav>
                         {% endif %}
                         {% if breadcrumbs and shown_date %}
-                        <span class="docs-breadcrumb-separator" aria-hidden="true">·</span>
+                        <span class="notes-trail-separator" aria-hidden="true">·</span>
                         {% endif %}
                         {% if shown_date %}
                         <span>
@@ -121,6 +127,8 @@
 {% endblock %}
 
 {% block script %}
+<script src="{{ asset_url('code-copy.js') }}"></script>
+<script src="{{ asset_url('article-toc.js') }}"></script>
 <script src="{{ asset_url('reading-topbar.js') }}"></script>
 <script src="{{ asset_url('article-image-preview.js') }}"></script>
 <script src="{{ asset_url('vendor/katex/katex.min.js') }}"></script>

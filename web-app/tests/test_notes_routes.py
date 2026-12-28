@@ -266,7 +266,7 @@ def test_index_and_folders_share_one_heading_line(client, app):
         "/zh/notes/category/tests/infra",
     ]
     assert line.select_one("h1.notes-title").get_text(strip=True) == "terraform"
-    assert folder.select("nav.docs-breadcrumb") == []
+    assert len(folder.select("nav.notes-trail")) == 1
 
 
 def test_english_folder_count_uses_singular_for_one_note(client, app):
@@ -456,7 +456,7 @@ def test_view_note_leaves_category_browsing_to_breadcrumbs(client, app):
     assert response.status_code == 200
     assert "docs-tree" not in body
     assert "Sibling Note" not in body
-    trail = BeautifulSoup(body, "html.parser").select_one("nav.docs-breadcrumb")
+    trail = BeautifulSoup(body, "html.parser").select_one("nav.notes-trail")
     assert [link["href"] for link in trail.select("a")][-1] == (
         "/zh/notes/category/tests/shared"
     )
@@ -496,7 +496,7 @@ def test_view_note_folds_a_long_trail_for_phones(client, app):
         _write_html(note, "<p>Deep</p>")
 
     body = client.get(f"/zh/notes/{note.id}").get_data(as_text=True)
-    trail = BeautifulSoup(body, "html.parser").select_one("nav.docs-breadcrumb")
+    trail = BeautifulSoup(body, "html.parser").select_one("nav.notes-trail")
 
     fold = trail.select_one("a.is-fold")
     assert fold["href"] == "/zh/notes/category/devops/docker-learn/03-images"

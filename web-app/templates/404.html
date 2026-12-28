@@ -6,6 +6,11 @@
 {% endblock %}
 
 
+{% block extra_styles %}
+<link rel="stylesheet" href="{{ asset_url('css/error.css') }}">
+{% endblock %}
+
+
 {% block navbar%}
 {% set active_page = None %}
 {% include "_site_topbar.html" %}

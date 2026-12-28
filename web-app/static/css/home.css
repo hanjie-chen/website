@@ -96,8 +96,6 @@
 
 .home a:focus-visible {
     border-radius: 4px;
-    outline: 2px solid var(--current);
-    outline-offset: 2px;
 }
 
 /* Brief: something to read once. It grows quiet after it has been opened. */

@@ -35,9 +35,6 @@
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: 0;
-}
-
-.docs-sidebar-title {
   padding-inline: 1rem;
 }
 
@@ -121,36 +118,39 @@
   transform: none;
 }
 
+/* Inside the link: the scrolling column would cut off a ring around it. */
 .docs-tree-link:focus-visible {
-  outline: 2px solid var(--current);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
-/* The trail is navigation, so it stays neutral like the top bar; long trails wrap. */
-.docs-breadcrumb {
+/* The folders above a title, on a folder page and in a note. The trail is navigation,
+   so it stays neutral like the top bar; long trails wrap. */
+.notes-trail {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: inherit;
+  align-items: baseline;
+  gap: 0.2rem 0.45rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
-.docs-breadcrumb .is-fold {
+.notes-trail .is-fold {
   display: none;
 }
 
 /* Scoped to the trail so prose link styles inside .article-body do not apply. */
-.docs-breadcrumb .docs-breadcrumb-link {
+.notes-trail .notes-trail-link {
   border: 0;
   color: var(--text-subtle);
   text-decoration: none;
   transition: color 0.2s ease;
 }
 
-.docs-breadcrumb .docs-breadcrumb-link:hover {
+.notes-trail .notes-trail-link:hover {
   color: var(--text-strong);
 }
 
-.docs-breadcrumb-separator {
+.notes-trail-separator {
   color: var(--text-faint);
 }
 
@@ -200,34 +200,6 @@
 /* Focused by script after a folder opens, only so the keyboard goes on from there. */
 .notes-title[tabindex="-1"]:focus {
   outline: none;
-}
-
-.notes-trail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.45rem;
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-
-.notes-trail-link {
-  color: var(--text-subtle);
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-
-.notes-trail-link:hover {
-  color: var(--text-strong);
-}
-
-.notes-trail-link:focus-visible {
-  outline: 2px solid var(--current);
-  outline-offset: 2px;
-}
-
-.notes-trail-separator {
-  color: var(--text-faint);
 }
 
 /* A top line closes the list, so its label sits on the list rather than above it. */
@@ -305,11 +277,6 @@
   transform: none;
 }
 
-.notes-row:focus-visible {
-  outline: 2px solid var(--current);
-  outline-offset: 2px;
-}
-
 .notes-folder-mark {
   color: var(--text-faint);
 }
@@ -357,11 +324,6 @@
 
 .notes-directory-disclosure summary:hover {
   color: var(--text-strong);
-}
-
-.notes-directory-disclosure summary:focus-visible {
-  outline: 2px solid var(--current);
-  outline-offset: 2px;
 }
 
 .notes-directory-disclosure nav {
@@ -416,21 +378,21 @@
   /* One line on phones: the server picks the levels that fit, and a folder name
      too long for the line on its own is cut short. */
   .article-meta,
-  .docs-breadcrumb {
+  .article-meta .notes-trail {
     flex-wrap: nowrap;
     min-width: 0;
     white-space: nowrap;
   }
 
-  .docs-breadcrumb .is-fold {
+  .notes-trail .is-fold {
     display: inline;
   }
 
-  .docs-breadcrumb .is-folded {
+  .notes-trail .is-folded {
     display: none;
   }
 
-  .docs-breadcrumb .docs-breadcrumb-link:last-child {
+  .article-meta .notes-trail-link:last-child {
     overflow: hidden;
     text-overflow: ellipsis;
   }

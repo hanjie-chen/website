@@ -309,6 +309,8 @@ The site uses no CSS or JavaScript framework. [base.html](templates/base.html) a
 
 - Use the color tokens of [theme.css](static/css/theme.css) instead of literals; a
   test enforces this.
+- [base.html](templates/base.html) loads only what every page needs. A page adds its
+  own styles and scripts in its `extra_styles` and `script` blocks.
 - Lay out pages with grid or flexbox in the component's stylesheet, not utility
   classes. `--page-gutter` in [style.css](static/css/style.css) is the one side
   margin; page shells add none of their own.

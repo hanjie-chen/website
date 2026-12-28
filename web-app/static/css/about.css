@@ -1,0 +1,104 @@
+/*
+ * About: the site's outward window, read in one narrow column. The name takes
+ * the size and place of the homepage's greeting.
+ */
+.about-page-shell {
+    width: 100%;
+    max-width: 680px;
+    display: grid;
+    align-content: start;
+    gap: 2.5rem;
+    padding-top: 1.5rem;
+}
+
+.about-header {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.about-name {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.about-tagline {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.about-lead {
+    margin: 0 0 1.25rem;
+    color: var(--text);
+    font-size: 1.05rem;
+    font-weight: 500;
+    line-height: 1.6;
+}
+
+.about-site-list {
+    display: grid;
+    gap: 1.1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    line-height: 1.7;
+}
+
+.about-site-term {
+    color: var(--text-strong);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.about-site-term:hover {
+    color: var(--accent-hover);
+}
+
+/* Source and email: a label column and its links, quieter than the text above. */
+.about-facts {
+    display: grid;
+    /* Labels share one column as wide as the longest, so the links line up. */
+    grid-template-columns: max-content 1fr;
+    gap: 0.5rem 1.25rem;
+    margin: 0;
+}
+
+.about-facts div {
+    display: contents;
+}
+
+.about-facts dt {
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+.about-facts dd {
+    margin: 0;
+    min-width: 0;
+}
+
+.about-facts a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.about-facts a:hover {
+    color: var(--accent-hover);
+}
+
+.about-facts-separator {
+    color: var(--text-faint);
+}
+
+@media (max-width: 768px) {
+    .about-page-shell {
+        gap: 2rem;
+        padding-top: 0.75rem;
+    }
+
+    .about-name {
+        font-size: 1.5rem;
+    }
+}

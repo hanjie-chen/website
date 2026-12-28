@@ -31,11 +31,6 @@
     background: var(--surface-pill);
 }
 
-.brief-date-row a.brief-date-step:focus-visible {
-    outline: 2px solid var(--current);
-    outline-offset: 2px;
-}
-
 /* The steps show only their chevron here; the folded days name every date. */
 .brief-date-row .brief-date-step-label {
     display: none;
@@ -62,11 +57,6 @@
 .brief-days summary:hover,
 .brief-days summary:focus-visible {
     background: var(--surface-pill);
-}
-
-.brief-days summary:focus-visible {
-    outline: 2px solid var(--current);
-    outline-offset: 2px;
 }
 
 .brief-days summary .brief-details-chevron {
@@ -134,11 +124,6 @@ a.brief-day:focus-visible {
     background: var(--surface-pill);
 }
 
-a.brief-day:focus-visible {
-    outline: 2px solid var(--current);
-    outline-offset: 2px;
-}
-
 .brief-day.is-missing {
     color: var(--text-faint);
 }
@@ -184,11 +169,6 @@ a.brief-day:focus-visible {
 a.brief-date-step:hover,
 a.brief-date-step:focus-visible {
     color: var(--text-strong);
-}
-
-.brief-dock-date:focus-visible {
-    outline: 2px solid var(--current);
-    outline-offset: 2px;
 }
 
 /* Top-bar dock: hidden until the hero date scrolls under the bar. */
@@ -489,7 +469,6 @@ a.brief-date-step:focus-visible {
 
 .brief-story-title:focus-visible,
 .brief-item-meta a:focus-visible {
-    outline: 2px solid var(--current);
     outline-offset: 4px;
 }
 
@@ -562,11 +541,6 @@ a.brief-date-step:focus-visible {
 .brief-details summary:focus-visible {
     color: var(--current);
     background: var(--current-wash);
-}
-
-.brief-details summary:focus-visible {
-    outline: 2px solid var(--current);
-    outline-offset: 2px;
 }
 
 .brief-details-chevron {

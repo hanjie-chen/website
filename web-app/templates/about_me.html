@@ -6,6 +6,11 @@
 {% endblock %}
 
 
+{% block extra_styles %}
+<link rel="stylesheet" href="{{ asset_url('css/about.css') }}">
+{% endblock %}
+
+
 {% block navbar%}
 {% set active_page = "about" %}
 {% include "_site_topbar.html" %}
