@@ -9,6 +9,7 @@
 
 - This is a personal project. Backward compatibility is not required, and breaking changes are acceptable. Remove superseded code instead of keeping compatibility layers, and update affected callers and configuration within the task's scope.
 - Prefer the simplest solution that fully addresses the problem and related cases within the current requirements. Do not optimize for the smallest diff or add abstractions for hypothetical needs.
+- Evaluate edge cases by their likelihood, impact, and the complexity of handling them. Accept low-risk edge cases when handling them would add disproportionate complexity. Keep the normal flow simple and easy to understand.
 - Treat existing implementation choices as revisable, not as requirements. Preserve explicit user constraints.
 
 ## Route Changes
