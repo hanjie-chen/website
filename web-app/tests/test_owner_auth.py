@@ -205,7 +205,7 @@ def test_platform_session(client, key, clock):
     for attr in (
         "HttpOnly",
         "Secure",
-        "SameSite=Strict",
+        "SameSite=Lax",
         "Path=/",
         "Max-Age=7776000",
     ):

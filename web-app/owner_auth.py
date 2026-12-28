@@ -34,10 +34,11 @@ from webauthn.helpers.structs import (
 auth = Blueprint("auth", __name__, url_prefix="/auth")
 DAY = 86400
 FLOW_TTL = 300
-# Site-wide, because Nginx also checks the session in front of the log panel.
+# Site-wide, because Nginx also checks the session in front of the log panel. Lax,
+# because browsers drop a Strict cookie when another site or app opens a page here.
 SESSION = "__Host-owner"
 FLOW = "__Host-ceremony"
-COOKIE = {"secure": True, "httponly": True, "samesite": "Strict", "path": "/"}
+COOKIE = {"secure": True, "httponly": True, "samesite": "Lax", "path": "/"}
 UV = UserVerificationRequirement.REQUIRED
 
 

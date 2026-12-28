@@ -136,7 +136,9 @@ If registration is interrupted and you cannot sign in, run
 A valid session read refreshes activity and returns the owner's key names and
 creation dates. Keep `/auth/*` out of shared caches. Responses use
 `private, no-store`. Auth cookies are host-only, Secure, HttpOnly and
-SameSite=Strict. They are sent to the whole site because Nginx passes them to
+SameSite=Lax, so the owner stays signed in when a link elsewhere opens a page;
+cross-site POST and embedded requests still go without them, so a GET must never
+change anything that matters. They are sent to the whole site because Nginx passes them to
 `GET /auth/owner` to guard the
 [log panel](../nginx-modsecurity/README.md#security-notes): it answers `204` to the
 signed-in owner, `401` to anyone else, and also refreshes activity. Future private data must require a verified
