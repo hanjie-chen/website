@@ -62,7 +62,10 @@ Deployment and rollback reload Nginx with
 `docker compose exec -T nginx-modsecurity nginx -s reload`. This refreshes the
 active configuration without marking the container as manually stopped in
 Docker, preserving automatic startup under its `unless-stopped` restart policy.
-Deployment falls back to a container restart if the reload command fails.
+Deployment falls back to a container restart if the reload command fails. When
+applying Compose has just replaced the Nginx container, for example for a new
+image, it already starts with the current configuration, so deployment leaves it
+alone.
 
 A reload does not pick up changes to the mounted site template or CRS exclusions:
 the image renders the template only when the container starts, and Compose does

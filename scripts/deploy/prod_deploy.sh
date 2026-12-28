@@ -25,6 +25,11 @@ running_image_ref() {
   docker inspect "${container_id}" --format '{{.Config.Image}}'
 }
 
+nginx_container_id() {
+  docker compose ps -q nginx-modsecurity 2>/dev/null || true
+}
+
+previous_nginx_container="$(nginx_container_id)"
 previous_nginx_image="$(running_image_ref nginx-modsecurity)"
 previous_dozzle_image="$(running_image_ref dozzle)"
 
@@ -100,7 +105,12 @@ nginx_config_changed() {
   return 1
 }
 
-if nginx_config_changed; then
+if [[ "$(nginx_container_id)" != "${previous_nginx_container}" ]]; then
+  # Compose has just replaced it, after web-app, so it starts with the current
+  # configuration and addresses. A reload would come before nginx is up, fail,
+  # and end in a needless restart that interrupts the site.
+  echo "[deploy] nginx-modsecurity is new; no reload needed."
+elif nginx_config_changed; then
   echo "[deploy] Recreating nginx-modsecurity with its new configuration..."
   if ! docker compose up -d --no-deps --force-recreate nginx-modsecurity; then
     fail_after_apply "Nginx recreation failed."
