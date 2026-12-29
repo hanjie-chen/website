@@ -342,12 +342,12 @@
     const commandStatus = command.querySelector("[data-command-status]");
     const commandGhost = command.querySelector("[data-command-ghost]");
     const commandName = () => commandInput.value.trim().replace(/^\//, "").toLowerCase();
-    // The only command: a typed beginning of it is enough, and the rest shows in muted text.
-    const matchesLogin = () => commandName() !== "" && "login".startsWith(commandName());
+    // Any typed beginning of a command is enough, and the rest shows in muted text.
+    const matchedCommand = () => commandName() && ["login", "exit"].find((name) => name.startsWith(commandName()));
     const renderCommand = () => {
       commandInput.style.setProperty("--typed", commandInput.value.length);
-      const complete = matchesLogin() && !/\s$/.test(commandInput.value);
-      commandGhost.textContent = complete ? "login".slice(commandName().length) : "";
+      const match = !/\s$/.test(commandInput.value) && matchedCommand();
+      commandGhost.textContent = match ? match.slice(commandName().length) : "";
     };
     // Closing returns focus to wherever the slash was pressed; from the page itself, nothing is focused.
     let returnFocus = null;
@@ -403,8 +403,15 @@
     });
     command.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (!matchesLogin()) {
+      const name = matchedCommand();
+      if (!name) {
         commandStatus.textContent = dialog.dataset.commandHint;
+        return;
+      }
+      if (name === "exit") {
+        // Without asking whether anyone is signed in: a failed answer must not pass for "no".
+        closeCommand(true);
+        signOut();
         return;
       }
       const typed = commandInput.value;

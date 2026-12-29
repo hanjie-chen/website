@@ -320,7 +320,8 @@
     color-scheme: dark;
 }
 
-body:has(.home-rest:not([open])) .navbar-custom {
+/* The command line lives in the bar, so typing a slash brings the bar back. */
+body:has(.home-rest:not([open])):not(:has(.site-command:not([hidden]))) .navbar-custom {
     display: none;
 }
 

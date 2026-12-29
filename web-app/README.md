@@ -96,8 +96,8 @@ not delete the last key.
 
 ### Sign-in and Session Lifetime
 
-- **Desktop:** type `/login` and press Enter. Any beginning of the command is
-  enough; Tab or the right arrow completes it.
+- **Desktop:** type `/login` and press Enter; `/exit` signs out at once. Any
+  beginning of a command is enough; Tab or the right arrow completes it.
 - **Touch:** hold the menu button for 550 ms (the settings button on wide
   screens), then tap **Sign in** on the Account row. On a narrow screen,
   Shift+Enter on the menu button does the same.
