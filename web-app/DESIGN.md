@@ -116,6 +116,9 @@ owner can do, such as writing down their own experience.
 - Opening a folder changes only the list. Every view starts with one large title
   in the same place.
 - While a note is read, the interface steps back and leaves the text and the moon.
+  We tried clouds, medallions, glows and background gradients from the Genshin
+  event art on these pages. They lost their appeal at the scale of a reading
+  interface, so the notes keep only the [accent colors and their roles](#color-and-themes).
 - Text stands apart by ink before marks: headings are stronger than prose, and only
   a `##` draws a line. Quotes, code blocks, images and tables each have one look
   of their own, so none can be taken for another.
@@ -146,6 +149,9 @@ the page.
 
 Pages should stay calm to read for long stretches, so most of each page uses
 quiet neutrals and personality lives in a small accent.
+Shapes follow Apple's restraint. Thin lines separate sections, a single chevron
+marks the current item, and spacing and alignment show where a group ends.
+
 [theme.css](static/css/theme.css) is the only place colors are defined, as
 role-named tokens.
 

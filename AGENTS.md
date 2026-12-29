@@ -39,3 +39,4 @@
 ## Git Workflow
 
 - Work directly on `main` by default. Create a branch or PR only when explicitly requested by the user.
+- Explain what changed and why in commit messages.
