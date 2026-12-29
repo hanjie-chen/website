@@ -13,27 +13,42 @@
 {% include "_site_topbar.html" %}
 {% endblock %}
 
-{# One page for everyone; signing in adds the server. See "Homepage" in DESIGN.md. #}
+{# One page for everyone; signing in adds the server, and a day whose evening, night
+   and morning are the owner's own. See "Homepage" in DESIGN.md. #}
 {% block main_content %}
+{% set report %}
+{# Her report: server-status.js says it once she has looked at the server. #}
+<p class="home-report" aria-live="polite" data-report
+    data-fine="{{ t('home.report.fine') }}"
+    data-one="{{ t('home.report.one') }}"
+    data-many="{{ t('home.report.many') }}"
+    data-memory="{{ t('home.report.memory') }}"
+    data-swap="{{ t('home.report.swap') }}"
+    data-disk="{{ t('home.report.disk') }}"
+    data-no-containers="{{ t('home.report.no_containers') }}"
+    data-no-server="{{ t('home.report.no_server') }}"></p>
+{% endset %}
 <div class="main-content">
-    <div class="home">
+    <div class="home" data-phase="{{ phase }}">
         <div class="home-top">
+            {% if phase == "night" %}<span class="home-moon" aria-hidden="true"></span>{% endif %}
             <h1 data-refresh="greeting">{{ greeting.text }}{% if owner %}{{ t("home.greeting.owner") }}{% endif %}</h1>
-            {% if owner %}
-            {# Her report: server-status.js says it once she has looked at the server. #}
-            <p class="home-report" aria-live="polite" data-report
-                data-fine="{{ t('home.report.fine') }}"
-                data-one="{{ t('home.report.one') }}"
-                data-many="{{ t('home.report.many') }}"
-                data-memory="{{ t('home.report.memory') }}"
-                data-swap="{{ t('home.report.swap') }}"
-                data-disk="{{ t('home.report.disk') }}"
-                data-no-containers="{{ t('home.report.no_containers') }}"
-                data-no-server="{{ t('home.report.no_server') }}"></p>
+            {% if phase in ("evening", "closing", "night") %}
+            <p>{{ t("home." ~ phase) }}</p>
+            {% elif owner and phase == "day" %}
+            {{ report }}
             {% endif %}
+            {% if phase != "night" %}
             <time datetime="{{ greeting.date }}" data-refresh="date">{{ greeting.date_label }}</time>
+            {% endif %}
         </div>
+        {# In the evening the owner comes first and the server second. Later, and in the morning, she keeps it to herself. #}
+        {% if phase == "evening" %}{{ report }}{% endif %}
 
+        {% if phase == "night" %}
+        <details class="home-rest">
+            <summary>{{ t("home.night.open") }}</summary>
+        {% endif %}
         {# brief-opened.js marks the section once this day's brief has been opened. #}
         <section class="home-sheet home-brief{% if brief and brief.older_label %} is-older{% endif %}" aria-labelledby="home-brief" data-refresh="brief"
             {%- if brief %} data-brief-day="{{ brief.date }}"{% endif %}>
@@ -100,6 +115,7 @@
             <ul class="home-containers" id="home-containers" data-containers></ul>
         </section>
         {% endif %}
+        {% if phase == "night" %}</details>{% endif %}
     </div>
 </div>
 {% endblock %}

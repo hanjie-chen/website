@@ -56,9 +56,11 @@ def _console_now() -> datetime:
     return datetime.now(BRIEF_TIMEZONE)
 
 
-def _console_greeting(now: datetime, lang: str) -> dict:
+def _console_greeting(now: datetime, lang: str, phase: str = "day") -> dict:
     """Return the homepage's opening line: a time-of-day greeting and the date."""
-    if 5 <= now.hour < 12:
+    if phase == "night":
+        period = "night"
+    elif 5 <= now.hour < 12:
         period = "morning"
     elif 12 <= now.hour < 18:
         period = "afternoon"
@@ -69,6 +71,18 @@ def _console_greeting(now: datetime, lang: str) -> dict:
         "date": now.date().isoformat(),
         "date_label": format_day(now.date(), lang),
     }
+
+
+def _owner_phase(now: datetime) -> str:
+    """Return the part of the owner's day, which decides what the homepage puts first."""
+    clock = (now.hour, now.minute)
+    if clock < (5, 0) or clock >= (22, 0):
+        return "night"
+    if clock < (10, 0):
+        return "morning"
+    if clock < (18, 30):
+        return "day"
+    return "evening" if clock < (21, 30) else "closing"
 
 
 @site.app_context_processor
@@ -137,10 +151,12 @@ def index(lang):
     now = _console_now()
     brief = load_current_brief(current_app.config["DAILY_BRIEF_DATA_DIRECTORY"])
     owner = owner_signed_in()
+    phase = _owner_phase(now) if owner else "day"
     page = render_template(
         "index.html",
         current_lang=current_lang,
-        greeting=_console_greeting(now, current_lang),
+        greeting=_console_greeting(now, current_lang, phase),
+        phase=phase,
         brief=brief_glance(brief, now.date(), current_lang),
         owner=owner,
         container_count=len(CONTAINERS),

@@ -9,6 +9,7 @@
     [...document.querySelectorAll("[data-refresh]")].map((part) => [part.dataset.refresh, part.outerHTML]),
   );
   const isOwners = (page) => Boolean(page.querySelector("[data-server]"));
+  const phase = (page) => page.querySelector(".home")?.dataset.phase;
   let timer;
   let loading = false;
 
@@ -30,8 +31,8 @@
   }
 
   function update(page) {
-    // Signed in or out in another tab: the page has other parts now.
-    if (isOwners(page) !== isOwners(document)) {
+    // Signed in or out in another tab, or another part of the day began: the page has other parts now.
+    if (isOwners(page) !== isOwners(document) || phase(page) !== phase(document)) {
       location.reload();
       return;
     }

@@ -9,7 +9,9 @@
   const list = server.querySelector("[data-containers]");
   const status = server.querySelector("[data-server-status]");
   const swap = server.querySelector("[data-swap]");
+  // From late evening until mid-morning the page has no report: she keeps it to herself.
   const report = document.querySelector("[data-report]");
+  const words = report?.dataset ?? {};
   const parts = new Map();
   const free = document.createElement("i");
   let lastCpu;
@@ -55,6 +57,7 @@
   }
 
   function say(sentence, isProblem = false) {
+    if (!report) return;
     // An unchanged sentence stays untouched, so a screen reader hears it once.
     if (report.textContent !== sentence) report.textContent = sentence;
     report.classList.toggle("is-problem", isProblem);
@@ -62,9 +65,10 @@
 
   // Everything amber on the server sheet is a problem here, and the other way round.
   function sayProblems(problems) {
-    if (!problems.length) return say(report.dataset.fine);
-    if (problems.length > 1) return say(report.dataset.many.replace("{count}", problems.length), true);
-    return say(report.dataset.one.replace("{what}", problems[0]), true);
+    if (!report) return;
+    if (!problems.length) return say(words.fine);
+    if (problems.length > 1) return say(words.many.replace("{count}", problems.length), true);
+    return say(words.one.replace("{what}", problems[0]), true);
   }
 
   // A figure and its label turn amber together.
@@ -113,9 +117,9 @@
     diskFigure.textContent = percent(disk.used, disk.total);
     const memoryUsed = memory.total - memory.available;
     if (checkShare(availableFigure.parentElement, memoryUsed, memory.total, 0.9)) {
-      problems.push(report.dataset.memory);
+      problems.push(words.memory);
     }
-    if (checkShare(diskFigure.parentElement, disk.used, disk.total, 0.9)) problems.push(report.dataset.disk);
+    if (checkShare(diskFigure.parentElement, disk.used, disk.total, 0.9)) problems.push(words.disk);
     // A share of time needs two readings; the second one follows shortly.
     if (lastCpu && cpu.total > lastCpu.total) {
       server.querySelector("[data-cpu]").textContent =
@@ -124,7 +128,7 @@
     lastCpu = cpu;
     // Some swap in use is normal; it is worth a word once half of it is gone.
     swap.hidden = !checkShare(swap, memory.swap_used, memory.swap_total, 0.5);
-    if (!swap.hidden) problems.push(report.dataset.swap);
+    if (!swap.hidden) problems.push(words.swap);
     swap.querySelector("b").textContent = percent(memory.swap_used, memory.swap_total || 1);
 
     const held = containers ? showContainers(containers, problems) : forgetContainers();
@@ -143,7 +147,7 @@
     }
     // Without the containers she cannot say that all is well.
     if (containers || problems.length) sayProblems(problems);
-    else say(report.dataset.noContainers);
+    else say(words.noContainers);
     status.textContent = containers ? "" : server.dataset.noContainers;
     server.classList.remove("is-stale");
   }
@@ -164,7 +168,7 @@
       if (!lastCpu) next = 1000;
       show(await response.json());
     } catch {
-      say(report.dataset.noServer);
+      say(words.noServer);
       status.textContent = server.dataset.stale;
       server.classList.add("is-stale");
     } finally {

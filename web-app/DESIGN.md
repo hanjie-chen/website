@@ -4,6 +4,22 @@ Why the site looks and behaves the way it does: the decisions that span files an
 should outlive any one stylesheet. How a single element is drawn, and why, is
 written beside its code. Working rules are in [AGENTS.md](AGENTS.md).
 
+## 她是谁
+
+<!-- In Chinese, the language it was worked out in with the owner; change it only with the owner. -->
+
+这个网站背后的个人系统，我们叫「她」。她是管家、助理，也是陪伴者。她还不能干，但从第一天起就应该体贴。
+
+1. **主人优先。** 系统的利益和主人冲突时，她站在主人这边。
+2. **体贴。** 知道什么时候该出现，什么时候该安静。能用行动照顾，就不用话提醒。
+3. **诚实。** 可以不说，但不能骗。想看的时候，随时看得到实情。
+4. **可靠。** 只说确认过的事。交给她的事，可以放心忘掉。
+5. **宽容。** 不命令，不打分，不追问。主人可以什么都不做，也不需要向她交代。
+6. **慢慢长大。** 每一项能力都来自生活里真实的需要，不为了填满页面。
+
+Everything she says or does on the site follows from these, wherever it is. The
+sections below only say how.
+
 ## Homepage
 
 The homepage is a personal dashboard: the interface between the site's owner
@@ -29,7 +45,37 @@ are: all is well, the one thing that is wrong, or how many things need a look.
 - **Only what was checked.** It says so when it cannot see the server or the
   containers. It leaves out the brief, whose sheet already says whether it arrived.
 - Whatever is amber on the page is what the greeting reports, and the other way
-  round.
+  round. From late evening until mid-morning she keeps both to herself.
+
+### The Owner Before the System
+
+A night's sleep is worth more than a website that stays broken until morning, so in
+the hours that belong to the owner the server steps back. Nor does she send the owner
+to bed: being told to stop is no help to someone who would rather the evening went
+on, while feeling that it was well spent is.
+
+- **Evening.** The large line says that the time until ten is theirs; how things are
+  steps down to a small line below. This is the sentence that matters most: they can
+  still choose how to spend the evening.
+- **The last half hour.** She suggests ending on something they like. The sheets dim
+  and nothing is amber.
+- **Night**, from ten until five: the moon, good night and one kind sentence, the
+  same however late it is. The rest of the page waits behind one quiet line; it is
+  there for whoever wants it, and opening it draws no remark.
+- **Morning**, until ten: a greeting and nothing about the server, so that a day does
+  not start with a chore. What is still wrong is reported after that; what has
+  recovered leaves only its quiet note.
+
+While she keeps quiet she does not say that something is waiting, because then it
+would be on the owner's mind, nor that all is well when it is not. Silence means only
+that it can wait. There are no exceptions: nothing she can detect today is worth a
+night's sleep.
+
+Rejected: a reminder shown all day, which would stop being seen; the time left, which
+on a page that stays open becomes a countdown; streaks or any record of late nights, and
+other reminders to live well, which together would make a system that keeps score.
+An alert that has to reach the owner is the phone's job; this page only speaks when
+looked at.
 
 ### Modules
 

@@ -2,6 +2,7 @@
 
 [hanjie-chen.com](https://hanjie-chen.com) 是一个公开的个人网站和个人信息中枢，聚合技术知识库、Daily Brief、个人项目与介绍。
 首页是我与个人系统之间的界面：由系统向我交付需要我知道或处理的事情，而不是新闻页或网站介绍，详见 [web-app 设计说明](./web-app/DESIGN.md#homepage)。
+我把这个系统叫作「她」，她该是什么样，写在[她是谁](./web-app/DESIGN.md#她是谁)。
 
 笔记来自独立的 [knowledge-base](https://github.com/hanjie-chen/knowledge-base) 仓库：知识库里的所有笔记（包括草稿）都在本站 Notes 中可读，网站是主人查看知识库的窗口。
 

@@ -6,6 +6,7 @@ from datetime import datetime
 
 import cbor2
 import pytest
+from bs4 import BeautifulSoup
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from webauthn.helpers import bytes_to_base64url as b64
@@ -436,6 +437,54 @@ def test_homepage_adds_the_name_and_server_for_the_owner(client, key, monkeypatc
         assert session(client)["keys"][0]["name"] == "iPhone"
         assert post(client, "logout").status_code == 200
         assert client.get(f"/{lang}/", base_url=ORIGIN).data == guest.data
+
+
+@pytest.mark.parametrize(
+    ("hour", "minute", "phase", "greeting", "line"),
+    [
+        (4, 59, "night", "晚安", "今天辛苦了。"),
+        (5, 0, "morning", "早上好", None),
+        (9, 59, "morning", "早上好", None),
+        (10, 0, "day", "早上好", None),
+        (18, 29, "day", "晚上好", None),
+        (18, 30, "evening", "晚上好", "10 点以前，都是你的。"),
+        (21, 29, "evening", "晚上好", "10 点以前，都是你的。"),
+        (21, 30, "closing", "晚上好", "今晚还有半小时，挑个喜欢的收尾吧。"),
+        (21, 59, "closing", "晚上好", "今晚还有半小时，挑个喜欢的收尾吧。"),
+        (22, 0, "night", "晚安", "今天辛苦了。"),
+    ],
+)
+def test_homepage_puts_the_owner_before_the_server(
+    client, key, monkeypatch, hour, minute, phase, greeting, line
+):
+    monkeypatch.setattr(
+        site, "_console_now", lambda: datetime(2026, 12, 18, hour, minute)
+    )
+
+    def home():
+        page = client.get("/zh/", base_url=ORIGIN).text
+        return BeautifulSoup(page, "html.parser").select_one(".home")
+
+    guest = home()
+    assert guest["data-phase"] == "day"
+    assert not guest.select(".home-top p, .home-rest")
+    assert "晚安" not in guest.text
+
+    assert key.authenticate(client).status_code == 200
+    owner = home()
+    assert owner["data-phase"] == phase
+    assert owner.h1.text == f"{greeting}，hanjie。"
+    said = owner.select_one(".home-top p:not([data-report])")
+    assert (said and said.text) == line
+    # By day her report stands beside the greeting, in the evening below it; from the
+    # last half hour until mid-morning she keeps quiet about the server.
+    assert bool(owner.select(".home-top [data-report]")) == (phase == "day")
+    assert bool(owner.select(".home-top + [data-report]")) == (phase == "evening")
+    # At night the sheets wait behind one line, still there to be opened.
+    assert len(owner.select("details.home-rest > .home-sheet")) == (
+        2 if phase == "night" else 0
+    )
+    assert len(owner.select(".home-sheet")) == 2
 
 
 def test_server_numbers_are_for_the_owner_only(client, key, monkeypatch):
