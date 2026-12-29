@@ -4,6 +4,7 @@
 
 - Start with the root `README.md` and read the applicable `AGENTS.md` files on the path from the repository root to the target files before planning changes or editing.
 - Before planning or making non-trivial changes in a subsystem, read its nearest `README.md`.
+- Before giving the personal system ("she") a new ability, or changing what she says, does or brings to the owner's attention, read `docs/personal-dashboard.md` and follow it, in any subsystem. Technical fixes and maintenance do not need it.
 
 ## Design Principles
 
@@ -20,6 +21,7 @@
 
 - Keep the root `README.md` concise, covering the repository overview and security and operations summaries. Use subsystem `README.md` files for subsystem-specific behavior and details.
 - Write the root `README.md` in Chinese, using English technical terms when clearer; write `AGENTS.md` and subsystem `README.md` files in English by default.
+- `docs/personal-dashboard.md` is the owner's own statement of what this project is for. It is in Chinese and in their voice; change it only together with the owner. Keep it free of implementation details, schedules and private matters.
 - Update the relevant README files in the same change when their descriptions would otherwise become outdated.
 
 ## Verification

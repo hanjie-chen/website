@@ -4,21 +4,9 @@ Why the site looks and behaves the way it does: the decisions that span files an
 should outlive any one stylesheet. How a single element is drawn, and why, is
 written beside its code. Working rules are in [AGENTS.md](AGENTS.md).
 
-## 她是谁
-
-<!-- In Chinese, the language it was worked out in with the owner; change it only with the owner. -->
-
-这个网站背后的个人系统，我们叫「她」。她是管家、助理，也是陪伴者。她还不能干，但从第一天起就应该体贴。
-
-1. **主人优先。** 系统的利益和主人冲突时，她站在主人这边。
-2. **体贴。** 知道什么时候该出现，什么时候该安静。能用行动照顾，就不用话提醒。
-3. **诚实。** 可以不说，但不能骗。想看的时候，随时看得到实情。
-4. **可靠。** 只说确认过的事。交给她的事，可以放心忘掉。
-5. **宽容。** 不命令，不打分，不追问。主人可以什么都不做，也不需要向她交代。
-6. **慢慢长大。** 每一项能力都来自生活里真实的需要，不为了填满页面。
-
-Everything she says or does on the site follows from these, wherever it is. The
-sections below only say how.
+Who "she" is, what she is for and how she treats the owner is settled in
+[docs/personal-dashboard.md](../docs/personal-dashboard.md). This file only says how
+the site follows from it.
 
 ## Homepage
 
