@@ -409,7 +409,10 @@ def test_homepage_adds_the_name_and_server_for_the_owner(client, key, monkeypatc
         ]
 
     monkeypatch.setattr(site, "_console_now", lambda: datetime(2026, 12, 18, 10))
-    for lang, greeting in (("zh", "早上好，hanjie。"), ("en", "Good morning, hanjie.")):
+    for lang, greeting, containers in (
+        ("zh", "早上好，hanjie。", "4 个容器"),
+        ("en", "Good morning, hanjie.", "4 containers"),
+    ):
         guest = client.get(f"/{lang}/", base_url=ORIGIN)
         assert "data-server" not in guest.text
         assert "hanjie.</h1>" not in guest.text and "hanjie。</h1>" not in guest.text
@@ -420,6 +423,7 @@ def test_homepage_adds_the_name_and_server_for_the_owner(client, key, monkeypatc
         assert f">{greeting}</h1>" in owner.text
         assert "data-server" in owner.text
         assert "data-report" in owner.text
+        assert f">{containers}</button>" in owner.text
         # Both read the same brief.
         assert brief_of(owner) == brief_of(guest)
         for page in (guest, owner):

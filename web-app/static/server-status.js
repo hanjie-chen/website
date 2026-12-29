@@ -185,6 +185,11 @@
   });
   list.addEventListener("pointerleave", () => focusPart());
 
+  const toggle = server.querySelector("[data-containers-toggle]");
+  toggle.addEventListener("click", () => {
+    toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+  });
+
   document.addEventListener("visibilitychange", refresh);
   refresh();
 })();

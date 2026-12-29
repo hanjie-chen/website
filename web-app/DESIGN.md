@@ -50,6 +50,20 @@ Each component keeps its place whatever its state; something that needs
 attention turns amber where it stands and never moves. Each kind of thing has a
 sheet of its own; several of one kind, such as two servers, share a sheet.
 
+### On Phones
+
+A phone gets less, not the same content squeezed: what a PC shows at a glance
+wraps into a tangle there, and the page no longer fits one screen.
+
+- The brief shows only its first title, in full. Two titles were tried: on one
+  line each, most lost the words that tell what they are about, and on two lines
+  a third still did. The count beside the heading says there is more.
+- The containers fold behind their count, because the greeting has already said
+  whether they are fine. One with something to say, a problem or a recent
+  restart, shows without being asked for.
+
+### Left Out
+
 Considered and left out, because the owner either does not need them or knows
 them already: visitor statistics, a log of what the system did (syncs, deploys,
 a brief published), and live log lines, network rates, uptimes or history curves

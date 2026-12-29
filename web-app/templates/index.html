@@ -35,7 +35,7 @@
         </div>
 
         {# brief-opened.js marks the section once this day's brief has been opened. #}
-        <section class="home-sheet home-brief" aria-labelledby="home-brief" data-refresh="brief"
+        <section class="home-sheet home-brief{% if brief and brief.older_label %} is-older{% endif %}" aria-labelledby="home-brief" data-refresh="brief"
             {%- if brief %} data-brief-day="{{ brief.date }}"{% endif %}>
             {% if brief %}
             {% set brief_url = url_for("briefs.day", lang=current_lang, brief_date=brief.date) %}
@@ -92,7 +92,12 @@
             </div>
             {# The list below says the same in words and numbers. #}
             <div class="home-band" aria-hidden="true" data-band></div>
-            <ul class="home-containers" data-containers></ul>
+            {# Phones only, where the list is folded until asked for. #}
+            <button class="home-containers-toggle" type="button" data-containers-toggle
+                aria-expanded="false" aria-controls="home-containers">
+                {{- t("home.server.containers").format(count=container_count) -}}
+            </button>
+            <ul class="home-containers" id="home-containers" data-containers></ul>
         </section>
         {% endif %}
     </div>

@@ -30,7 +30,7 @@ from i18n import (
 )
 from notes.routes import notes
 from owner_auth import auth, owner_signed_in
-from server_status import read_server_status
+from server_status import CONTAINERS, read_server_status
 
 # The homepage, the about page, and what every page of the site shares.
 site = Blueprint("site", __name__)
@@ -143,6 +143,7 @@ def index(lang):
         greeting=_console_greeting(now, current_lang),
         brief=brief_glance(brief, now.date(), current_lang),
         owner=owner,
+        container_count=len(CONTAINERS),
     )
     return page, {"Cache-Control": "private, no-store"} if owner else {}
 

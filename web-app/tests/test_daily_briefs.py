@@ -781,6 +781,7 @@ def test_homepage_shows_the_first_item_of_each_section(client, app, monkeypatch)
         soup = BeautifulSoup(client.get(path).get_data(as_text=True), "html.parser")
         sheet = soup.select_one(".home-brief")
         assert sheet["data-brief-day"] == "2026-07-25"
+        assert ("is-older" in sheet["class"]) == (today > date(2026, 7, 25))
         rows = [" ".join(row.get_text().split()) for row in sheet.select("li")]
         page = f"{path}briefs/2026-07-25"
         assert sheet.select_one("header a")["href"] == page

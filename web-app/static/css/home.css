@@ -219,6 +219,10 @@
     opacity: 0.3;
 }
 
+.home-containers-toggle {
+    display: none;
+}
+
 /* Each name carries its own amount: the stretches of the band differ too much in
    width for names to stand under them. */
 .home-containers {
@@ -275,7 +279,7 @@
 }
 
 /* Old numbers stay readable but no longer look current. */
-.home-server.is-stale .home-host,
+.home-server.is-stale .home-host > *,
 .home-server.is-stale .home-band,
 .home-server.is-stale .home-containers {
     opacity: 0.5;
@@ -318,35 +322,132 @@
         margin-top: 1rem;
     }
 
+    /* What does not fit beside a sheet's name goes below it in one piece. */
+    .home-sheet header {
+        flex-wrap: wrap;
+        row-gap: 0.15rem;
+    }
+
+    .home-brief.is-older .home-aside,
+    .home-aside:lang(en) {
+        order: 1;
+        width: 100%;
+    }
+
+    /* One title in full tells more than two cut short. The longest take three lines. */
     .home-brief ul {
-        column-gap: 0.9rem;
+        display: block;
+        margin: 0.45rem 0 -0.4rem;
+    }
+
+    .home-brief li + li,
+    .home-brief-section {
+        display: none;
+    }
+
+    .home-brief li a {
+        display: block;
     }
 
     .home-brief-title {
+        font-size: 0.95rem;
+        font-weight: 500;
         white-space: normal;
     }
 
+    /* The figures wrap around the band: free memory above it, the smaller ones below. */
+    .home-server {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 0.6rem;
+        padding-bottom: 0.5rem;
+    }
+
+    .home-server header {
+        width: 100%;
+        margin-bottom: 0.7rem;
+    }
+
     .home-host {
-        gap: 0 0.8rem;
+        display: contents;
         font-size: 0.85rem;
     }
 
     .home-host strong {
-        font-size: 1.45rem;
+        margin-right: 0.4rem;
+        font-size: 1.3rem;
     }
 
-    .home-host-name {
+    .home-band {
+        order: 1;
         width: 100%;
+        height: 14px;
+        margin-top: 0.55rem;
     }
 
-    .home-containers {
-        gap: 0.1rem 1.3rem;
-        min-height: 10.4rem;
+    .home-host > :nth-child(n + 3),
+    .home-containers-toggle {
+        order: 2;
+    }
+
+    .home-host b {
+        margin-left: 0.4rem;
+    }
+
+    .home-containers-toggle {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        min-height: 2.75rem;
+        margin-left: auto;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--text-muted);
+        font: inherit;
+        font-size: 0.85rem;
+        cursor: pointer;
+    }
+
+    .home-containers-toggle::after {
+        width: 0.4rem;
+        height: 0.4rem;
+        margin-top: -0.2rem;
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        content: "";
+        transform: rotate(45deg);
+    }
+
+    .home-containers-toggle[aria-expanded="true"]::after {
+        margin-top: 0.2rem;
+        transform: rotate(225deg);
+    }
+
+    .home-server .home-containers {
+        display: block;
+        order: 3;
+        width: 100%;
+        min-height: 0;
+        margin: 0;
     }
 
     .home-containers li {
+        min-height: 2.1rem;
         align-items: center;
-        min-height: 2rem;
+    }
+
+    /* Folded, the list keeps only the containers with something to say. */
+    .home-containers-toggle[aria-expanded="false"] + .home-containers li:has(.home-note[hidden]) {
+        display: none;
+    }
+
+    /* The amounts line up on the right, after any note. */
+    .home-amount {
+        order: 1;
+        margin-left: auto;
+        text-align: right;
     }
 }
 
