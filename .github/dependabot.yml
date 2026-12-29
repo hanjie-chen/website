@@ -57,3 +57,7 @@ updates:
       - "containers"
     commit-message:
       prefix: "deps(containers)"
+    groups:
+      containers:
+        patterns:
+          - "*"

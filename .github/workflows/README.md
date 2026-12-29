@@ -11,8 +11,9 @@ Scheduled times below use UTC. All scheduled workflows also accept manual dispat
 
 | Workflow | Trigger | Responsibility |
 | --- | --- | --- |
-| [ci.yml](ci.yml) | Push to `main`, pull request targeting `main`, or manual dispatch | Validate code/configuration and candidate runtime; publish application images on successful `main` push checks |
-| [cd.yml](cd.yml) | Successful push-triggered `CI` completion on `main` | Deploy application images tagged with the CI commit SHA, validate production and clean up old images |
+| [ci.yml](ci.yml) | Push to `main`, `dependabot-merged` repository dispatch, pull request targeting `main`, or manual dispatch | Validate code/configuration and candidate runtime, publish images for pushes and auto-merges |
+| [dependabot-merge.yml](dependabot-merge.yml) | Successful PR CI on Dependabot Python and Compose branches | Squash eligible updates and start CI on `main` |
+| [cd.yml](cd.yml) | Successful push or repository dispatch `CI` completion on `main` | Deploy application images tagged with the CI commit SHA, validate production and clean up old images |
 | [content-sync.yml](content-sync.yml) | Manual or external `workflow_dispatch` | Sync the knowledge base on production, then run health and smoke checks |
 | [container-security.yml](container-security.yml) | Daily at 19:45 UTC (03:45 UTC+8 next day) | Scan pinned third-party images, report vulnerabilities and check production image references |
 | [infra-sync.yml](infra-sync.yml) | Sundays at 03:00 UTC (11:00 UTC+8) | Validate and plan GCP Terraform; automatically apply a plan containing changes |
@@ -21,7 +22,8 @@ Scheduled times below use UTC. All scheduled workflows also accept manual dispat
 
 ```text
 pull request / manual CI -> checks only
-push to main -> checks -> GHCR image publication -> CD -> production validation
+eligible Dependabot PR passes CI -> squash -> dependabot-merged dispatch
+push to main / dependabot-merged -> checks -> GHCR image publication -> CD -> production validation
 ```
 
 CI runs application/runtime checks and the container security gate independently.
@@ -39,7 +41,7 @@ workflow. Selection rules and vulnerability exceptions are documented in
 [scripts/security/README.md](../../scripts/security/README.md).
 
 `compose-check-and-build` aggregates the results and preserves the required-check
-name. On `main` pushes it also requires successful publication of `web-app` and
+name. On pushes and auto-merge dispatches it also requires successful publication of `web-app` and
 `articles-sync` images, tagged with both the commit SHA and `latest`. Pull requests
 and manual CI runs neither publish images nor trigger CD.
 
@@ -48,6 +50,27 @@ Compose configuration and deployment scripts are first updated to the latest
 `main`; they are **not pinned to that CI SHA**. Third-party images use the
 references in the host's Compose file. Deployment checks and rollback scope are
 owned by [scripts/deploy/README.md](../../scripts/deploy/README.md).
+
+### Dependabot
+
+[Dependabot](../dependabot.yml) groups routine version updates by ecosystem.
+The merge job accepts a single verified Dependabot commit on a same-repository
+PR to `main`. It permits only Compose image updates in `compose.yml` or changes
+to the web app requirements where every dependency in the commit metadata is
+a minor or patch update. Major Python updates, unknown update types, additional
+commits and GitHub Actions updates need manual review.
+
+The job runs from the default branch without checking out PR code. It uses
+`pull-requests: read` and `contents: write` to inspect the PR and squash with
+the exact head SHA tested by CI. No branch protection or repository auto-merge
+setting is required. A merge made with `GITHUB_TOKEN` does not start push CI,
+so the job dispatches CI explicitly. CI checks the default branch tip and
+compares images against the squash commit's parent, including any intervening
+changes. If dispatch fails after a merge, retry with the squash SHA from the job log:
+
+```bash
+gh api 'repos/{owner}/{repo}/dispatches' -f event_type=dependabot-merged -f "client_payload[sha]=$SQUASH_SHA"
+```
 
 ## Content and Infrastructure Updates
 

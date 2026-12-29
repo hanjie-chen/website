@@ -2,6 +2,8 @@ name: CI
 
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types: [dependabot-merged]
   push:
     branches:
       - main # 仅 main 分支 push 触发
@@ -31,6 +33,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
+          MERGED_SHA: ${{ github.event.client_payload.sha }}
         run: |
           set -euo pipefail
           base_sha=""
@@ -40,6 +43,12 @@ jobs:
               ;;
             push)
               base_sha="${PUSH_BEFORE_SHA}"
+              ;;
+            repository_dispatch)
+              # main can advance between the squash and the dispatch.
+              if [[ "$MERGED_SHA" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$MERGED_SHA" HEAD; then
+                base_sha="$(git rev-parse "$MERGED_SHA^")"
+              fi
               ;;
             workflow_dispatch)
               git fetch --no-tags origin main
@@ -231,7 +240,7 @@ jobs:
         run: docker compose -f compose.yml -f compose.dev.yml down --remove-orphans
 
   publish-first-party-images:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'repository_dispatch'
     needs:
       - container-security-gate
       - application-and-runtime-checks
@@ -240,7 +249,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # GHCR（ghcr.io）集成：仅在 main push 的 required checks 全部通过后执行。
+      # Publish only after both checks pass on main.
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -284,13 +293,13 @@ jobs:
           SECURITY_RESULT: ${{ needs.container-security-gate.result }}
           APPLICATION_RESULT: ${{ needs.application-and-runtime-checks.result }}
           PUBLISH_RESULT: ${{ needs.publish-first-party-images.result }}
-          EVENT_NAME: ${{ github.event_name }}
+          SHOULD_PUBLISH: ${{ github.event_name == 'push' || github.event_name == 'repository_dispatch' }}
         run: |
           set -euo pipefail
           if [[ "${SECURITY_RESULT}" != "success" \
             || "${APPLICATION_RESULT}" != "success" \
-            || ( "${EVENT_NAME}" == "push" && "${PUBLISH_RESULT}" != "success" ) \
-            || ( "${EVENT_NAME}" != "push" && "${PUBLISH_RESULT}" != "skipped" ) ]]; then
+            || ( "${SHOULD_PUBLISH}" == "true" && "${PUBLISH_RESULT}" != "success" ) \
+            || ( "${SHOULD_PUBLISH}" != "true" && "${PUBLISH_RESULT}" != "skipped" ) ]]; then
             echo "Container security gate: ${SECURITY_RESULT}"
             echo "Application and runtime checks: ${APPLICATION_RESULT}"
             echo "First-party image publication: ${PUBLISH_RESULT}"

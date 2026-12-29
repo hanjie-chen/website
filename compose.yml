@@ -72,7 +72,7 @@ services:
   # reserve proxy
   nginx-modsecurity:
     # Production third-party images use a human-readable stable tag plus an
-    # immutable multi-platform digest. Updates enter through reviewed PRs.
+    # immutable multi-platform digest. CI checks updates before auto-merge.
     image: owasp/modsecurity-crs:4-nginx-alpine-202612220412@sha256:1975f5078f8758c757e9bd5ec246a53f1583eb6199bc9f8da4003a354239abdc
     container_name: nginx-modsecurity
     ports:

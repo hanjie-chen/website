@@ -49,9 +49,9 @@
 
 项目使用 GitHub Actions 执行检查、发布镜像并部署到 GCP VM：
 
-- **CI**：面向 `main` 的 pull request、`main` push 和手动触发会运行配置校验、代码检查、测试、容器安全检查与 runtime smoke checks。
-- **Image publishing**：`main` push 通过必要检查后，将应用镜像发布到 GHCR，并以 commit SHA 标记。
-- **CD**：仅在 `main` push 对应的 CI 成功后自动部署，使用该 CI run 的 commit SHA 选择镜像，并执行部署验证；pull request 和手动 CI 不会触发部署。
+- **CI**：面向 `main` 的 pull request、`main` push、Dependabot 自动合并和手动触发都会运行配置校验、代码检查、测试、容器安全检查与 runtime smoke checks。
+- **依赖更新**：Dependabot 按类型分组。Python minor / patch 和容器更新通过 PR 检查后自动 squash 合并，Python 大版本和 GitHub Actions 更新留给人工处理。
+- **发布和部署**：`main` push 或自动合并后，CI 检查通过才将应用镜像发布到 GHCR。CD 使用成功发布的 commit SHA 部署并验证。PR 和手动 CI 只做检查。
 
 Workflow 职责、触发条件与维护说明见 [.github/workflows/README.md](./.github/workflows/README.md)；部署流程与回滚范围见 [scripts/deploy/README.md](./scripts/deploy/README.md)。
 

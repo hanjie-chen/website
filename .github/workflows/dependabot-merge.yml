@@ -1,0 +1,87 @@
+name: Merge Dependabot updates
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches:
+      - 'dependabot/pip/web-app/**'
+      - 'dependabot/docker_compose/**'
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      # This job has write access. Never check out or run code from the PR.
+      - name: Squash only the Dependabot revision that passed CI
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          # workflow_run.pull_requests can be empty. Find the live PR by branch.
+          number=$(gh api -X GET "$repo/pulls" -f state=open -f base=main \
+            -f "head=$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq '.[0].number // empty')
+          if [[ -z "$number" ]]; then
+            echo "No open PR for this branch."
+            exit 0
+          fi
+
+          pr=$(gh api "$repo/pulls/$number")
+          if ! jq -e '
+            .state == "open" and .draft == false and .base.ref == "main" and
+            .user.login == "dependabot[bot]" and .commits == 1 and
+            .head.repo.full_name == env.GITHUB_REPOSITORY and
+            .head.ref == env.BRANCH and .head.sha == env.SHA
+          ' <<< "$pr" >/dev/null; then
+            echo "PR #$number changed or requires manual review."
+            exit 0
+          fi
+
+          commit=$(gh api "$repo/commits/$SHA")
+          # Read Dependabot metadata from the signed commit, including for
+          # ungrouped security fixes. Every Python update must be classified.
+          if ! jq -e '
+            def minor_or_patch:
+              split("\nupdated-dependencies:\n")[1] // "unknown" |
+              split("\n...")[0] | split("- dependency-name: ")[1:] |
+              length > 0 and all(.[]; test("\n  update-type: version-update:semver-(minor|patch)(\n|$)"));
+            .author.login == "dependabot[bot]" and .commit.verification.verified and
+            (.files | length > 0) and all(.files[]; .status == "modified") and
+            if env.BRANCH | startswith("dependabot/docker_compose/") then
+              all(.files[]; .filename == "compose.yml")
+            else
+              all(.files[]; .filename == "web-app/requirements.txt" or .filename == "web-app/requirements.in")
+              and (.commit.message | minor_or_patch)
+            end
+          ' <<< "$commit" >/dev/null; then
+            echo "PR #$number requires manual review."
+            exit 0
+          fi
+
+          result=$(gh api -X PUT "$repo/pulls/$number/merge" -f merge_method=squash -f sha="$SHA")
+          merged=$(jq -er 'select(.merged) | .sha' <<< "$result")
+          echo "Squashed PR #$number into $merged."
+          echo "sha=$merged" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN merges do not trigger push workflows.
+      - name: Start main CI for the squash commit
+        if: steps.merge.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGED_SHA: ${{ steps.merge.outputs.sha }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/dispatches" \
+            -f event_type=dependabot-merged -f "client_payload[sha]=$MERGED_SHA"
