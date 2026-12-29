@@ -305,3 +305,13 @@ jobs:
             echo "First-party image publication: ${PUBLISH_RESULT}"
             exit 1
           fi
+
+  deploy:
+    needs: compose-check-and-build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'repository_dispatch')
+    uses: ./.github/workflows/cd.yml
+    secrets:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_PORT: ${{ secrets.SSH_PORT }}
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}

@@ -13,7 +13,7 @@ Scheduled times below use UTC. All scheduled workflows also accept manual dispat
 | --- | --- | --- |
 | [ci.yml](ci.yml) | Push to `main`, `dependabot-merged` repository dispatch, pull request targeting `main`, or manual dispatch | Validate code/configuration and candidate runtime, publish images for pushes and auto-merges |
 | [dependabot-merge.yml](dependabot-merge.yml) | Successful PR CI on Dependabot Python and Compose branches | Squash eligible updates and start CI on `main` |
-| [cd.yml](cd.yml) | Successful push or repository dispatch `CI` completion on `main` | Deploy application images tagged with the CI commit SHA, validate production and clean up old images |
+| [cd.yml](cd.yml) | Called by CI after successful publication on `main` | Deploy application images tagged with the CI commit SHA, validate production and clean up old images |
 | [content-sync.yml](content-sync.yml) | Manual or external `workflow_dispatch` | Sync the knowledge base on production, then run health and smoke checks |
 | [container-security.yml](container-security.yml) | Daily at 19:45 UTC (03:45 UTC+8 next day) | Scan pinned third-party images, report vulnerabilities and check production image references |
 | [infra-sync.yml](infra-sync.yml) | Sundays at 03:00 UTC (11:00 UTC+8) | Validate and plan GCP Terraform; automatically apply a plan containing changes |
@@ -45,7 +45,9 @@ name. On pushes and auto-merge dispatches it also requires successful publicatio
 `articles-sync` images, tagged with both the commit SHA and `latest`. Pull requests
 and manual CI runs neither publish images nor trigger CD.
 
-CD selects application images using `workflow_run.head_sha`. The host checkout,
+CI calls CD directly after `compose-check-and-build` succeeds for a push or
+Dependabot dispatch on `main`. Deployment appears in that CI run and selects
+application images using the caller’s `github.sha`. The host checkout,
 Compose configuration and deployment scripts are first updated to the latest
 `main`; they are **not pinned to that CI SHA**. Third-party images use the
 references in the host's Compose file. Deployment checks and rollback scope are
