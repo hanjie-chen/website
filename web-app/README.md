@@ -108,7 +108,7 @@ not delete the last key.
 Session length follows whose device it is. A passkey on the owner's own device
 (a `platform` response) gets a 30-day inactivity limit and a 90-day absolute
 limit. Anything else, typically a phone scanning the QR code of an unfamiliar
-computer, gets a fixed 24 hours. The browser reports this per sign-in; it is an
+computer, gets a fixed 10 hours. The browser reports this per sign-in; it is an
 unsigned hint, not proof of device ownership. The server enforces expiry.
 
 ### Authentication Boundary

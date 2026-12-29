@@ -193,7 +193,8 @@ def test_auth_requires_a_raw_uri(client, uri, status):
 def test_temporary_session(client, key, clock, attachment):
     response = key.authenticate(client, attachment=attachment)
     assert response.json["temporary"]
-    clock[0] += DAY - 1
+    assert "Max-Age=36000;" in response.headers["Set-Cookie"]
+    clock[0] += 10 * 3600 - 1
     assert session(client)["temporary"]
     clock[0] += 1
     assert not session(client)["authenticated"]

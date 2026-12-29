@@ -32,6 +32,8 @@ from webauthn.helpers.structs import (
 
 auth = Blueprint("auth", __name__, url_prefix="/auth")
 DAY = 86400
+# On a device that may not be the owner's, a sign-in lasts a working day at most.
+TEMPORARY_TTL = 10 * 3600
 FLOW_TTL = 300
 # Site-wide, because Nginx also checks the session in front of the log panel. Lax,
 # because browsers drop a Strict cookie when another site or app opens a page here.
@@ -409,7 +411,7 @@ def register_finish():
 def _login(db, key_id):
     # Attachment is a browser hint, not signed evidence of device ownership.
     temporary = g.body["credential"].get("authenticatorAttachment") != "platform"
-    ttl = DAY if temporary else 90 * DAY
+    ttl = TEMPORARY_TTL if temporary else 90 * DAY
     token = secrets.token_urlsafe(32)
     now = _now()
     db.execute("DELETE FROM sessions WHERE token=?", (g.session_token,))
