@@ -3,15 +3,17 @@ Build the notes: every Markdown note in the knowledge base becomes a page.
 
 1) Walk the tree, skipping hidden, template, resource and auxiliary files.
 2) Read each note's title, `RolloutDate` and body, and its last commit's date.
-3) Render the notes and copy their images into a new version beside the current one.
+3) Write their pages and copy their images into a new version beside the current one.
+   Only new and changed notes are rendered; other pages are copied from the current one.
 4) Point `current` at the new version.
 
-Every build starts from nothing, so what left the knowledge base leaves the site.
+Every version is made whole, so what left the knowledge base leaves the site.
 Any failure drops the unfinished version and the site keeps serving the last one.
 """
 
 import fcntl
 import hashlib
+import io
 import os
 import re
 import shutil
@@ -31,6 +33,7 @@ from notes.store import (
     assets_path,
     build_source,
     html_path,
+    load_notes,
     write_index,
 )
 
@@ -135,20 +138,27 @@ def _as_date(value) -> date | None:
     return None
 
 
-def parse_note(md_path: str):
-    """Read a note and return (title, rollout_date, body)."""
-    content = Path(md_path).read_text(encoding="utf-8")
+def read_note(md_path: str) -> tuple[str, str]:
+    """Return a note's text and its Git blob SHA, both from one read of the file."""
+    data = Path(md_path).read_bytes()
+    # What `git hash-object` answers.
+    blob_sha = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+    return io.TextIOWrapper(io.BytesIO(data), encoding="utf-8").read(), blob_sha
+
+
+def parse_note(content: str, source_path: str):
+    """Return a note's (title, rollout_date, body)."""
     try:
         post = frontmatter.loads(content)
         metadata, body = post.metadata, post.content
     except (ValueError, yaml.YAMLError) as e:
         # Broken front matter must not hide the note: show it as written.
-        print(f"Front matter of {md_path} could not be parsed: {e}")
+        print(f"Front matter of {source_path} could not be parsed: {e}")
         metadata, body = {}, content
 
     title, body = split_title(body)
     if not title:
-        title = os.path.splitext(os.path.basename(md_path))[0]
+        title = os.path.splitext(os.path.basename(source_path))[0]
     return title, _as_date(metadata.get("RolloutDate")), body
 
 
@@ -239,8 +249,26 @@ def _remove_old_versions(rendered_dir: Path) -> None:
             entry.unlink()
 
 
-def _write_version(root_dir: str, version: Path) -> int:
+def _reusable_pages(rendered_dir: Path, source: dict | None) -> dict[str, str]:
+    """Map the current version's notes to the blob SHA their pages were made from.
+
+    A page depends only on the note's text, its folder and the renderer, so it
+    holds while the path, the SHA and the renderer stay the same.
+    """
+    built_from = build_source(rendered_dir)
+    if not source or not built_from or built_from["renderer"] != source["renderer"]:
+        return {}
+    return {note.path: note.blob_sha for note in load_notes(rendered_dir)}
+
+
+def _write_version(
+    root_dir: str, version: Path, *, from_scratch: bool
+) -> tuple[int, int]:
+    """Fill the version and return how many notes it has and how many were rendered."""
     source = describe_source(root_dir)
+    rendered_dir = version.parent
+    reusable = {} if from_scratch else _reusable_pages(rendered_dir, source)
+    rendered_count = 0
     updated_dates = git_updated_dates(root_dir)
     notes = []
     for current_dir, note_files in iter_note_folders(root_dir):
@@ -260,18 +288,25 @@ def _write_version(root_dir: str, version: Path) -> int:
         for file in note_files:
             source_path = f"{folder}/{file}" if folder else file
             try:
-                title, rollout_date, body = parse_note(os.path.join(current_dir, file))
+                content, blob_sha = read_note(os.path.join(current_dir, file))
+                title, rollout_date, body = parse_note(content, source_path)
                 note = Note(
                     path=source_path.removesuffix(".md"),
                     title=title,
                     rollout_date=rollout_date,
                     updated_date=updated_dates.get(source_path),
+                    blob_sha=blob_sha,
                 )
-                images_url = quote(f"/rendered-articles/{folder}")
-                html = render_markdown(body, images_url, folder)
                 target = html_path(version, note.path)
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(html, encoding="utf-8")
+                page = html_path(rendered_dir / CURRENT, note.path)
+                if reusable.get(note.path) == blob_sha and page.is_file():
+                    shutil.copyfile(page, target)
+                else:
+                    images_url = quote(f"/rendered-articles/{folder}")
+                    html = render_markdown(body, images_url, folder)
+                    target.write_text(html, encoding="utf-8")
+                    rendered_count += 1
             except Exception as error:
                 raise NoteBuildError(f"{source_path}: {error}") from error
             notes.append(note)
@@ -280,11 +315,14 @@ def _write_version(root_dir: str, version: Path) -> int:
         # More likely a source that is missing than a knowledge base with no notes.
         raise NoteBuildError(f"no notes found in {root_dir}")
     write_index(version, notes, source)
-    return len(notes)
+    return len(notes), rendered_count
 
 
-def build_notes(root_dir: str, rendered_dir: str) -> int:
-    """Build every note under root_dir, publish the result and count the notes."""
+def build_notes(root_dir: str, rendered_dir: str, *, from_scratch: bool = False) -> int:
+    """Build every note under root_dir, publish the result and count the notes.
+
+    From scratch, every note is rendered, even where the current page still holds.
+    """
     rendered = Path(rendered_dir).resolve()
     rendered.mkdir(parents=True, exist_ok=True)
     with _build_lock(rendered):
@@ -292,7 +330,9 @@ def build_notes(root_dir: str, rendered_dir: str) -> int:
         version = rendered / datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%f")
         version.mkdir()
         try:
-            count = _write_version(root_dir, version)
+            count, rendered_count = _write_version(
+                root_dir, version, from_scratch=from_scratch
+            )
             # On disk before it is published, so a power cut cannot leave the
             # site pointing at empty files.
             os.sync()
@@ -304,5 +344,5 @@ def build_notes(root_dir: str, rendered_dir: str) -> int:
         except BaseException:
             shutil.rmtree(version, ignore_errors=True)
             raise
-    print(f"Built {count} notes from {root_dir}")
+    print(f"Built {count} notes from {root_dir}, {rendered_count} of them rendered")
     return count

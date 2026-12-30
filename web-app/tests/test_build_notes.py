@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 from datetime import date
@@ -97,21 +98,19 @@ def test_split_title_keeps_shorter_fences_inside_a_longer_code_block():
     assert "# still code" in rest
 
 
-def test_parse_note_reads_rollout_date_and_falls_back_to_the_file_name(tmp_path):
-    dated = tmp_path / "dated.md"
-    _write(dated, "---\nRolloutDate: 2026-03-06\n---\n\n# Terraform 入门指南\n\n正文\n")
-    plain = tmp_path / "remote-backend.md"
-    _write(plain, "## only sections\n\n正文\n")
-    broken = tmp_path / "broken.md"
-    _write(broken, "---\nRolloutDate: [unclosed\n---\n\n# Kept\n")
-
-    title, rollout_date, body = parse_note(str(dated))
+def test_parse_note_reads_rollout_date_and_falls_back_to_the_file_name():
+    title, rollout_date, body = parse_note(
+        "---\nRolloutDate: 2026-03-06\n---\n\n# Terraform 入门指南\n\n正文\n",
+        "iac/dated.md",
+    )
     assert (title, rollout_date) == ("Terraform 入门指南", date(2026, 3, 6))
     assert "Terraform 入门指南" not in body
 
-    assert parse_note(str(plain))[:2] == ("remote-backend", None)
+    plain = parse_note("## only sections\n\n正文\n", "iac/remote-backend.md")
+    assert plain[:2] == ("remote-backend", None)
     # Broken front matter never hides a note.
-    assert parse_note(str(broken))[0] == "Kept"
+    broken = parse_note("---\nRolloutDate: [unclosed\n---\n\n# Kept\n", "broken.md")
+    assert broken[0] == "Kept"
 
 
 def test_build_stores_metadata_and_renders_bodies_with_images(source, rendered):
@@ -375,3 +374,120 @@ def test_notes_are_current_until_the_commit_or_the_renderer_changes(
     _write(tmp_path / "app/notes/build.py", "changed")
     monkeypatch.setattr(builder, "APP_DIR", tmp_path / "app")
     assert not notes_are_current(str(source), str(rendered))
+
+
+@pytest.fixture()
+def rendered_bodies(monkeypatch):
+    """The bodies rendered so far, in order."""
+    bodies = []
+    render = builder.render_markdown
+
+    def recorded(body, *args):
+        bodies.append(body.strip())
+        return render(body, *args)
+
+    monkeypatch.setattr(builder, "render_markdown", recorded)
+    return bodies
+
+
+def _commit(source):
+    if not (source / ".git").exists():
+        _git(source, "init", "-q")
+    _git(source, "add", "-A")
+    _git(source, "commit", "-q", "-m", "update")
+
+
+def _files(rendered):
+    root = rendered / "current"
+    return {
+        str(path.relative_to(root)): path.read_bytes()
+        for path in root.rglob("*")
+        if path.is_file()
+    }
+
+
+def test_only_new_moved_and_changed_notes_are_rendered(
+    source, rendered, rendered_bodies
+):
+    _write(source / "a/same.md", "# Same\n\nsame ![p](images/p.png)\n")
+    _write(source / "a/changed.md", "# Changed\n\nold\n")
+    _write(source / "a/moved.md", "# Moved\n\nmoved ![p](images/p.png)\n")
+    _write(source / "a/gone.md", "# Gone\n\ngone\n")
+    _write(source / "a/images/p.png", "image")
+    _commit(source)
+    build_notes(str(source), str(rendered))
+    assert len(rendered_bodies) == 4
+
+    rendered_bodies.clear()
+    _write(source / "README.md", "not a note\n")
+    _commit(source)
+    build_notes(str(source), str(rendered))
+    assert rendered_bodies == []
+
+    _write(source / "a/changed.md", "# Changed\n\nnew\n")
+    _write(source / "a/new.md", "# New\n\nadded\n")
+    (source / "b").mkdir()
+    (source / "a/moved.md").rename(source / "b/moved.md")
+    (source / "a/gone.md").unlink()
+    _commit(source)
+    build_notes(str(source), str(rendered))
+    assert rendered_bodies == ["new", "added", "moved ![p](images/p.png)"]
+    assert set(_notes(rendered)) == {"a/same", "a/changed", "a/new", "b/moved"}
+
+    # What was copied is what rendering everything gives.
+    reused = _files(rendered)
+    build_notes(str(source), str(rendered), from_scratch=True)
+    assert len(rendered_bodies) == 3 + 4
+    assert _files(rendered) == reused
+
+
+def test_a_changed_renderer_or_a_missing_page_is_rendered_again(
+    source, rendered, rendered_bodies, tmp_path, monkeypatch
+):
+    _write(source / "a.md", "# A\n\na\n")
+    _write(source / "b.md", "# B\n\nb\n")
+    _commit(source)
+    build_notes(str(source), str(rendered))
+
+    rendered_bodies.clear()
+    (rendered / "current/html/b.html").unlink()
+    build_notes(str(source), str(rendered))
+    assert rendered_bodies == ["b"]
+    assert "b" in load_note(rendered, "b")[1]
+
+    rendered_bodies.clear()
+    _write(tmp_path / "app/notes/render.py", "changed")
+    monkeypatch.setattr(builder, "APP_DIR", tmp_path / "app")
+    build_notes(str(source), str(rendered))
+    assert rendered_bodies == ["a", "b"]
+
+
+def test_an_index_from_an_earlier_release_is_not_reused(
+    source, rendered, rendered_bodies
+):
+    _write(source / "a.md", "# A\n\na\n")
+    _commit(source)
+    build_notes(str(source), str(rendered))
+    index = rendered / "current/index.json"
+    content = json.loads(index.read_text())
+    content["source"]["renderer"] = "earlier"
+    del content["notes"][0]["blob_sha"]
+    index.write_text(json.dumps(content))
+
+    build_notes(str(source), str(rendered))
+
+    assert rendered_bodies == ["a", "a"]
+
+
+def test_a_note_keeps_the_blob_sha_git_gives_its_file(source, rendered):
+    _write(source / "关于自律.md", "# 关于自律\n\n正文\n")
+    (source / "windows.md").write_bytes(b"# Windows\r\n\r\nbody\r\n")
+    _commit(source)
+
+    build_notes(str(source), str(rendered))
+
+    for path, note in _notes(rendered).items():
+        blob = subprocess.check_output(
+            ["git", "-C", str(source), "rev-parse", f"HEAD:{path}.md"], text=True
+        )
+        assert note.blob_sha == blob.strip()

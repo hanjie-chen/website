@@ -34,6 +34,9 @@ class Note:
     rollout_date: date | None = None
     # Date of the last commit that touched the file, when git history is available.
     updated_date: date | None = None
+    # The file's Git blob SHA, the one GitHub's API gives for it. It says which
+    # text the page shows.
+    blob_sha: str = ""
 
     @property
     def category(self) -> str:
@@ -56,6 +59,7 @@ def write_index(build: Path, notes: list[Note], source: dict) -> None:
             "title": note.title,
             "rollout_date": note.rollout_date and note.rollout_date.isoformat(),
             "updated_date": note.updated_date and note.updated_date.isoformat(),
+            "blob_sha": note.blob_sha,
         }
         for note in notes
     ]
@@ -80,6 +84,7 @@ def _as_note(entry: dict) -> Note:
         title=entry["title"],
         rollout_date=day(entry["rollout_date"]),
         updated_date=day(entry["updated_date"]),
+        blob_sha=entry["blob_sha"],
     )
 
 

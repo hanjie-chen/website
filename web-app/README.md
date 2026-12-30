@@ -195,9 +195,9 @@ This credential is separate from the Daily Brief publishing token. The
 
 ### Builds
 
-A build renders every note into a new version of the site's notes and then points
-`current` at it, so readers see either the old notes or the new ones. The layout
-is described in [notes/store.py](notes/store.py).
+A build writes every note's page into a new version of the site's notes and then
+points `current` at it, so readers see either the old notes or the new ones. The
+layout is described in [notes/store.py](notes/store.py).
 
 - **All or nothing.** If any note or folder cannot be read or rendered, the
   unfinished version is dropped, the site keeps the last one and the request
@@ -210,11 +210,16 @@ is described in [notes/store.py](notes/store.py).
   A failed build is therefore retried by the next sync, and a release that changes
   rendering needs no version number to bump. `RENDERER_SOURCES` in
   [notes/build.py](notes/build.py) lists the files that count.
-- **By command.** `docker compose exec -T web-app flask build-notes` always builds;
-  `--if-changed` applies the check above. Deployments run it with the new image
-  before that release goes live.
-- **Time and space.** Building about 250 notes takes under a minute; Gunicorn's
-  `--timeout` in the [Dockerfile](Dockerfile) leaves room for it. The replaced
+- **What it renders.** Only notes that are new, moved or changed since the current
+  version. Every other page is copied from it, as long as the rendering code is the
+  same. Whether a note changed is told by its Git blob SHA, which the index keeps
+  and which is also what GitHub's API calls the file's `sha`.
+- **By command.** `docker compose exec -T web-app flask build-notes` renders every
+  note again, whatever the current version holds; `--if-changed` builds as a reindex
+  does. Deployments run the latter with the new image before that release goes live.
+- **Time and space.** Rendering takes nearly all of a build's time: about 250 notes
+  take under a minute, a build that renders one takes a few seconds. Gunicorn's
+  `--timeout` in the [Dockerfile](Dockerfile) leaves room for the former. The replaced
   version stays until the next build, for requests still reading it.
 
 Nginx serves only the images of the current version. The index, the HTML and other

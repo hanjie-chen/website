@@ -94,9 +94,10 @@ def reindex():
 @notes.cli.command("build-notes")
 @click.option("--if-changed", is_flag=True, help="Skip when the notes are current.")
 def build_notes_command(if_changed):
-    """Build every note now."""
+    """Render every note again and publish the result."""
     if if_changed:
         if _build_if_changed() is None:
             click.echo("The notes are current.")
         return
-    build_notes(current_app.config["SOURCE_ARTICLES_DIRECTORY"], _rendered_dir())
+    source = current_app.config["SOURCE_ARTICLES_DIRECTORY"]
+    build_notes(source, _rendered_dir(), from_scratch=True)
