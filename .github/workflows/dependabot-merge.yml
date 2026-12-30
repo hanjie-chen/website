@@ -85,3 +85,31 @@ jobs:
         run: |
           gh api -X POST "repos/$GITHUB_REPOSITORY/dispatches" \
             -f event_type=dependabot-merged -f "client_payload[sha]=$MERGED_SHA"
+
+      - name: Delete the merged Dependabot branch if unchanged
+        if: ${{ !cancelled() && steps.merge.outputs.sha != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BRANCH" == dependabot/* && "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          ref="refs/heads/$BRANCH"
+          cd "$(mktemp -d)"
+          git init --bare --quiet
+          git config credential.helper '!gh auth git-credential'
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+
+          # The lease makes the SHA check and deletion atomic. GitHub may
+          # already have removed the branch by the time this step runs.
+          if ! result=$(git push --force-with-lease="$ref:$SHA" origin ":$ref" 2>&1); then
+            tip=$(git ls-remote --refs origin "$ref" | cut -f1)
+            if [[ "$tip" != "$SHA" ]]; then
+              echo "Branch already deleted or changed. Skipping cleanup."
+              exit 0
+            fi
+            echo "$result" >&2
+            exit 1
+          fi
+          echo "Deleted $BRANCH at $SHA."

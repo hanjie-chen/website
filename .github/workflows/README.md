@@ -68,7 +68,13 @@ the exact head SHA tested by CI. No branch protection or repository auto-merge
 setting is required. A merge made with `GITHUB_TOKEN` does not start push CI,
 so the job dispatches CI explicitly. CI checks the default branch tip and
 compares images against the squash commit's parent, including any intervening
-changes. If dispatch fails after a merge, retry with the squash SHA from the job log:
+changes.
+
+After the dispatch attempt, the job deletes the merged Dependabot branch with
+a Git lease tied to the tested PR head SHA. It skips branches already deleted
+by GitHub or updated since CI. Cleanup errors do not block the release.
+
+If dispatch fails after a merge, retry with the squash SHA from the job log:
 
 ```bash
 gh api 'repos/{owner}/{repo}/dispatches' -f event_type=dependabot-merged -f "client_payload[sha]=$SQUASH_SHA"
