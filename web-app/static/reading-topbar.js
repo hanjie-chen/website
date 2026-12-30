@@ -28,6 +28,7 @@
     if (monitor.matches) {
       const position = scrollPosition();
       navbar.style.setProperty("--bar-lift", `${Math.min(position, travel)}px`);
+      navbar.classList.toggle("is-away", position >= travel);
       layout.style.setProperty("--first-notch", Math.min(position / wheelNotch, 1));
     }
   };

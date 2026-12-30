@@ -22,9 +22,10 @@
  * bar never covers the text on its way out, so nothing reappears from under it.
  *
  * The bar's box stays in place, unseen, so moving the pointer to the top brings
- * it back; so do keyboard focus, the command line and an open settings panel.
- * Scrolling up a little does not: rereading a few lines is still reading.
- * reading-topbar.js sets the class and --bar-lift. --bar-recalled is a registered
+ * it back; so do keyboard focus and an open settings panel. Scrolling up a little
+ * does not: rereading a few lines is still reading. Nor does the command line,
+ * which needs only the moon it opens beside.
+ * reading-topbar.js sets the classes and --bar-lift. --bar-recalled is a registered
  * number so that coming back can ease while the lift follows the scroll exactly.
  */
 @property --bar-recalled {
@@ -60,8 +61,15 @@
       transition: none;
     }
 
-    &:is(:hover, :has(:focus-visible, .site-settings[open], .site-command:not([hidden]))) {
+    &:is(:hover, :has(:focus-visible:not(.site-command input), .site-settings[open])) {
       --bar-recalled: 1;
+    }
+
+    /* Page-colored, so unseen in the margin: on a narrow monitor the line reaches
+       the text and would run into it. */
+    &.is-away:not(:hover) .site-command {
+      background: var(--bg);
+      box-shadow: 0 0 0 0.5rem var(--bg);
     }
   }
 
@@ -95,7 +103,7 @@
   .navbar-custom.leaves-with-page {
     transition: --bar-recalled 450ms cubic-bezier(0.55, 0, 0.25, 1) 250ms;
 
-    &:is(:hover, :has(:focus-visible, .site-settings[open], .site-command:not([hidden]))) {
+    &:is(:hover, :has(:focus-visible:not(.site-command input), .site-settings[open])) {
       transition: --bar-recalled 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms;
     }
   }
