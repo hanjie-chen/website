@@ -48,9 +48,8 @@ jobs:
           script: |
             set -e
             cd /home/plain/projects/website
-            git fetch --all --prune
-            git checkout main
-            git pull --ff-only origin main
+            # The checkout stays at the deployed release: newer scripts would check a
+            # site that CI has not released yet.
             docker compose exec -T -e REQUIRE_REINDEX=1 articles-sync sh -lc 'su-exec appuser /usr/local/bin/update-articles.sh'
             ./scripts/deploy/wait_services_healthy.sh web-app nginx-modsecurity
             ./scripts/deploy/smoke_check.sh

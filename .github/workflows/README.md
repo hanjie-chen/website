@@ -82,9 +82,9 @@ gh api 'repos/{owner}/{repo}/dispatches' -f event_type=dependabot-merged -f "cli
 
 ## Content and Infrastructure Updates
 
-- **Content Sync** updates the website checkout on the production host to `main`
-  and invokes `articles-sync`, which requests a reindex; a reindex failure
-  fails the run. Dispatch inputs such as `source_sha` are log
+- **Content Sync** invokes `articles-sync` on the production host, which requests a
+  reindex; a reindex failure fails the run. It leaves the website checkout at the
+  deployed release, so that the checks fit the running site. Dispatch inputs such as `source_sha` are log
   context, not a requested checkout revision. The sync service follows its
   configured source branch; see [articles-sync](../../articles-sync/README.md).
 - **Terraform Infra Sync** authenticates through GCP Workload Identity Federation
