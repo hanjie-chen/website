@@ -1,4 +1,5 @@
 import os
+import secrets
 from datetime import datetime
 from urllib.parse import quote
 
@@ -6,6 +7,7 @@ from flask import (
     Blueprint,
     Flask,
     current_app,
+    g,
     redirect,
     render_template,
     request,
@@ -28,6 +30,7 @@ from i18n import (
     switch_language_path,
     translate,
 )
+from notes.editing import editing
 from notes.routes import notes
 from owner_auth import auth, owner_signed_in
 from server_status import CONTAINERS, read_server_status
@@ -101,8 +104,11 @@ def inject_template_helpers():
     target_lang = alternate_language(current_lang)
     switch_path = switch_language_path(request.path, target_lang)
 
+    g.page_nonce = secrets.token_urlsafe(16)
+
     return {
         "asset_url": _asset_url,
+        "page_nonce": g.page_nonce,
         "current_lang": current_lang,
         "alternate_lang": target_lang,
         "html_lang": html_lang_code(current_lang),
@@ -126,6 +132,20 @@ def remember_language(response):
     ):
         response.set_cookie(
             LANG_COOKIE_NAME, lang, max_age=60 * 60 * 24 * 365, samesite="Lax"
+        )
+    return response
+
+
+@site.after_app_request
+def allow_only_own_code(response):
+    # Notes and their previews carry HTML of any origin into pages where the owner is
+    # signed in. The browser then runs none of its scripts or event handlers, and applies
+    # none of its style sheets, which would restyle the whole page; style attributes work.
+    if response.mimetype == "text/html":
+        own = f"'self' 'nonce-{g.get('page_nonce', '')}'"
+        response.headers["Content-Security-Policy"] = (
+            f"script-src {own}; style-src-elem {own}; "
+            "object-src 'none'; base-uri 'none'"
         )
     return response
 
@@ -189,6 +209,6 @@ def create_app(**settings) -> Flask:
     app.config.from_object("config")
     app.config.update(settings)
     app.json.ensure_ascii = False
-    for blueprint in (site, notes, briefs, auth):
+    for blueprint in (site, notes, editing, briefs, auth):
         app.register_blueprint(blueprint)
     return app

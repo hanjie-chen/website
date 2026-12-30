@@ -414,6 +414,21 @@ body {
     font-size: 0.95rem;
 }
 
+/* What the owner can do with this page comes first. */
+.site-nav-owner {
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.site-nav-owner[hidden] {
+    display: none;
+}
+
+.site-nav-owner button {
+    background: none;
+}
+
 .site-nav-dropdown-settings {
     margin-top: 0.5rem;
     padding: 0.35rem 0.25rem 0 0.75rem;

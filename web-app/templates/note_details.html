@@ -124,6 +124,7 @@
         <p class="image-preview-caption" data-image-preview-caption hidden></p>
     </div>
 </dialog>
+{% include "_note_editor.html" %}
 {% endblock %}
 
 {% block script %}
@@ -134,4 +135,5 @@
 <script src="{{ asset_url('vendor/katex/katex.min.js') }}"></script>
 <script src="{{ asset_url('vendor/katex/contrib/auto-render.min.js') }}"></script>
 <script src="{{ asset_url('math-render.js') }}"></script>
+<script src="{{ asset_url('note-edit.js') }}"></script>
 {% endblock %}

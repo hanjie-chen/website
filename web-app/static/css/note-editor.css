@@ -1,0 +1,405 @@
+/*
+ * Editing a note: its Markdown source stands where its text stood, on the same paper,
+ * and the interface stays as far back as while reading.
+ */
+.is-editing :is(.article-toc-column:not(.edit-toc), .article-toc-rail, .article-toc-button) {
+  display: none;
+}
+
+html.is-editing {
+  scroll-behavior: auto;
+}
+
+/* The top bar gives up all but its moon, and does not come back for the pointer:
+   reaching for Save would call it out every time. The moon is the same element, so it
+   holds still, and it leads back to the note. */
+.is-editing .navbar-custom {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+
+  &::before,
+  & :is(.site-nav-brand-text, .site-nav-menu, .site-settings, .site-nav-mobile) {
+    visibility: hidden;
+  }
+
+  & .site-nav-brand-mark {
+    position: relative;
+    pointer-events: auto;
+    cursor: pointer;
+
+    /* A dot is hard to hit. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -1.05rem;
+      border-radius: 50%;
+    }
+  }
+}
+
+/* Only a phone says it in words; a computer has Escape. */
+.edit-back {
+  display: none;
+}
+
+/* Preview keeps the corner, so nothing moves while Save spells out what becomes of the
+   note. The ground is page-colored: unseen in the margin, it keeps the controls legible
+   where a narrow monitor lets the text run under them. */
+.edit-actions {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  display: flex;
+  border-radius: 999px;
+  background: var(--bg);
+  transform: translateY(-50%);
+  pointer-events: auto;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+@media (min-width: 992px) {
+  .edit-actions {
+    right: 1rem;
+  }
+}
+
+.edit-action {
+  min-height: var(--nav-control-height);
+  padding: 0.35rem 0.78rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1;
+  white-space: nowrap;
+
+  &[data-save] {
+    color: var(--text-strong);
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--surface-pill);
+    color: var(--text-strong);
+  }
+
+  &[data-save]:disabled {
+    color: var(--text-faint);
+  }
+}
+
+/* One line under the controls, also on its own when the editor could not open. */
+.edit-notice {
+  position: fixed;
+  top: 52px;
+  right: 1rem;
+  z-index: 1030;
+  max-width: min(34rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.25rem 0.78rem;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+
+  &.is-error {
+    color: var(--danger);
+  }
+
+  & button {
+    padding: 0.15rem 0;
+    margin-left: 0.6rem;
+    border: 0;
+    background: none;
+    color: var(--text-strong);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 0.25em;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+}
+
+/* The source takes the note's own column, size and paper. */
+.note-editor {
+  justify-self: center;
+  width: 100%;
+  max-width: 46rem;
+  min-width: 0;
+  /* The last lines can be written at eye level. */
+  padding-bottom: 45vh;
+  color: var(--text-soft);
+  font-size: 1.02rem;
+  line-height: 1.78;
+}
+
+@media (min-width: 768px) {
+  .note-editor {
+    font-size: 1.125rem;
+    line-height: 1.8;
+  }
+}
+
+@media (min-width: 1100px) {
+  .article-layout > .note-editor {
+    grid-column: 2;
+  }
+
+  .article-layout > .edit-toc {
+    grid-column: 3;
+  }
+}
+
+.edit-toc[hidden] {
+  display: none;
+}
+
+/* CodeMirror's own styles carry two classes, so these do too. */
+.note-editor .cm-editor {
+  &.cm-focused {
+    outline: none;
+  }
+
+  & .cm-scroller {
+    overflow: visible;
+    font-family: inherit;
+    line-height: inherit;
+  }
+
+  & .cm-content {
+    padding: 0;
+    font-family: inherit;
+    caret-color: var(--text-strong);
+  }
+
+  & .cm-line {
+    padding: 0;
+  }
+
+  & .cm-h1 {
+    font-size: 1.45em;
+    line-height: 1.5;
+  }
+
+  & .cm-h2 {
+    font-size: 1.22em;
+    line-height: 1.6;
+  }
+
+  & .cm-h3 {
+    font-size: 1.08em;
+  }
+
+  & .cm-front {
+    color: var(--text-faint);
+    font-size: 0.85em;
+  }
+
+  & .cm-quote {
+    color: var(--text-muted);
+  }
+
+  & .cm-note-link {
+    color: var(--accent);
+  }
+
+  & .cm-line.cm-code {
+    margin-inline: -0.9rem;
+    padding-inline: 0.9rem;
+    background: var(--code-bg);
+    color: var(--text-prose);
+    font-size: 0.85em;
+    line-height: 1.7;
+
+    &.is-first {
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+    }
+
+    &.is-last {
+      border-bottom-left-radius: 8px;
+      border-bottom-right-radius: 8px;
+    }
+  }
+
+  & .cm-inline-code {
+    padding: 0.1em 0.25em;
+    border-radius: 4px;
+    background: var(--code-inline-bg);
+    color: var(--code-inline-text);
+    font-size: 0.88em;
+  }
+
+  & .cm-searchMatch {
+    background: var(--accent-line);
+  }
+
+  & .cm-searchMatch-selected {
+    background: var(--accent-line-strong);
+  }
+}
+
+/* Ctrl+F. CodeMirror gives the host a theme class that positions it. */
+.edit-search {
+  position: fixed !important;
+  top: 60px;
+  right: 1rem;
+  z-index: 1029;
+
+  .is-editing:has(.edit-notice:not([hidden])) & {
+    top: 92px;
+  }
+
+  & .cm-panels {
+    position: static;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--surface-popover);
+    color: var(--text-soft);
+    box-shadow: 0 8px 24px var(--shadow-color-strong);
+  }
+
+  & .cm-panel.cm-search {
+    max-width: min(34rem, 90vw);
+    padding: 0.7rem 2.2rem 0.7rem 0.9rem;
+    font-size: 0.875rem;
+
+    & label {
+      font-size: inherit;
+    }
+
+    & [name="close"] {
+      top: 0.35rem;
+      right: 0.6rem;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+  }
+
+  & :is(.cm-textfield, .cm-button) {
+    padding: 0.25rem 0.55rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: inherit;
+  }
+
+  & .cm-button {
+    border-color: transparent;
+    background: var(--surface-pill);
+  }
+}
+
+.edit-dialog {
+  max-width: 22rem;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface-popover);
+  color: var(--text);
+  box-shadow: 0 8px 24px var(--shadow-color-strong);
+
+  &::backdrop {
+    background: var(--backdrop);
+  }
+
+  & p {
+    margin-bottom: 1.25rem;
+  }
+
+  & div {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+}
+
+.edit-button {
+  min-height: var(--nav-control-height);
+  padding: 0.35rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--surface-pill);
+  }
+
+  &.is-primary {
+    background: var(--current);
+    color: var(--on-current);
+
+    &:hover {
+      background: var(--current-hover);
+    }
+  }
+}
+
+/*
+ * Phones: the text fills the width, so the controls get a row of their own above it.
+ * It has no line; the text dissolves under it.
+ */
+@media (max-width: 768px) {
+  .is-editing .navbar-custom.leaves-with-page {
+    top: 0;
+    background: linear-gradient(var(--bg) 80%, transparent) no-repeat;
+    pointer-events: auto;
+    transition: none;
+  }
+
+  .is-editing .site-nav-brand-text {
+    display: none;
+  }
+
+  /* No Escape key here, and the moon alone does not say that it leads back. */
+  .is-editing .edit-back {
+    display: block;
+    padding: 0.75rem 0.78rem 0.75rem 0.7rem;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+
+  .edit-actions {
+    background: none;
+  }
+
+  .edit-action,
+  .edit-button {
+    min-height: 44px;
+  }
+
+  .edit-notice button {
+    padding-block: 0.6rem;
+  }
+
+  .edit-dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 1rem 1rem 0 0;
+
+    & .edit-button {
+      flex: 1;
+    }
+  }
+}

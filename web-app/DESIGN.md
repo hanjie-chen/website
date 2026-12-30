@@ -123,6 +123,24 @@ owner can do, such as writing down their own experience.
   a `##` draws a line. Quotes, code blocks, images and tables each have one look
   of their own, so none can be taken for another.
 
+### Editing a Note
+
+- Editing is still being with the note. The source stands where the text stood, in the
+  same column and on the same paper, at the place that was being read, and leaving goes
+  back to that place.
+- The whole note is edited as source, only lightly tinted. Rendering while typing was
+  left out: it costs much for little, when a preview is one click away.
+- Nothing announces a mode. The top bar was tried and taken away again: the breadcrumb
+  and the menu say nothing the owner needs while writing. What stays is the moon, which
+  leads back, and two quiet words, Save and Preview. Save itself tells what becomes of
+  the note, so there is no other status to look for.
+- Saving stays in the editor. She speaks up only when something needs a decision, in one
+  line that offers it, and never lets an edit be lost without asking.
+- A phone has no Escape key, and the moon alone does not say that it leads back, so
+  there the way out is written beside it. The keyboard waits for a tap, because a
+  correction starts with finding the place. A row of Markdown symbols was left out:
+  phones are for small corrections.
+
 ## Daily Brief
 
 A brief is a reading page in the same column as a note. Its date is a position in

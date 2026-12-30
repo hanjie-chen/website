@@ -22,11 +22,18 @@ DAILY_BRIEF_DATA_DIRECTORY = os.environ.get(
 REIMPORT_ARTICLES_TOKEN = os.environ.get("REIMPORT_ARTICLES_TOKEN", "")
 DAILY_BRIEF_PUBLISH_TOKEN = os.environ.get("DAILY_BRIEF_PUBLISH_TOKEN", "")
 
+# Where the notes are written. The token lets the owner edit them on the site; the
+# pages say so when it is missing.
+KNOWLEDGE_BASE_REPOSITORY = "hanjie-chen/knowledge-base"
+KNOWLEDGE_BASE_BRANCH = "main"
+KNOWLEDGE_BASE_TOKEN = os.environ.get("KNOWLEDGE_BASE_TOKEN", "")
+
 # The owner's passkeys and sessions, and the address they belong to.
 AUTH_DB = Path(__file__).parent.joinpath(
     "instance", "owner-dev.sqlite" if _is_dev else "owner.sqlite"
 )
 AUTH_ORIGIN = "https://localhost:8444" if _is_dev else "https://hanjie-chen.com"
 
-# Flask refuses larger request bodies; briefs are the largest thing sent here.
+# Flask refuses larger request bodies; briefs and edited notes are the largest things
+# sent here. The longest note takes a third of this.
 MAX_CONTENT_LENGTH = 128 * 1024

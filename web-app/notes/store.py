@@ -11,6 +11,7 @@ A build is never changed once `current` points at it. Nginx serves only
 `current/assets`, as /rendered-articles/, so nothing else here is public.
 """
 
+import hashlib
 import json
 import posixpath
 from dataclasses import dataclass
@@ -42,6 +43,11 @@ class Note:
     def category(self) -> str:
         # The path is the classification: a note's category is its folder.
         return posixpath.dirname(self.path)
+
+
+def git_blob_sha(data: bytes) -> str:
+    """Return a file's Git blob SHA, as `git hash-object` answers."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
 def html_path(build: Path, note_path: str) -> Path:
@@ -97,6 +103,10 @@ def load_notes(rendered_dir) -> list[Note]:
     return [
         _as_note(entry) for entry in _read_index(Path(rendered_dir) / CURRENT)["notes"]
     ]
+
+
+def find_note(rendered_dir, note_path: str) -> Note | None:
+    return next((n for n in load_notes(rendered_dir) if n.path == note_path), None)
 
 
 def load_note(rendered_dir, note_path: str) -> tuple[Note, str] | None:

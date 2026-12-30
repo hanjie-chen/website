@@ -437,7 +437,9 @@ def test_homepage_adds_the_name_and_server_for_the_owner(client, key, monkeypatc
             assert "iPhone" not in page.text
         assert session(client)["keys"][0]["name"] == "iPhone"
         assert post(client, "logout").status_code == 200
-        assert client.get(f"/{lang}/", base_url=ORIGIN).data == guest.data
+        # The head differs in every response, by the nonce of its script.
+        again = client.get(f"/{lang}/", base_url=ORIGIN)
+        assert again.text.partition("<body")[2] == guest.text.partition("<body")[2]
 
 
 @pytest.mark.parametrize(

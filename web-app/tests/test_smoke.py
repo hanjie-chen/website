@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from bs4 import BeautifulSoup
 
@@ -24,6 +26,25 @@ def test_homepage_renders_daily_brief_report(client, path, line):
     soup = BeautifulSoup(html, "html.parser")
     parts = [part["data-refresh"] for part in soup.select("[data-refresh]")]
     assert parts == ["greeting", "date", "brief"]
+
+
+def test_pages_use_only_their_own_scripts_and_style_sheets(client):
+    # HTML inside a note must not act for the signed-in owner.
+    nonces = set()
+    for path in ("/zh/", "/zh/notes", "/en/about", "/zh/nothing-here"):
+        response = client.get(path)
+        policy = response.headers["Content-Security-Policy"]
+        nonce = re.search(r"script-src 'self' 'nonce-([^']+)';", policy)[1]
+        nonces.add(nonce)
+        assert f"style-src-elem 'self' 'nonce-{nonce}';" in policy
+        soup = BeautifulSoup(response.text, "html.parser")
+        assert not soup.select("style")
+        inline = [
+            script for script in soup.select("script") if not script.has_attr("src")
+        ]
+        assert inline
+        assert {script["nonce"] for script in inline} == {nonce}
+    assert len(nonces) == 4
 
 
 def test_homepage_static_assets_are_versioned(client):

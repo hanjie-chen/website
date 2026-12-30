@@ -29,6 +29,7 @@ HTTP redirect does not add the development HTTPS port.
 | HTTPS `/` | Proxy to `web-app:5000`, forwarding Host and client/protocol headers |
 | `/rendered-articles/` | Serve the images of the current [note build](../web-app/README.md#builds) from the shared volume through `alias`; directory listing disabled |
 | Exact `/internal/briefs` | Proxy to Flask with a 128 KiB body limit and WAF disabled |
+| `/api/notes/save` and `/api/notes/<lang>/preview` | Proxy to Flask with a 128 KiB body limit and WAF disabled |
 | Prefix `/web-log/` | For the signed-in owner only: proxy to `dozzle:8080` with WAF disabled, buffering off and WebSocket/streaming headers. Everyone else is redirected to `/` |
 
 Dozzle's `DOZZLE_BASE=/web-log` setting in Compose must stay aligned with its
@@ -42,20 +43,20 @@ changing proxy rules; container IPs can change after recreation.
 ## Security Notes
 
 WAF protection is enabled by the image's default configuration, with two rule
-exclusions and two explicit exceptions in the site template.
+exclusions and three explicit exceptions in the site template.
 
 [REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf](REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf)
 is mounted over the image's empty exclusion file, so CRS loads it before its own
 rules:
 
-- **Note paths:** `/<lang>/notes/` and `/rendered-articles/` paths come
+- **Note paths:** `/<lang>/notes/`, `/api/notes/` and `/rendered-articles/` paths come
   from knowledge base folder and file names. Names such as `docker-learn`,
   `ansible` or `dockerfile` match CRS path rules for Unix commands (932260) and
-  restricted files (930130), so these two prefixes skip only the RCE and LFI
+  restricted files (930130), so these prefixes skip only the RCE and LFI
   checks on the decoded path. Arguments, headers, bodies and the raw-URI path
   traversal checks still apply. Flask looks paths up among the notes it lists
   and Nginx serves images from a read-only folder.
-- **Note text:** pages under `/<lang>/notes/` skip the check for leaked Ruby errors
+- **Note text:** answers under `/<lang>/notes/` and `/api/notes/` skip the check for leaked Ruby errors
   (956100), which cut short a note that quotes a Python `NameError:`. The site runs
   no Ruby; the other leakage checks still apply.
 
@@ -67,6 +68,10 @@ The site template's exceptions:
   schema, field bounds and URLs before storage. Templates escape brief content.
   The application does not execute submitted text or fetch submitted URLs.
   See the [publishing contract](../web-app/README.md#publishing-api).
+- **Note editing:** the two locations that take a whole note's text. Notes quote shell
+  commands, SQL and paths, and three in four real ones were blocked. Flask answers
+  only the [signed-in owner](../web-app/README.md#editing-notes) and checks the exact
+  Origin before it reads the body; the other requests of the editor stay behind the WAF.
 - **Dozzle:** `/web-log/` bypasses WAF to support log queries and streams. Dozzle
   itself has no login. For every request, `auth_request` asks Flask's
   `/auth/owner` whether the cookie belongs to a live

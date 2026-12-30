@@ -52,11 +52,15 @@
       actions.querySelector("[data-auth-logout]").hidden = !session.authenticated;
       actions.hidden = !session.authenticated && !revealed;
     });
+    document.querySelectorAll("[data-note-edit]").forEach((row) => { row.hidden = !session.authenticated; });
   }
 
   async function refreshSession() {
     session = await request("session");
     renderSession();
+    // For the page's other scripts, whichever of them runs first.
+    document.documentElement.toggleAttribute("data-owner", session.authenticated);
+    document.dispatchEvent(new Event("owner-session"));
   }
 
   // Ask the server before a sign-in prompt: this page may predate a sign-in elsewhere
@@ -265,11 +269,23 @@
     if (working) return;
     run(async () => {
       await request("logout", {});
+      // Unsaved notes must not stay behind on what may be someone else's computer. The
+      // mark comes first: it keeps editors, here and in other tabs, from writing again.
+      localStorage.setItem("signed-out", Date.now());
+      Object.keys(localStorage).filter((key) => key.startsWith("note-draft:"))
+        .forEach((key) => localStorage.removeItem(key));
       location.reload();
     }, () => { showView("manage"); });
   }
 
+  // Signing out in one tab leaves nothing of the owner's on screen in the others.
+  window.addEventListener("storage", (event) => {
+    if (event.key === "signed-out") location.reload();
+  });
+
   retry.addEventListener("click", login);
+  // The note editor asks for this when the session ends during an edit.
+  document.addEventListener("owner-sign-in", login);
   dismiss.addEventListener("click", () => {
     if (!working) dialog.close();
   });
@@ -342,8 +358,9 @@
     const commandStatus = command.querySelector("[data-command-status]");
     const commandGhost = command.querySelector("[data-command-ghost]");
     const commandName = () => commandInput.value.trim().replace(/^\//, "").toLowerCase();
+    const commands = document.querySelector("[data-note-editor]") ? ["login", "edit", "exit"] : ["login", "exit"];
     // Any typed beginning of a command is enough, and the rest shows in muted text.
-    const matchedCommand = () => commandName() && ["login", "exit"].find((name) => name.startsWith(commandName()));
+    const matchedCommand = () => commandName() && commands.find((name) => name.startsWith(commandName()));
     const renderCommand = () => {
       commandInput.style.setProperty("--typed", commandInput.value.length);
       const match = !/\s$/.test(commandInput.value) && matchedCommand();
@@ -417,6 +434,15 @@
       const typed = commandInput.value;
       const signedIn = await checkSignedIn();
       if (command.hidden || dialog.open || commandInput.value !== typed) return;
+      if (name === "edit") {
+        if (!signedIn) {
+          commandStatus.textContent = dialog.dataset.signInFirst;
+          return;
+        }
+        closeCommand(true);
+        document.dispatchEvent(new Event("note-edit"));
+        return;
+      }
       if (signedIn) {
         commandStatus.textContent = dialog.dataset.signedIn;
         return;

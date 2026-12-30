@@ -71,6 +71,7 @@ function enhanceCodeBlock(codeBlock) {
   codeBlock.dataset.copyEnhanced = "true";
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  document.querySelectorAll(".codehilite").forEach(enhanceCodeBlock);
-});
+const enhanceCodeBlocks = () => document.querySelectorAll(".codehilite").forEach(enhanceCodeBlock);
+document.addEventListener("DOMContentLoaded", enhanceCodeBlocks);
+// The note editor has put a new text in place.
+document.addEventListener("note-rendered", enhanceCodeBlocks);

@@ -20,6 +20,7 @@ publishing endpoint. Why the pages look and behave the way they do is in
 | [notes/build.py](notes/build.py) | Note discovery, titles and dates, building and publishing a version of all notes |
 | [notes/store.py](notes/store.py) | Layout of a build and its index, for the builder and the pages |
 | [notes/render.py](notes/render.py), [notes/extensions/](notes/extensions/) | Markdown rendering, nested blocks, image paths, links between notes, GitHub alerts and long table cells |
+| [notes/editing.py](notes/editing.py), [notes/github.py](notes/github.py) | What the note editor asks for, and the knowledge base on GitHub it reads and writes |
 | [notes/toc.py](notes/toc.py), [notes/navigation.py](notes/navigation.py) | TOC, category tree and breadcrumbs |
 | [briefs/routes.py](briefs/routes.py) | Brief pages, public API and publishing endpoint |
 | [briefs/schema.py](briefs/schema.py) | What a brief may contain |
@@ -49,6 +50,7 @@ runtime mounts and overrides; see [compose.yml](../compose.yml) and
 | `DAILY_BRIEF_DATA_DIRECTORY` | `/daily-briefs/data`: published briefs and their index/pointer |
 | `REIMPORT_ARTICLES_TOKEN` | Unset by default; enables authenticated note reindexing |
 | `DAILY_BRIEF_PUBLISH_TOKEN` | Unset by default; enables authenticated brief publishing |
+| `KNOWLEDGE_BASE_TOKEN` | Unset by default; lets the owner [edit notes](#editing-notes) |
 | `APP_ENV` | `production`; `development` or `dev` uses the local sign-in address |
 
 If `APP_ENV` is absent, `FLASK_ENV` is used before the production default.
@@ -60,8 +62,9 @@ Host initialization, deployment and health checks are documented in
 ## Owner Passkeys
 
 The site has one owner. There is no public signup, password or email fallback.
-Signing in adds the owner's name and server to the homepage and opens the Dozzle
-log panel at `/web-log/`; every other public page is the same for every reader.
+Signing in adds the owner's name and server to the homepage, lets them
+[edit notes](#editing-notes) and opens the Dozzle log panel at `/web-log/`. The
+server sends every other page alike to every reader.
 Publishing and reindexing still require their own tokens.
 
 ### Enrollment and Recovery
@@ -122,13 +125,19 @@ unsigned hint, not proof of device ownership. The server enforces expiry.
 - `GET /auth/owner` lets Nginx guard the
   [log panel](../nginx-modsecurity/README.md#security-notes): `204` for the
   signed-in owner, `401` for anyone else.
-- JSON POST endpoints under `/auth/` check the exact Origin. Challenges are
+- JSON POST endpoints under `/auth/` and `/api/notes/` check the exact Origin. Challenges are
   short-lived and bound to a browser cookie, and their purpose and deletion target
   are fixed before the prompt.
 - Auth endpoints answer 400 to percent-encoded paths, which Cloudflare's exact
   path match would miss, and to requests without the raw URI that Gunicorn and
   Werkzeug supply.
-- Same-origin scripts, including any HTML in the owner's Notes, are trusted.
+- Same-origin scripts are trusted, HTML inside notes is not: it may be pasted from
+  anywhere, and a preview shows it before the owner has decided to keep it. Every page
+  therefore carries a Content Security Policy under which the browser runs only the
+  site's own script files and the one inline script with the response's nonce. It also
+  applies only the site's own style sheets and the one CodeMirror adds with that nonce,
+  as a `<style>` in a note would restyle the whole page; `style` attributes, which notes
+  use to size images, still work.
 
 Production uses `https://hanjie-chen.com` and `/app/instance/owner.sqlite` in the
 persistent `webapp_instance` volume. Back up this file separately from the
@@ -152,8 +161,9 @@ variables, and `/rendered-articles/`) are kept.
 
 There is no note database: everything shown comes from the repository and its
 history. Note Markdown is trusted repository content: its HTML is
-inserted without sanitization, so this is not an upload interface for untrusted
-Markdown. There is no public note API.
+inserted without sanitization, though its scripts and style sheets
+[have no effect](#authentication-boundary), so only the owner may write it, in the repository or
+through the [editor](#editing-notes). There is no public note API.
 
 ### Source Format
 
@@ -224,6 +234,44 @@ layout is described in [notes/store.py](notes/store.py).
 
 Nginx serves only the images of the current version. The index, the HTML and other
 versions stay private.
+
+### Editing Notes
+
+`editor → commit on GitHub → content-sync workflow → articles-sync → reindex`
+
+The signed-in owner edits a whole note as Markdown, with `/edit` on a computer or from
+the menu on a phone. GitHub holds the only original, so saving makes a commit there
+and the site follows as after any push; nothing writes to the mirror. The endpoints
+are in [notes/editing.py](notes/editing.py), all of them for the owner only and
+limited to notes the site lists.
+
+- **No overwriting.** A save names the blob SHA of the text that was opened. If the
+  note has changed on GitHub since, nothing is saved and the owner chooses between
+  copying their text and loading the latest. A commit whose answer got lost is
+  recognized by the SHA of its content.
+- **No broken builds.** A text the site cannot render is refused, because one such note
+  would keep every later change off the site.
+- **Unsaved text** stays in the browser's local storage until it is saved or given up,
+  so it survives a reload or the end of a session. Signing out deletes it, and
+  reloads the site's other tabs so that none of them keeps or writes one.
+- **Synced** means that the site's own index has the saved SHA. The editor asks every
+  few seconds, and after five minutes says that the site has not caught up.
+
+The site needs a token to write to the knowledge base. Create a fine-grained one at
+[github.com/settings/personal-access-tokens](https://github.com/settings/personal-access-tokens/new):
+
+1. Repository access: **Only select repositories**, `knowledge-base` alone.
+2. Repository permissions: **Contents**, read and write. Nothing else.
+3. An expiration date; the editor says so once the token no longer works.
+
+Put it in `.env` beside `compose.yml` on the production host, as
+`KNOWLEDGE_BASE_TOKEN=…`. The next deployment passes it on. Until then the editor
+says that it is missing. Only the server uses the token; it never reaches a browser.
+
+The text field is CodeMirror, bundled into `static/vendor/codemirror/` from
+[scripts/note-source/](scripts/note-source/). Neither the site nor its tests need Node;
+to change the source or update CodeMirror, run `npm ci && npm run build` there and
+commit the result. Readers never download it.
 
 ## Daily Briefs
 

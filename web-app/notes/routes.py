@@ -9,7 +9,7 @@ from i18n import require_language
 from internal_auth import require_token
 from notes.build import build_notes, notes_are_current
 from notes.navigation import build_breadcrumbs, build_docs_context, phone_trail_start
-from notes.store import CURRENT, assets_path, load_note, load_notes
+from notes.store import CURRENT, Note, assets_path, load_note, load_notes
 from notes.toc import build_note_toc
 
 # No command group of its own, so the command is `flask build-notes`.
@@ -47,9 +47,13 @@ def note(lang, note_path):
     if found is None:
         abort(404)
 
-    shown, content = found
+    return render_note(*found, current_lang)
+
+
+def render_note(shown: Note, content: str, lang: str) -> str:
+    """Return the page of a note with this HTML, published or only previewed."""
     content, toc_items = build_note_toc(content)
-    breadcrumbs = build_breadcrumbs(shown.category, lang=current_lang)
+    breadcrumbs = build_breadcrumbs(shown.category, lang=lang)
     return render_template(
         "note_details.html",
         note=shown,

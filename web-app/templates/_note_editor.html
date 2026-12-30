@@ -1,0 +1,65 @@
+{# What note-edit.js needs to open the editor. Readers get this template and that one
+   small script; the editor itself is only fetched when the owner opens it. #}
+<template data-note-editor data-path="{{ note.path }}" data-sha="{{ note.blob_sha }}" data-lang="{{ current_lang }}"
+    data-style="{{ asset_url('css/note-editor.css') }}"
+    data-scripts="{{ [asset_url('vendor/codemirror/note-source.min.js'), asset_url('note-place.js'), asset_url('note-editor.js')] | tojson | forceescape }}"
+    data-search="{{ {
+        'Find': t('note.edit.search.find'),
+        'Replace': t('note.edit.search.replace_with'),
+        'next': t('note.edit.search.next'),
+        'previous': t('note.edit.search.previous'),
+        'all': t('note.edit.search.all'),
+        'replace': t('note.edit.search.replace'),
+        'replace all': t('note.edit.search.replace_all'),
+        'match case': t('note.edit.search.case'),
+        'regexp': t('note.edit.search.regexp'),
+        'by word': t('note.edit.search.word'),
+        'close': t('note.edit.search.close'),
+    } | tojson | forceescape }}"
+    data-text="{{ {
+        'edit': t('note.edit'),
+        'preview': t('note.edit.preview'),
+        'save': t('note.edit.save'),
+        'saving': t('note.edit.saving'),
+        'saved': t('note.edit.saved'),
+        'synced': t('note.edit.synced'),
+        'slow': t('note.edit.slow'),
+        'restored': t('note.edit.restored'),
+        'copied': t('note.edit.copied'),
+        'backHint': t('note.edit.back_hint'),
+        'source': t('note.edit.source'),
+        'session': t('note.edit.error.session'),
+        'conflict': t('note.edit.error.conflict'),
+        'missing': t('note.edit.error.missing'),
+        'unconfigured': t('note.edit.error.unconfigured'),
+        'token': t('note.edit.error.token'),
+        'busy': t('note.edit.error.busy'),
+        'unreachable': t('note.edit.error.unreachable'),
+        'render': t('note.edit.error.render'),
+        'tooLong': t('note.edit.error.too_long'),
+        'network': t('note.edit.error.network'),
+    } | tojson | forceescape }}">
+    <span class="edit-back">{{ t('note.edit.back') }}</span>
+    <div class="edit-actions" hidden>
+        <button type="button" class="edit-action" data-save title="Ctrl + S" disabled><span aria-live="polite">{{ t('note.edit.save') }}</span></button>
+        <button type="button" class="edit-action" data-view>{{ t('note.edit.preview') }}</button>
+    </div>
+    <div class="note-editor" hidden></div>
+    <aside class="article-toc-column edit-toc" hidden>
+        <nav class="article-toc" aria-label="{{ t('note.toc.title') }}"><ol class="article-toc-list"></ol><span class="article-toc-mark" aria-hidden="true"></span></nav>
+    </aside>
+    <div class="edit-search"></div>
+    <p class="edit-notice" role="status" hidden>
+        <span data-message></span>
+        <button type="button" data-action="signIn">{{ t('auth.sign_in') }}</button>
+        <button type="button" data-action="copy">{{ t('note.edit.copy') }}</button>
+        <button type="button" data-action="latest">{{ t('note.edit.latest') }}</button>
+    </p>
+    <dialog class="edit-dialog" aria-labelledby="edit-dialog-text">
+        <p id="edit-dialog-text">{{ t('note.edit.unsaved') }}</p>
+        <div>
+            <button type="button" class="edit-button" data-discard>{{ t('note.edit.discard') }}</button>
+            <button type="button" class="edit-button is-primary" data-keep autofocus>{{ t('note.edit.keep') }}</button>
+        </div>
+    </dialog>
+</template>

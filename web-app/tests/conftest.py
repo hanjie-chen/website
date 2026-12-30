@@ -27,6 +27,7 @@ def app(tmp_path):
         DAILY_BRIEF_DATA_DIRECTORY=str(briefs),
         REIMPORT_ARTICLES_TOKEN="",
         DAILY_BRIEF_PUBLISH_TOKEN="",
+        KNOWLEDGE_BASE_TOKEN="",
     )
 
 

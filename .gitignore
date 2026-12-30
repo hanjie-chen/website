@@ -20,3 +20,6 @@ tfplan
 
 # Temporary pages for comparing looks on real notes
 /web-app/static/preview/
+
+# Tools that build the note editor's bundle
+node_modules/

@@ -52,6 +52,12 @@
                 {{ t("nav." ~ active_page) if active_page in nav_pages else t("nav.menu") }}
             </button>
             <div class="site-nav-dropdown" id="site-nav-dropdown" aria-labelledby="site-nav-toggle" hidden>
+                {% if note is defined %}
+                {# passkeys.js shows this once signed in; a computer has the /edit command instead. #}
+                <ul class="site-nav-list site-nav-owner" data-note-edit hidden>
+                    <li class="site-nav-item"><button type="button" class="site-nav-link">{{ t("note.edit") }}</button></li>
+                </ul>
+                {% endif %}
                 <ul class="site-nav-list">
                     {{ nav_links() }}
                 </ul>

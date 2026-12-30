@@ -134,6 +134,21 @@
   }
 }
 
+/* The editor is being fetched: the moon breathes until it opens. */
+.is-opening-editor {
+  cursor: progress;
+
+  & .site-nav-brand-mark {
+    animation: moon-breath 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes moon-breath {
+  to {
+    opacity: 0.35;
+  }
+}
+
 /* Prose keeps a readable measure. Its ink is a step lighter than the headings',
    so they stand out without marks of their own. */
 .article-body {

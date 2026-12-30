@@ -7,3 +7,5 @@ instance
 .coverage
 # docker realted file
 Dockerfile
+# tools that build the note editor's bundle
+**/node_modules

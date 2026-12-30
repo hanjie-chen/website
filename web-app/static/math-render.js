@@ -22,4 +22,6 @@
   } else {
     renderArticleMath();
   }
+  // The note editor has put a new text in place.
+  document.addEventListener("note-rendered", renderArticleMath);
 })();

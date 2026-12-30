@@ -15,6 +15,7 @@
 
 - 站点访问：`Client → Cloudflare → GCP VM 上的 Nginx → Flask`；部分静态资源由 Nginx 直接提供。
 - 笔记更新：`knowledge-base push → content-sync workflow → articles-sync → web-app 整批生成后一次切换`；生成失败时保留上一版，每日定时同步会重试。
+- 笔记编辑：`登录后在网页上修改 → 提交到 GitHub 上的 knowledge-base → 按上面的笔记更新流程同步回来`；网站自己不另存笔记。
 - 简报发布：`独立 Daily Brief 生成器 → 认证发布接口 → JSON 存储 → 页面与公开 API`。
 
 ## Repository Layout
@@ -59,7 +60,7 @@ Workflow 职责、触发条件与维护说明见 [.github/workflows/README.md](.
 
 网站支持站主使用原生 Passkey 登录，没有公开注册、密码或邮箱登录入口。服务器命令可授权首次注册、添加备用密钥和紧急恢复，详见 [Passkey 操作说明](./web-app/README.md#owner-passkeys)。普通访客仍可直接阅读公开内容。
 
-公开 Daily Brief API 提供只读访问；内容发布与笔记重建接口使用独立 token 鉴权，日志面板和首页的服务器状态只对已用 Passkey 登录的站主开放。
+公开 Daily Brief API 提供只读访问；内容发布与笔记重建接口使用独立 token 鉴权，日志面板、首页的服务器状态和笔记编辑只对已用 Passkey 登录的站主开放。网站用一个只能读写 knowledge-base 仓库的 GitHub token 保存笔记，见[笔记编辑](./web-app/README.md#editing-notes)。
 
 接口说明见 [web-app/README.md](./web-app/README.md)，TLS、WAF 与日志面板访问控制见 [nginx-modsecurity/README.md](./nginx-modsecurity/README.md)。
 

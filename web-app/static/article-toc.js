@@ -1,4 +1,15 @@
-document.addEventListener("DOMContentLoaded", () => {
+// The note editor puts a new text and list in place; what followed the old ones stops.
+let stopFollowingNote = () => {};
+const followNote = () => {
+  stopFollowingNote();
+  const following = new AbortController();
+  const { signal } = following;
+  const observers = [];
+  stopFollowingNote = () => {
+    following.abort();
+    observers.forEach((observer) => observer.disconnect());
+  };
+
   const toc = document.querySelector("[data-article-toc]");
   if (!toc) {
     return;
@@ -178,12 +189,12 @@ document.addEventListener("DOMContentLoaded", () => {
     restTimer = window.setTimeout(showButtonAtRest, 150);
   };
 
-  window.addEventListener("scroll", updateButton, { passive: true });
-  window.addEventListener("scroll", scheduleUpdate, { passive: true });
-  window.addEventListener("resize", scheduleUpdate);
+  window.addEventListener("scroll", updateButton, { passive: true, signal });
+  window.addEventListener("scroll", scheduleUpdate, { passive: true, signal });
+  window.addEventListener("resize", scheduleUpdate, { signal });
   // A press comes before the click that jumps, so it only ends the last jump.
   for (const type of ["wheel", "touchmove", "pointerdown", "keydown"]) {
-    window.addEventListener(type, () => { jumpedId = null; }, { passive: true });
+    window.addEventListener(type, () => { jumpedId = null; }, { passive: true, signal });
   }
   window.addEventListener("hashchange", () => {
     // Going back leaves the section too, without any of the above.
@@ -191,10 +202,13 @@ document.addEventListener("DOMContentLoaded", () => {
       jumpedId = null;
       scheduleUpdate();
     }
-  });
+  }, { signal });
   update();
   // Late fonts and images move the headings without a scroll.
-  new ResizeObserver(scheduleUpdate).observe(document.querySelector(".article-body"));
+  observers.push(new ResizeObserver(scheduleUpdate), new ResizeObserver(placeMark));
+  observers[0].observe(document.querySelector(".article-body"));
   // Entries move when the column's width or the font changes how they wrap.
-  new ResizeObserver(placeMark).observe(toc.querySelector("ol"));
-});
+  observers[1].observe(toc.querySelector("ol"));
+};
+document.addEventListener("DOMContentLoaded", followNote);
+document.addEventListener("note-rendered", followNote);

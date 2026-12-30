@@ -64,6 +64,22 @@ if [[ "${log_panel_answer}" != "302 /" ]]; then
   exit 1
 fi
 
+echo "[smoke] Checking that a note's text reaches the app, which turns away strangers"
+# Flask answers in JSON; an answer from the WAF would not.
+note_save_answer="$(curl -ksS "${BASE_URL}/api/notes/save" -H "Host: ${HOST_HEADER}" \
+  -H "Content-Type: application/json" \
+  --data-binary '{"path":"x","sha":"x","text":"cat /etc/passwd; 1 OR 1=1 UNION SELECT password FROM users"}')"
+if [[ "${note_save_answer}" != *'"error":"denied"'* ]]; then
+  echo "[smoke] /api/notes/save answered '${note_save_answer}'; expected a refusal by the app." >&2
+  exit 1
+fi
+note_source_status="$(curl -ksS -o /dev/null -w '%{http_code}' \
+  "${BASE_URL}/api/notes/source/docker-learn/dockerfile/smoke" -H "Host: ${HOST_HEADER}")"
+if [[ "${note_source_status}" != "401" ]]; then
+  echo "[smoke] A note's source answered HTTP ${note_source_status} without a session; expected 401." >&2
+  exit 1
+fi
+
 if [[ -n "${BRIEF_INGEST_TEST_TOKEN:-}" ]]; then
   echo "[smoke] Checking technical prose on the WAF-bypassed Daily Brief endpoint"
   brief_probe_date="$(TZ=Asia/Singapore date +%F)"

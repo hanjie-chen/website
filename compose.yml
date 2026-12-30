@@ -55,6 +55,7 @@ services:
       - REIMPORT_ARTICLES_TOKEN=${REIMPORT_ARTICLES_TOKEN}
       - DAILY_BRIEF_DATA_DIRECTORY=/daily-briefs/data
       - DAILY_BRIEF_PUBLISH_TOKEN=${DAILY_BRIEF_PUBLISH_TOKEN:-}
+      - KNOWLEDGE_BASE_TOKEN=${KNOWLEDGE_BASE_TOKEN:-}
     healthcheck:
       test:
         [

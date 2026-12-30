@@ -16,12 +16,6 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
-  const previewableImages = Array.from(articleBody.querySelectorAll("img"));
-
-  if (previewableImages.length === 0) {
-    return;
-  }
-
   const openPreview = (image) => {
     const imageSource = image.currentSrc || image.getAttribute("src");
     if (!imageSource) {
@@ -37,7 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
     modalElement.showModal();
   };
 
-  previewableImages.forEach((image) => {
+  const makePreviewable = () => articleBody.querySelectorAll("img").forEach((image) => {
     image.classList.add("is-previewable");
 
     if (!image.closest("a")) {
@@ -63,6 +57,10 @@ document.addEventListener("DOMContentLoaded", () => {
       openPreview(image);
     });
   });
+
+  makePreviewable();
+  // The note editor has put a new text in place.
+  document.addEventListener("note-rendered", makePreviewable);
 
   closeButton.addEventListener("click", () => {
     modalElement.close();

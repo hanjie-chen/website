@@ -32,6 +32,7 @@ from notes.store import (
     Note,
     assets_path,
     build_source,
+    git_blob_sha,
     html_path,
     load_notes,
     write_index,
@@ -141,9 +142,9 @@ def _as_date(value) -> date | None:
 def read_note(md_path: str) -> tuple[str, str]:
     """Return a note's text and its Git blob SHA, both from one read of the file."""
     data = Path(md_path).read_bytes()
-    # What `git hash-object` answers.
-    blob_sha = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
-    return io.TextIOWrapper(io.BytesIO(data), encoding="utf-8").read(), blob_sha
+    return io.TextIOWrapper(io.BytesIO(data), encoding="utf-8").read(), git_blob_sha(
+        data
+    )
 
 
 def parse_note(content: str, source_path: str):
@@ -160,6 +161,11 @@ def parse_note(content: str, source_path: str):
     if not title:
         title = os.path.splitext(os.path.basename(source_path))[0]
     return title, _as_date(metadata.get("RolloutDate")), body
+
+
+def render_body(body: str, folder: str) -> str:
+    """Return the HTML of a note's body, for a note in this folder."""
+    return render_markdown(body, quote(f"/rendered-articles/{folder}"), folder)
 
 
 def _git(root_dir, *args) -> str:
@@ -288,24 +294,22 @@ def _write_version(
         for file in note_files:
             source_path = f"{folder}/{file}" if folder else file
             try:
-                content, blob_sha = read_note(os.path.join(current_dir, file))
+                content, sha = read_note(os.path.join(current_dir, file))
                 title, rollout_date, body = parse_note(content, source_path)
                 note = Note(
                     path=source_path.removesuffix(".md"),
                     title=title,
                     rollout_date=rollout_date,
                     updated_date=updated_dates.get(source_path),
-                    blob_sha=blob_sha,
+                    blob_sha=sha,
                 )
                 target = html_path(version, note.path)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 page = html_path(rendered_dir / CURRENT, note.path)
-                if reusable.get(note.path) == blob_sha and page.is_file():
+                if reusable.get(note.path) == sha and page.is_file():
                     shutil.copyfile(page, target)
                 else:
-                    images_url = quote(f"/rendered-articles/{folder}")
-                    html = render_markdown(body, images_url, folder)
-                    target.write_text(html, encoding="utf-8")
+                    target.write_text(render_body(body, folder), encoding="utf-8")
                     rendered_count += 1
             except Exception as error:
                 raise NoteBuildError(f"{source_path}: {error}") from error
