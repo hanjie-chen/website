@@ -86,6 +86,13 @@ def test_split_title_takes_the_first_heading_outside_code_blocks():
     assert "# A later heading" in rest
 
 
+@pytest.mark.parametrize(
+    ("line", "title"), [("# C#", "C#"), ("# C# ##", "C#"), ("# Notes ## ", "Notes")]
+)
+def test_split_title_drops_only_closing_marks(line, title):
+    assert split_title(line)[0] == title
+
+
 def test_split_title_keeps_shorter_fences_inside_a_longer_code_block():
     body = (
         "````markdown\n```shell\n# not a title\n```\n# still code\n````\n\n"

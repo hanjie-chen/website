@@ -43,7 +43,7 @@ window.createNotePlace = (article, { top: highest, landing }) => {
         fence = mark[1];
         return;
       }
-      const heading = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+      const heading = /^(#{1,6})\s+(.+?)(?:\s+#+)?\s*$/.exec(line);
       if (heading) {
         const title = heading[2].replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
           // HTML tags go, but not what only looks like one inside code.

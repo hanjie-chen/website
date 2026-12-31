@@ -19,6 +19,22 @@ def test_github_style_emoji_shortcodes_render_to_unicode():
     assert ":heavy_check_mark:" not in html
 
 
+@pytest.mark.parametrize(
+    ("line", "heading"),
+    [
+        ("## C#", "C#"),
+        ("## C# ##", "C#"),
+        ("## Notes ##  ", "Notes"),
+        ("##Tight", "Tight"),
+    ],
+)
+def test_headings_lose_only_closing_marks(line, heading):
+    soup = BeautifulSoup(_render(f"before\n{line}\nafter"), "html.parser")
+
+    assert soup.h2.get_text() == heading
+    assert [p.get_text() for p in soup.select("p")] == ["before", "after"]
+
+
 def test_unknown_emoji_shortcode_is_left_as_plain_text():
     html = _render(":not_a_real_emoji:")
 

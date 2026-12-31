@@ -1,5 +1,6 @@
 from datetime import date
 from pathlib import Path
+from urllib.parse import quote, urldefrag
 
 from bs4 import BeautifulSoup
 
@@ -432,6 +433,19 @@ def test_view_note_leaves_category_browsing_to_breadcrumbs(client, app):
     header = BeautifulSoup(body, "html.parser").select_one(".article-header")
     assert header.select_one(".article-meta + h1") is not None
     assert header.select_one(".article-meta time")["datetime"] == "2026-01-01"
+
+
+def test_the_folders_above_a_note_open_whatever_their_names(app, client):
+    note = _insert_note(app, title="Start", path="tests/C#/100% 基础/start")
+    _write_html(app, note, "<p>Content</p>")
+
+    for page in (note.path, f"category/{note.category}"):
+        body = client.get(f"/zh/notes/{quote(page)}").text
+        trail = BeautifulSoup(body, "html.parser").select(".notes-trail-link")
+        assert "C#" in [link.get_text() for link in trail]
+        for link in trail:
+            # A browser asks for the address up to any "#".
+            assert client.get(urldefrag(link["href"]).url).status_code == 200
 
 
 def test_note_page_keeps_internal_links_in_same_language_namespace(client, app):

@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
+from urllib.parse import quote
 
 from i18n import SUPPORTED_LANGUAGES, public_path
 
@@ -42,11 +43,10 @@ def build_breadcrumbs(category_path: str, lang: str | None = None):
     walked_parts = []
     for part in split_category_path(category_path):
         walked_parts.append(part)
+        # A "#" left as it is would end the address there.
+        folder = quote("/".join(walked_parts))
         breadcrumbs.append(
-            {
-                "label": part,
-                "url": public_path(lang, f"notes/category/{'/'.join(walked_parts)}"),
-            }
+            {"label": part, "url": public_path(lang, f"notes/category/{folder}")}
         )
 
     return breadcrumbs

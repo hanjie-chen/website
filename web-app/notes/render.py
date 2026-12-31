@@ -1,3 +1,5 @@
+import re
+
 import markdown
 import pymdownx.emoji
 
@@ -7,6 +9,12 @@ from notes.extensions import (
     Long_Cell_Extension,
     Nested_Block_Extension,
     Note_Link_Extension,
+)
+
+# Python-Markdown drops every "#" that ends a heading, so "## C#" would read "C". As in
+# CommonMark, closing marks stand apart from the text.
+heading_pattern = re.compile(
+    r"(?:^|\n)(?P<level>#{1,6})(?P<header>[^\n]*?)(?:[ \t]+#+)?[ \t]*(?:\n|$)"
 )
 
 
@@ -62,5 +70,6 @@ def render_markdown(
     md = markdown.Markdown(
         extensions=extensions, extension_configs=my_extension_configs
     )
+    md.parser.blockprocessors["hashheader"].RE = heading_pattern
 
     return md.convert(markdown_content)

@@ -60,7 +60,8 @@ RENDERER_SOURCES = (
 )
 
 fence_pattern = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
-title_pattern = re.compile(r"^#\s+(.+?)\s*#*\s*$")
+# Closing "#" marks stand apart from the title, so "# C#" keeps its own.
+title_pattern = re.compile(r"^#\s+(.+?)(?:\s+#+)?\s*$")
 
 
 class NoteBuildError(Exception):
