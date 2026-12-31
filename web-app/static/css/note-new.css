@@ -1,0 +1,138 @@
+/*
+ * Creating a note, on the notes page. Only the signed-in owner sees any of it.
+ *
+ * The "+" ends the title's line, over the dates and counts of the list, however many
+ * lines the folders before the title take.
+ */
+:root:not([data-owner]) .notes-add {
+  display: none;
+}
+
+[data-owner] .notes-heading {
+  position: relative;
+  padding-right: 2.5rem;
+}
+
+.notes-add {
+  position: absolute;
+  right: -0.85rem;
+  bottom: -0.35rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.notes-add:hover,
+.notes-add[aria-expanded="true"] {
+  color: var(--text-strong);
+}
+
+.notes-add svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: transform 0.2s ease;
+}
+
+/* Open, the same mark closes the line again. */
+.notes-add[aria-expanded="true"] svg {
+  transform: rotate(45deg);
+}
+
+/* The new note's name, written where its row will be. */
+.notes-new {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding: 0.7rem 0;
+}
+
+.notes-new-folder {
+  color: var(--text-muted);
+  white-space: pre;
+}
+
+.notes-new input {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text-strong);
+  caret-color: var(--current);
+  font: inherit;
+  line-height: 1.5;
+}
+
+.notes-new input::placeholder {
+  color: var(--text-faint);
+  opacity: 1;
+}
+
+.notes-new-go {
+  margin: -0.5rem 0;
+  padding: 0.5rem 0 0.5rem 1rem;
+  border: 0;
+  background: none;
+  color: var(--accent-hover);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.notes-new-go:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.notes-new-below {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.1rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.notes-new-below:not(:empty) {
+  margin-top: 0.35rem;
+}
+
+.notes-new-below button {
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: var(--text-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.notes-new-below button:hover {
+  color: var(--accent-hover);
+}
+
+@media (max-width: 767.98px) {
+  .notes-new-below button {
+    padding: 0.5rem 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notes-add,
+  .notes-add svg {
+    transition: none;
+  }
+}

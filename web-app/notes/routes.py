@@ -3,14 +3,24 @@
 from pathlib import Path
 
 import click
-from flask import Blueprint, abort, current_app, render_template, send_from_directory
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    url_for,
+)
 
 from i18n import require_language
 from internal_auth import require_token
-from notes.build import build_notes, notes_are_current
+from notes.build import build_notes, new_note, notes_are_current
 from notes.navigation import build_breadcrumbs, build_docs_context, phone_trail_start
 from notes.store import CURRENT, Note, assets_path, load_note, load_notes
 from notes.toc import build_note_toc
+from owner_auth import owner_signed_in
 
 # No command group of its own, so the command is `flask build-notes`.
 notes = Blueprint("notes", __name__, cli_group=None)
@@ -44,8 +54,16 @@ def category(lang, category_path):
 def note(lang, note_path):
     current_lang = require_language(lang)
     found = load_note(_rendered_dir(), note_path)
+    # With "?new" the owner writes a note here; the address holds until it is published.
+    writing = "new" in request.args
     if found is None:
-        abort(404)
+        note = new_note(note_path) if writing and owner_signed_in() else None
+        if note is None:
+            abort(404)
+        page = render_note(note, "", current_lang)
+        return page, {"Cache-Control": "private, no-store"}
+    if writing:
+        return redirect(url_for("notes.note", lang=lang, note_path=note_path))
 
     return render_note(*found, current_lang)
 

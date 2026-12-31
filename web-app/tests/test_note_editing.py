@@ -1,4 +1,4 @@
-"""Editing notes: who may, what GitHub is asked, and what its answers mean."""
+"""Editing and creating notes: who may, what GitHub is asked, what its answers mean."""
 
 import base64
 import io
@@ -11,7 +11,7 @@ from urllib.error import HTTPError, URLError
 import pytest
 from bs4 import BeautifulSoup
 
-from notes import editing, github
+from notes import editing, github, routes
 from notes.store import Note, git_blob_sha, html_path, write_index
 
 ORIGIN = "https://hanjie-chen.com"
@@ -49,11 +49,13 @@ class GitHub:
             raise failure
         if failure:
             self.refuse(request, *failure)
-        if self.text is None:
+        sent = json.loads(request.data) if method == "PUT" else {}
+        if self.text is None and (method == "GET" or "sha" in sent):
             self.refuse(request, 404)
         if method == "PUT":
-            sent = json.loads(request.data)
-            if sent["sha"] != sha(self.text):
+            if self.text is not None and "sha" not in sent:
+                self.refuse(request, 422)
+            if self.text is not None and sent["sha"] != sha(self.text):
                 self.refuse(request, 409)
             self.text = base64.b64decode(sent["content"]).decode()
             if self.loses_answers:
@@ -80,7 +82,8 @@ def knowledge_base(app, monkeypatch):
 
 @pytest.fixture()
 def owner(monkeypatch):
-    monkeypatch.setattr(editing, "owner_signed_in", lambda: True)
+    for module in (editing, routes):
+        monkeypatch.setattr(module, "owner_signed_in", lambda: True)
 
 
 def post(client, endpoint, origin=ORIGIN, **sent):
@@ -236,10 +239,140 @@ def test_without_a_token_the_site_says_so(app, client, knowledge_base, owner):
     assert knowledge_base.requests == []
 
 
-@pytest.mark.parametrize("path", ["README", "../secret", "", None, ["x"]])
-def test_only_listed_notes_can_be_written(client, knowledge_base, owner, path):
-    assert save(client, path=path).status_code == 404
+@pytest.mark.parametrize(
+    "path",
+    [
+        "loose",
+        "tools/README",
+        "tools/AGENTS",
+        "tools/.hidden",
+        ".github/workflows/x",
+        "__template__/x",
+        "tools/images/x",
+        "resources/x",
+        "category/x",
+        "../secret",
+        "tools/../secret",
+        "tools//x",
+        "/tools/x",
+        "tools/",
+        "tools/ x",
+        "tools/a:b",
+        "tools/a\\b",
+        "tools/100%",
+        "tools/a\nb",
+        "tools/readme",
+        "tools/Images/x",
+        "tools/CON",
+        "tools/nul.old",
+        "aux/x",
+        "tools./x",
+        "tools/commands.html/x",
+        "tools/commands.md/x",
+        "tools/" + "字" * 84,
+        "",
+        None,
+        ["x"],
+    ],
+)
+def test_nothing_but_notes_can_be_written(client, knowledge_base, owner, path):
+    for answer in (
+        save(client, path=path),
+        post(client, "save", path=path, text=NEW, sha=""),
+        post(client, "zh/preview", path=path, text=NEW),
+    ):
+        assert answer.status_code == 404
     assert knowledge_base.requests == []
+
+
+def test_a_new_note_opens_with_its_title(client, knowledge_base, owner):
+    knowledge_base.text = None
+
+    page = client.get("/zh/notes/tools/新/C%23?new")
+
+    assert page.status_code == 200
+    assert page.cache_control.no_store
+    editor = BeautifulSoup(page.text, "html.parser").select_one("[data-note-editor]")
+    assert editor["data-path"] == "tools/新/C#"
+    assert editor["data-sha"] == ""
+    answer = client.get("/api/notes/source/tools/新/C%23")
+    assert answer.get_json() == {"text": "# C#\n\n", "sha": ""}
+    assert client.get("/api/notes/shown/tools/新/C%23").get_json() == {"sha": ""}
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["tools/readme-guide", "tools/console", "tools/v1.2/x.html", "x/" + "字" * 83],
+)
+def test_names_close_to_refused_ones_are_fine(client, knowledge_base, owner, path):
+    knowledge_base.text = None
+
+    assert post(client, "save", path=path, text=NEW, sha="").status_code == 200
+
+
+def test_the_first_save_creates_the_note(client, knowledge_base, owner):
+    knowledge_base.text = None
+
+    answer = post(client, "save", path="tools/新/笔记", text=NEW, sha="")
+
+    assert answer.get_json() == {"sha": sha(NEW)}
+    [request] = knowledge_base.requests
+    assert request.full_url.endswith("/contents/tools/%E6%96%B0/%E7%AC%94%E8%AE%B0.md")
+    sent = json.loads(request.data)
+    assert "sha" not in sent
+    assert sent["message"] == "Add tools/新/笔记.md on the website"
+    # Until the site has it, the page goes on from what was saved.
+    source = client.get("/api/notes/source/tools/新/笔记").get_json()
+    assert source == {"text": NEW, "sha": sha(NEW)}
+
+
+def test_creating_never_overwrites_a_note(client, knowledge_base, owner):
+    answer = post(client, "save", path="tools/new", text=NEW, sha="")
+
+    assert answer.status_code == 409
+    assert knowledge_base.text == OLD
+
+
+def test_a_creation_whose_answer_was_lost_counts_as_saved(
+    client, knowledge_base, owner
+):
+    knowledge_base.text = None
+    knowledge_base.loses_answers = True
+
+    answer = post(client, "save", path="tools/new", text=NEW, sha="")
+
+    assert answer.get_json() == {"sha": sha(NEW)}
+
+
+@pytest.mark.parametrize(
+    ("failure", "reason"),
+    [((404,), "token"), ((422,), "busy"), ((500,), "unreachable")],
+)
+def test_a_refused_creation_says_why(client, knowledge_base, owner, failure, reason):
+    knowledge_base.text = None
+    knowledge_base.failures["PUT"] = failure
+
+    answer = post(client, "save", path="tools/new", text=NEW, sha="")
+
+    assert answer.status_code == 503
+    assert answer.get_json() == {"error": reason}
+
+
+def test_only_the_owner_gets_a_page_for_a_new_note(client, knowledge_base):
+    assert client.get("/zh/notes/tools/new?new").status_code == 404
+
+
+def test_a_page_for_a_new_note_is_asked_for(client, knowledge_base, owner):
+    assert client.get("/zh/notes/tools/new").status_code == 404
+    assert client.get("/zh/notes/tools/README?new").status_code == 404
+
+
+def test_a_published_note_has_one_address(client, knowledge_base):
+    answer = client.get(f"/zh/notes/{PATH}?new")
+
+    assert answer.status_code == 302
+    assert client.get(answer.location).status_code == 200
+    assert "?" not in answer.location
 
 
 @pytest.mark.parametrize(
@@ -285,6 +418,16 @@ def test_note_pages_offer_the_editor_only_through_scripts(client, knowledge_base
     fetched = [script["src"] for script in page.select("script[src]")]
     assert not [src for src in fetched if "codemirror" in src or "note-editor" in src]
     assert "/edit" in page.select_one("[data-auth-dialog]")["data-command-hint"]
+
+
+def test_every_view_of_the_notes_page_can_create_a_note(client, knowledge_base):
+    page = BeautifulSoup(client.get("/zh/notes").text, "html.parser")
+
+    # note-new.css shows it to the signed-in owner only.
+    views = page.select("[data-notes-view], template[data-notes-path]")
+    assert len(views) == 4
+    assert all(str(view).count('class="notes-add"') == 1 for view in views)
+    assert json.loads(page.select_one("[data-note-new]")["data-text"])["exists"]
 
 
 def test_other_pages_have_no_editor(client):

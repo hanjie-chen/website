@@ -90,30 +90,34 @@ def read_file(path: str) -> tuple[str, str]:
     return base64.b64decode(file["content"]).decode("utf-8"), file["sha"]
 
 
-def replace_file(path: str, text: str, opened_sha: str) -> str:
+def write_file(path: str, text: str, opened_sha: str) -> str:
     """Commit a file's new text and return its new blob SHA.
 
     GitHub refuses when the file is no longer the one that was opened, so a change
-    made elsewhere is never overwritten.
+    made elsewhere is never overwritten. Without an opened SHA the file is new, and
+    GitHub refuses when there is one already.
     """
     data = text.encode("utf-8")
     new_sha = git_blob_sha(data)
     if new_sha == opened_sha:
         return new_sha
+    change = {
+        "message": f"{'Edit' if opened_sha else 'Add'} {path} on the website",
+        "content": base64.b64encode(data).decode(),
+    }
+    if opened_sha:
+        change["sha"] = opened_sha
     try:
-        _contents(
-            "PUT",
-            path,
-            {
-                "message": f"Edit {path} on the website",
-                "content": base64.b64encode(data).decode(),
-                "sha": opened_sha,
-            },
-        )
+        _contents("PUT", path, change)
     except GitHubError as refusal:
         # Look at what is there now: the commit may have been made although its
         # answer was lost, and a refusal does not say whether the note has changed.
-        _text, current_sha = read_file(path)
+        try:
+            _text, current_sha = read_file(path)
+        except GitHubError as absence:
+            if opened_sha or absence.reason != "missing":
+                raise
+            raise refusal from None
         if current_sha == new_sha:
             return new_sha
         if current_sha != opened_sha:

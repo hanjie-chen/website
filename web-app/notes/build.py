@@ -62,6 +62,19 @@ RENDERER_SOURCES = (
 fence_pattern = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 # Closing "#" marks stand apart from the title, so "# C#" keeps its own.
 title_pattern = re.compile(r"^#\s+(.+?)(?:\s+#+)?\s*$")
+# Paths that no new note may have.
+unusable_pattern = re.compile(
+    # Windows cannot have these, except "%", which the WAF takes for an attack.
+    r'[\\:*?"<>|%\x00-\x1f\x7f]'
+    # Names Windows keeps for devices, with any extension.
+    r"|(?:^|/)(?:con|prn|aux|nul|com\d|lpt\d)(?:[./]|$)"
+    # Folders in the way of a note or its page, or ending in a dot, as none can on
+    # Windows.
+    r"|\.(?:html|md)?/",
+    re.IGNORECASE,
+)
+# A file name has at most 255 bytes, ".html" included.
+LONGEST_NAME = 250
 
 
 class NoteBuildError(Exception):
@@ -75,6 +88,38 @@ def _is_hidden_item(item_name: str):
     )
 
 
+def _holds_notes(folder: str) -> bool:
+    return not _is_hidden_item(folder) and folder not in NON_NOTE_FOLDERS
+
+
+def _is_note_file(file: str) -> bool:
+    return (
+        file.endswith(".md")
+        and file not in AUXILIARY_FILES
+        and not _is_hidden_item(file)
+    )
+
+
+def new_note(path: str) -> Note | None:
+    """Return a note to be written at this path, or None where none may be.
+
+    It must be one a build would publish, in a folder, and must not stand in the way of
+    a build or of a checkout on Windows, where "readme.md" is README.md.
+    """
+    *folders, name = path.split("/")
+    if (
+        not folders
+        or folders[0] == RESERVED_FOLDER
+        or not all(_holds_notes(folder.lower()) for folder in folders)
+        or not _is_note_file(f"{name.upper()}.md")
+        or any(not part or part != part.strip() for part in (*folders, name))
+        or any(len(part.encode()) > LONGEST_NAME for part in (*folders, name))
+        or unusable_pattern.search(path)
+    ):
+        return None
+    return Note(path=path, title=name)
+
+
 def _stop(error: OSError):
     raise error
 
@@ -84,18 +129,8 @@ def iter_note_folders(root_dir: str):
     # os.walk skips a folder it cannot read unless told otherwise, and its notes
     # would be missing from a build that looks complete.
     for current_dir, folders, files in os.walk(root_dir, onerror=_stop):
-        folders[:] = sorted(
-            folder
-            for folder in folders
-            if not _is_hidden_item(folder) and folder not in NON_NOTE_FOLDERS
-        )
-        note_files = sorted(
-            file
-            for file in files
-            if file.endswith(".md")
-            and file not in AUXILIARY_FILES
-            and not _is_hidden_item(file)
-        )
+        folders[:] = sorted(filter(_holds_notes, folders))
+        note_files = sorted(filter(_is_note_file, files))
         yield current_dir, note_files
 
 

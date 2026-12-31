@@ -240,15 +240,23 @@ versions stay private.
 `editor → commit on GitHub → content-sync workflow → articles-sync → reindex`
 
 The signed-in owner edits a whole note as Markdown, with `/edit` on a computer or from
-the menu on a phone. GitHub holds the only original, so saving makes a commit there
-and the site follows as after any push; nothing writes to the mirror. The endpoints
-are in [notes/editing.py](notes/editing.py), all of them for the owner only and
-limited to notes the site lists.
+the menu on a phone, and starts a new one with the "+" on the notes page. GitHub holds
+the only original, so saving makes a commit there and the site follows as after any
+push; nothing writes to the mirror. The endpoints are in
+[notes/editing.py](notes/editing.py), all of them for the owner only and limited to
+notes: those the site lists, and paths where a build would publish one.
 
 - **No overwriting.** A save names the blob SHA of the text that was opened. If the
   note has changed on GitHub since, nothing is saved and the owner chooses between
   copying their text and loading the latest. A commit whose answer got lost is
   recognized by the SHA of its content.
+- **New notes** live at their future address with `?new` until the site has them. The
+  first save makes the file, so an abandoned one leaves nothing behind, and GitHub
+  refuses it if the file exists by then. `new_note()` in
+  [notes/build.py](notes/build.py) decides which paths are allowed: none that would
+  stop a build or a checkout on Windows. [note-new.js](static/note-new.js) says the
+  same while the name is typed, and keeps to the spelling of folders that exist,
+  because Windows does not tell `Tools` from `tools`.
 - **No broken builds.** A text the site cannot render is refused, because one such note
   would keep every later change off the site.
 - **Unsaved text** stays in the browser's local storage until it is saved or given up,

@@ -1,5 +1,6 @@
 """What the note editor asks for: a note's source, a preview, a save, and whether the
-site has caught up. All of it is for the signed-in owner only.
+site has caught up. A note that does not exist yet has all of these too, and its first
+save creates it. All of it is for the signed-in owner only.
 
 The browser side is static/note-editor.js.
 """
@@ -9,8 +10,8 @@ from dataclasses import replace
 from flask import Blueprint, abort, current_app, request
 
 from i18n import require_language
-from notes.build import parse_note, render_body
-from notes.github import GitHubError, read_file, replace_file
+from notes.build import new_note, parse_note, render_body
+from notes.github import GitHubError, read_file, write_file
 from notes.routes import render_note
 from notes.store import Note, find_note
 from owner_auth import owner_signed_in
@@ -46,12 +47,12 @@ def explain(error):
     return {"error": error.reason}, STATUS.get(error.reason, 503)
 
 
-def _published(note_path) -> Note:
-    """Return a note the site lists, so no request reaches any other file."""
-    note = isinstance(note_path, str) and find_note(
-        current_app.config["RENDERED_ARTICLES_DIRECTORY"], note_path
-    )
-    return note or abort(404)
+def _note(note_path) -> Note:
+    """Return a note the site lists or may get, so no request reaches any other file."""
+    if not isinstance(note_path, str):
+        abort(404)
+    rendered_dir = current_app.config["RENDERED_ARTICLES_DIRECTORY"]
+    return find_note(rendered_dir, note_path) or new_note(note_path) or abort(404)
 
 
 def _submitted() -> tuple[Note, str, dict]:
@@ -63,7 +64,7 @@ def _submitted() -> tuple[Note, str, dict]:
         sent["text"].encode("utf-8")
     except UnicodeEncodeError:
         abort(400)
-    return _published(sent.get("path")), sent["text"], sent
+    return _note(sent.get("path")), sent["text"], sent
 
 
 def _render(note: Note, text: str) -> tuple[Note, str]:
@@ -90,14 +91,21 @@ def not_renderable(_error):
 @editing.get("/source/<path:note_path>")
 def source(note_path):
     # From GitHub, not from the mirror, which is behind right after a save.
-    text, sha = read_file(f"{_published(note_path).path}.md")
+    note = _note(note_path)
+    try:
+        text, sha = read_file(f"{note.path}.md")
+    except GitHubError as error:
+        if note.blob_sha or error.reason != "missing":
+            raise
+        # A new note opens with its title; no SHA says that there is no file yet.
+        text, sha = f"# {note.title}\n\n", ""
     return {"text": text, "sha": sha}
 
 
 @editing.get("/shown/<path:note_path>")
 def shown(note_path):
     """Tell which version of a note the site shows, to know when a save has arrived."""
-    return {"sha": _published(note_path).blob_sha}
+    return {"sha": _note(note_path).blob_sha}
 
 
 @editing.post("/<lang>/preview")
@@ -113,4 +121,4 @@ def save():
         abort(400)
     # One note that cannot be rendered keeps every later change off the site.
     _render(note, text)
-    return {"sha": replace_file(f"{note.path}.md", text, sent["sha"])}
+    return {"sha": write_file(f"{note.path}.md", text, sent["sha"])}

@@ -1,6 +1,7 @@
-{# What note-edit.js needs to open the editor. Readers get this template and that one
+{# What note-edit.js needs to open the editor. A note not written yet has no SHA. Readers get this template and that one
    small script; the editor itself is only fetched when the owner opens it. #}
 <template data-note-editor data-path="{{ note.path }}" data-sha="{{ note.blob_sha }}" data-lang="{{ current_lang }}"
+    data-list="{{ url_for('notes.index', lang=current_lang) }}"
     data-style="{{ asset_url('css/note-editor.css') }}"
     data-scripts="{{ [asset_url('vendor/codemirror/note-source.min.js'), asset_url('note-place.js'), asset_url('note-editor.js')] | tojson | forceescape }}"
     data-search="{{ {
@@ -25,6 +26,7 @@
         'synced': t('note.edit.synced'),
         'slow': t('note.edit.slow'),
         'restored': t('note.edit.restored'),
+        'exists': t('note.edit.exists'),
         'copied': t('note.edit.copied'),
         'backHint': t('note.edit.back_hint'),
         'source': t('note.edit.source'),

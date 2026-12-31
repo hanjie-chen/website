@@ -3,7 +3,7 @@
 (() => {
   const template = document.querySelector("[data-note-editor]");
   const root = document.documentElement;
-  const { path, style, scripts } = template.dataset;
+  const { path, sha, style, scripts } = template.dataset;
 
   const added = (element) => new Promise((resolve, reject) => {
     element.addEventListener("load", resolve);
@@ -39,15 +39,16 @@
   });
 
   // The page was reloaded in the middle of an edit, by the owner, by signing in again
-  // or by a phone that had dropped it from memory: carry on.
-  const interrupted = history.state?.editing || localStorage.getItem(`note-draft:${path}`);
+  // or by a phone that had dropped it from memory: carry on. A new note has nothing
+  // but the editor to show.
+  const atOnce = !sha || history.state?.editing || localStorage.getItem(`note-draft:${path}`);
   const resume = () => {
     if (root.hasAttribute("data-owner")) {
       document.removeEventListener("owner-session", resume);
       open();
     }
   };
-  if (interrupted) {
+  if (atOnce) {
     document.addEventListener("owner-session", resume);
     resume();
   }

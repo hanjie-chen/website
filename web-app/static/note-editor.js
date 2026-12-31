@@ -39,6 +39,8 @@ window.createNoteEditor = (template) => {
   // The text on GitHub as last seen, and the SHA a save must still find there.
   let saved = "";
   let sha = "";
+  // A new note has neither on the page nor here a SHA until it is saved.
+  const unwritten = () => !pageSha && !sha;
   // The text the article shows, or null when that is not known.
   let shown = null;
 
@@ -265,6 +267,7 @@ window.createNoteEditor = (template) => {
     busy = true;
     tell("");
     try {
+      const starting = unwritten() && !history.state?.editing;
       await fetchLatest();
       // The site may still show an older text than the one on GitHub.
       if (shown === null && pageSha === sha) shown = saved;
@@ -290,7 +293,10 @@ window.createNoteEditor = (template) => {
       const line = draft ? draft.line : (from ? place.lineOf(from, content) : 1);
       await showLine(line, draft ? landing : from?.top);
       // On a touch screen the keyboard waits for a tap, so the whole page is seen first.
-      if (!touch.matches) source.focus(startOf(content, line > 1 ? source.lineAt(window.scrollY + top + 12) : 1));
+      if (!touch.matches) {
+        // A new note is written under its title.
+        source.focus(unwritten() ? content.length : startOf(content, line > 1 ? source.lineAt(window.scrollY + top + 12) : 1));
+      }
       await source.settle();
       // A draft opens where it was written, so there is no spot in the page to return to.
       left = draft ? null : { page, source: placeInSource() };
@@ -303,6 +309,9 @@ window.createNoteEditor = (template) => {
         explain({ reason: "conflict" });
       } else if (draft) {
         tell(text.restored, { seconds: 6 });
+      } else if (starting && sha) {
+        // Asked for as a new note, but GitHub has one that the site does not show yet.
+        tell(text.exists, { seconds: 10 });
       }
     } catch (error) {
       if (viewing !== "off") throw error;
@@ -349,10 +358,29 @@ window.createNoteEditor = (template) => {
     }
   }
 
+  // A new note that was never saved leaves nothing to show, so the way out is the list.
+  function leaveForList() {
+    window.clearTimeout(draftTimer);
+    window.clearTimeout(contentsTimer);
+    dropDraft();
+    viewing = "off";
+    source.destroy();
+    source = null;
+    // The browser may keep this emptied page and bring it back on the way forward.
+    window.addEventListener("pageshow", () => window.location.reload());
+    // Behind are this page's own entry, unless a step back has just led to it, and the list.
+    if (document.referrer.startsWith(window.location.origin)) history.go(history.state?.editing ? -2 : -1);
+    else window.location.replace(template.dataset.list);
+  }
+
   async function leave(discard = false) {
     if (viewing === "off" || busy || saving) return;
     if (dirty() && !discard) {
       if (!dialog.open) dialog.showModal();
+      return;
+    }
+    if (unwritten()) {
+      leaveForList();
       return;
     }
     busy = true;

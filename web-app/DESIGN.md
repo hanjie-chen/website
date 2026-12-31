@@ -141,6 +141,18 @@ owner can do, such as writing down their own experience.
   correction starts with finding the place. A row of Markdown symbols was left out:
   phones are for small corrections.
 
+### Creating a Note
+
+- A "+" ends the title's line of every view of the notes page. The folder being looked
+  at is where the note goes, so the place is chosen by being there, not in a form.
+- The name is written on a line on top of the list, where the note will be. Subfolders
+  are part of the name. The recent list has no folder of its own, so there the line
+  offers them one level at a time.
+- What cannot be a note is said while it is typed. A folder that does not exist yet is
+  named, because it may be a typing mistake.
+- Then it is the same editor. Leaving without a save goes back to the list, as if
+  nothing had been there.
+
 ## Daily Brief
 
 A brief is a reading page in the same column as a note. Its date is a position in

@@ -27,12 +27,20 @@
 </ul>
 {% endmacro %}
 
+{# passkeys.js marks the page once the owner is signed in, which shows this. #}
+{% macro add_button() %}
+<button type="button" class="notes-add" aria-label="{{ t('note.new') }}" title="{{ t('note.new') }}" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"></path></svg>
+</button>
+{% endmacro %}
+
 {# Every view opens with one large title on the same line, so moving between the
    index and any folder changes only what is below it. #}
 {% macro recent_view() %}
 <h1 class="visually-hidden">{{ t("docs.page.title.notes") }}</h1>
 <div class="notes-heading">
     <h2 class="docs-page-title notes-title">{{ t("docs.section.recent") }}</h2>
+    {{ add_button() }}
 </div>
 {% if recent_notes %}
 <ul class="notes-list">
@@ -56,6 +64,7 @@
     </nav>
     {% endif %}
     <h1 class="docs-page-title notes-title">{{ folder.node.segment }}</h1>
+    {{ add_button() }}
 </div>
 <ul class="notes-list">
     {% for child in folder.node.children %}
@@ -87,6 +96,7 @@
 
 {% block extra_styles %}
 <link rel="stylesheet" href="{{ asset_url('css/docs-shell.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/note-new.css') }}">
 {% endblock %}
 
 <!-- Navbar -->
@@ -129,8 +139,33 @@
 {% for folder in folders %}
 <template data-notes-path="{{ url_for('notes.category', lang=current_lang, category_path=folder.node.path) }}" data-title="{{ view_title(folder) }}">{{ folder_view(folder) }}</template>
 {% endfor %}
+
+{# The line note-new.js puts on top of the list for a new note's name. #}
+<template data-note-new data-text="{{ {
+        'name': t('note.new.name'),
+        'path': t('note.new.path'),
+        'exists': t('note.new.exists'),
+        'open': t('note.new.open'),
+        'folder': t('note.new.folder'),
+        'noFolder': t('note.new.no_folder'),
+        'characters': t('note.new.characters'),
+        'invalid': t('note.new.invalid'),
+        'reserved': t('note.new.reserved'),
+        'tooLong': t('note.new.too_long'),
+    } | tojson | forceescape }}">
+    <li>
+        <form class="notes-new" autocomplete="off">
+            <span class="notes-new-folder"></span>
+            <input type="text" aria-label="{{ t('note.new.label') }}" enterkeyhint="go"
+                autocapitalize="off" autocorrect="off" spellcheck="false">
+            <button class="notes-new-go" disabled>{{ t('note.new.go') }}</button>
+            <div class="notes-new-below" aria-live="polite"></div>
+        </form>
+    </li>
+</template>
 {% endblock %}
 
 {% block script %}
 <script src="{{ asset_url('notes-directory.js') }}"></script>
+<script src="{{ asset_url('note-new.js') }}"></script>
 {% endblock %}
