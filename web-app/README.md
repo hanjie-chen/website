@@ -254,6 +254,9 @@ limited to notes the site lists.
 - **Unsaved text** stays in the browser's local storage until it is saved or given up,
   so it survives a reload or the end of a session. Signing out deletes it, and
   reloads the site's other tabs so that none of them keeps or writes one.
+- **Previews arrive unchanged.** The endpoints answer with `no-transform`: Cloudflare
+  otherwise hides every address, such as `git@github.com`, in HTML, and its script
+  shows them again only when a whole page loads.
 - **Synced** means that the site's own index has the saved SHA. The editor asks every
   few seconds, and after five minutes says that the site has not caught up.
 

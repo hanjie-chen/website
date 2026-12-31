@@ -146,6 +146,8 @@ def test_shown_tells_the_version_on_the_site(client, knowledge_base, owner):
 
 def test_preview_is_the_whole_page_of_the_new_text(client, knowledge_base, owner):
     answer = post(client, "en/preview", path=PATH, text=NEW)
+    # Cloudflare would hide the note's addresses in it.
+    assert answer.cache_control.no_transform
 
     page = BeautifulSoup(answer.text, "html.parser")
     assert page.html["lang"] == "en"

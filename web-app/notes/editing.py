@@ -34,8 +34,10 @@ def owner_only():
 
 
 @editing.after_request
-def no_store(response):
-    response.headers["Cache-Control"] = "private, no-store"
+def answer_as_is(response):
+    # Without no-transform Cloudflare hides every address, such as git@github.com, in a
+    # preview's HTML; its script shows them again only when a whole page loads.
+    response.headers["Cache-Control"] = "private, no-store, no-transform"
     return response
 
 
