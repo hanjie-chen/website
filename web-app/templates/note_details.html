@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="{{ asset_url('css/article-details.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/blockquote.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/title.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/note-dialog.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/md-css/pygment-style.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/md-css/md-code-custom.css') }}">
 <link rel="stylesheet" href="{{ asset_url('vendor/katex/katex.min.css') }}">
@@ -125,6 +126,7 @@
     </div>
 </dialog>
 {% include "_note_editor.html" %}
+{% include "_note_delete.html" %}
 {% endblock %}
 
 {% block script %}
@@ -136,4 +138,5 @@
 <script src="{{ asset_url('vendor/katex/contrib/auto-render.min.js') }}"></script>
 <script src="{{ asset_url('math-render.js') }}"></script>
 <script src="{{ asset_url('note-edit.js') }}"></script>
+<script src="{{ asset_url('note-delete.js') }}"></script>
 {% endblock %}

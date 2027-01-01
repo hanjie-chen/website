@@ -1,0 +1,84 @@
+/*
+ * The questions asked about a note: whether to give up an edit, or to delete it.
+ */
+.note-dialog {
+  max-width: 22rem;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface-popover);
+  color: var(--text);
+  box-shadow: 0 8px 24px var(--shadow-color-strong);
+
+  &::backdrop {
+    background: var(--backdrop);
+  }
+
+  & p {
+    margin-bottom: 1.25rem;
+  }
+
+  & div {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+}
+
+.note-dialog-button {
+  min-height: var(--nav-control-height);
+  padding: 0.35rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--surface-pill);
+  }
+
+  &.is-primary {
+    background: var(--current);
+    color: var(--on-current);
+
+    &:hover {
+      background: var(--current-hover);
+    }
+  }
+}
+
+.note-dialog-button[hidden] {
+  display: none;
+}
+
+.note-dialog-hint {
+  margin-top: -0.75rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+
+  &.is-error {
+    color: var(--danger);
+  }
+}
+
+@media (max-width: 768px) {
+  .note-dialog-button {
+    min-height: 44px;
+  }
+
+  .note-dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 1rem 1rem 0 0;
+
+    & .note-dialog-button {
+      flex: 1;
+    }
+  }
+}

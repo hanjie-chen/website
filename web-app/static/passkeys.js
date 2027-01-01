@@ -52,7 +52,7 @@
       actions.querySelector("[data-auth-logout]").hidden = !session.authenticated;
       actions.hidden = !session.authenticated && !revealed;
     });
-    document.querySelectorAll("[data-note-edit]").forEach((row) => { row.hidden = !session.authenticated; });
+    document.querySelectorAll("[data-note-actions]").forEach((row) => { row.hidden = !session.authenticated; });
   }
 
   async function refreshSession() {
@@ -358,14 +358,26 @@
     const commandStatus = command.querySelector("[data-command-status]");
     const commandGhost = command.querySelector("[data-command-ghost]");
     const commandName = () => commandInput.value.trim().replace(/^\//, "").toLowerCase();
-    const commands = document.querySelector("[data-note-editor]") ? ["login", "edit", "exit"] : ["login", "exit"];
-    // Any typed beginning of a command is enough, and the rest shows in muted text.
-    const matchedCommand = () => commandName() && commands.find((name) => name.startsWith(commandName()));
+    const noteCommands = document.querySelector("[data-note-editor]") ? ["edit", "delete"] : [];
+    const commands = ["login", ...noteCommands, "exit"];
+    // Only these are suggested. The others still answer, as this page may not know of a
+    // sign-in yet.
+    const usable = () => (session.authenticated ? [...noteCommands, "exit"] : ["login"]);
     const renderCommand = () => {
       commandInput.style.setProperty("--typed", commandInput.value.length);
-      const match = !/\s$/.test(commandInput.value) && matchedCommand();
-      commandGhost.textContent = match ? match.slice(commandName().length) : "";
+      // Once only one command goes on from what is typed, its rest shows in muted text.
+      const name = commandName();
+      const matches = name && !/\s$/.test(commandInput.value) ? usable().filter((one) => one.startsWith(name)) : [];
+      commandGhost.textContent = matches.length === 1 ? matches[0].slice(name.length) : "";
     };
+    const showHint = () => {
+      commandStatus.textContent = dialog.dataset.commandHint.replace("{commands}", usable().map((one) => `/${one}`).join(" "));
+    };
+    // What is already typed or hinted follows the server's answer.
+    document.addEventListener("owner-session", () => {
+      renderCommand();
+      if (commandStatus.textContent && !commands.includes(commandName())) showHint();
+    });
     // Closing returns focus to wherever the slash was pressed; from the page itself, nothing is focused.
     let returnFocus = null;
     const closeCommand = (restoreFocus = false) => {
@@ -383,7 +395,9 @@
         closeCommand(true);
       }
       if (event.key !== "/" || event.repeat || event.altKey || event.ctrlKey || event.metaKey
-        || event.defaultPrevented || editable(event.target) || !desktop.matches) return;
+        || event.defaultPrevented || editable(event.target) || !desktop.matches
+        // An edit is left first, so that no command can lose or delete what is being written.
+        || document.documentElement.matches(".is-editing, .is-opening-editor")) return;
       event.preventDefault();
       returnFocus = document.activeElement === document.body ? null : document.activeElement;
       brand.hidden = true;
@@ -403,8 +417,8 @@
       renderCommand();
     });
     commandInput.addEventListener("keydown", (event) => {
-      const atEnd = commandInput.selectionStart === commandInput.value.length;
-      if (!commandGhost.textContent || !(event.key === "Tab" || (event.key === "ArrowRight" && atEnd))) return;
+      // As in a terminal, Tab never leaves the line; Escape does.
+      if (event.key !== "Tab") return;
       event.preventDefault();
       commandInput.value += commandGhost.textContent;
       renderCommand();
@@ -420,9 +434,10 @@
     });
     command.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const name = matchedCommand();
-      if (!name) {
-        commandStatus.textContent = dialog.dataset.commandHint;
+      // Only a whole command runs, so that none is taken for another.
+      const name = commandName();
+      if (!commands.includes(name)) {
+        showHint();
         return;
       }
       if (name === "exit") {
@@ -434,13 +449,13 @@
       const typed = commandInput.value;
       const signedIn = await checkSignedIn();
       if (command.hidden || dialog.open || commandInput.value !== typed) return;
-      if (name === "edit") {
+      if (noteCommands.includes(name)) {
         if (!signedIn) {
           commandStatus.textContent = dialog.dataset.signInFirst;
           return;
         }
         closeCommand(true);
-        document.dispatchEvent(new Event("note-edit"));
+        document.dispatchEvent(new Event(`note-${name}`));
         return;
       }
       if (signedIn) {

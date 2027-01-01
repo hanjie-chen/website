@@ -11,14 +11,12 @@ Every version is made whole, so what left the knowledge base leaves the site.
 Any failure drops the unfinished version and the site keeps serving the last one.
 """
 
-import fcntl
 import hashlib
 import io
 import os
 import re
 import shutil
 import subprocess
-from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
 from urllib.parse import quote
@@ -31,6 +29,7 @@ from notes.store import (
     CURRENT,
     Note,
     assets_path,
+    build_lock,
     build_source,
     git_blob_sha,
     html_path,
@@ -260,17 +259,6 @@ def notes_are_current(root_dir, rendered_dir) -> bool:
     return source is not None and source == build_source(rendered_dir)
 
 
-@contextmanager
-def _build_lock(rendered_dir: Path):
-    # The lock is on the directory itself and ends with the process that holds it.
-    descriptor = os.open(rendered_dir, os.O_RDONLY)
-    try:
-        fcntl.flock(descriptor, fcntl.LOCK_EX)
-        yield
-    finally:
-        os.close(descriptor)
-
-
 def _remove_old_versions(rendered_dir: Path) -> None:
     """Leave only the current version: earlier ones, unfinished ones, stray files.
 
@@ -365,7 +353,7 @@ def build_notes(root_dir: str, rendered_dir: str, *, from_scratch: bool = False)
     """
     rendered = Path(rendered_dir).resolve()
     rendered.mkdir(parents=True, exist_ok=True)
-    with _build_lock(rendered):
+    with build_lock(rendered):
         _remove_old_versions(rendered)
         version = rendered / datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%f")
         version.mkdir()

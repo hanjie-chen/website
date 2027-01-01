@@ -53,9 +53,10 @@
             </button>
             <div class="site-nav-dropdown" id="site-nav-dropdown" aria-labelledby="site-nav-toggle" hidden>
                 {% if note is defined %}
-                {# passkeys.js shows this once signed in; a computer has the /edit command instead. #}
-                <ul class="site-nav-list site-nav-owner" data-note-edit hidden>
-                    <li class="site-nav-item"><button type="button" class="site-nav-link">{{ t("note.edit") }}</button></li>
+                {# passkeys.js shows this once signed in; a computer has /edit and /delete instead. #}
+                <ul class="site-nav-list site-nav-owner" data-note-actions hidden>
+                    <li class="site-nav-item"><button type="button" class="site-nav-link" data-event="note-edit">{{ t("note.edit") }}</button></li>
+                    <li class="site-nav-item"><button type="button" class="site-nav-link" data-event="note-delete">{{ t("note.delete") }}</button></li>
                 </ul>
                 {% endif %}
                 <ul class="site-nav-list">

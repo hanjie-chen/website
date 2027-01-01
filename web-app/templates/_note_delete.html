@@ -1,0 +1,23 @@
+{# What note-delete.js asks before it deletes the note. #}
+<dialog class="note-dialog" aria-labelledby="note-delete-question" data-note-delete data-text="{{ {
+        'question': t('note.delete.question'),
+        'hint': t('note.delete.hint'),
+        'delete': t('note.delete'),
+        'working': t('note.delete.working'),
+        'done': t('note.delete.done'),
+        'session': t('note.delete.error.session'),
+        'conflict': t('note.delete.error.conflict'),
+        'unconfigured': t('note.edit.error.unconfigured'),
+        'token': t('note.edit.error.token'),
+        'busy': t('note.edit.error.busy'),
+        'unreachable': t('note.edit.error.unreachable'),
+        'network': t('note.edit.error.network'),
+    } | tojson | forceescape }}">
+    <p id="note-delete-question"></p>
+    <p class="note-dialog-hint" role="status"></p>
+    <div>
+        <button type="button" class="note-dialog-button" data-delete></button>
+        <button type="button" class="note-dialog-button" data-sign-in>{{ t('auth.sign_in') }}</button>
+        <button type="button" class="note-dialog-button is-primary" data-cancel autofocus>{{ t('auth.cancel') }}</button>
+    </div>
+</dialog>

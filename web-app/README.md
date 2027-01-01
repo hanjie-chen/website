@@ -99,8 +99,10 @@ not delete the last key.
 
 ### Sign-in and Session Lifetime
 
-- **Desktop:** type `/login` and press Enter; `/exit` signs out at once. Any
-  beginning of a command is enough; Tab or the right arrow completes it.
+- **Desktop:** type `/login` and press Enter; `/exit` signs out at once. A command runs
+  only when it is written in full, and Tab completes it. Only commands that are of use
+  are suggested: `/login` alone until the server confirms a sign-in. There are none
+  while a note is edited.
 - **Touch:** hold the menu button for 550 ms (the settings button on wide
   screens), then tap **Sign in** on the Account row. On a narrow screen,
   Shift+Enter on the menu button does the same.
@@ -240,9 +242,9 @@ versions stay private.
 `editor → commit on GitHub → content-sync workflow → articles-sync → reindex`
 
 The signed-in owner edits a whole note as Markdown, with `/edit` on a computer or from
-the menu on a phone, and starts a new one with the "+" on the notes page. GitHub holds
-the only original, so saving makes a commit there and the site follows as after any
-push; nothing writes to the mirror. The endpoints are in
+the menu on a phone, and starts a new one with the "+" on the notes page. `/delete` and
+the same menu delete one. GitHub holds the only original, so each of these makes a commit
+there and the site follows as after any push; nothing writes to the mirror. The endpoints are in
 [notes/editing.py](notes/editing.py), all of them for the owner only and limited to
 notes: those the site lists, and paths where a build would publish one.
 
@@ -257,6 +259,13 @@ notes: those the site lists, and paths where a build would publish one.
   stop a build or a checkout on Windows. [note-new.js](static/note-new.js) says the
   same while the name is typed, and keeps to the spelling of folders that exist,
   because Windows does not tell `Tools` from `tools`.
+- **Deleting** names the blob SHA of the version the page shows, so a note that has
+  changed since stays. Once GitHub has confirmed it, the note leaves the current
+  index, so it is gone from the site without waiting for the sync; the next build leaves
+  out the rest. Deletions and builds take turns, so none undoes another; only a build
+  from a copy fetched just before can show the note again, until the next sync. Images
+  stay in the repository, so bringing a note back from the Git history takes one file.
+  Links from other notes lead to a 404.
 - **No broken builds.** A text the site cannot render is refused, because one such note
   would keep every later change off the site.
 - **Unsaved text** stays in the browser's local storage until it is saved or given up,

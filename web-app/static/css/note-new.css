@@ -136,3 +136,9 @@
     transition: none;
   }
 }
+
+/* Where the note was deleted from, until something else is opened. */
+.notes-deleted {
+  padding: 0.7rem 0;
+  color: var(--text-muted);
+}

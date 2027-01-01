@@ -15,7 +15,7 @@
 
 - 站点访问：`Client → Cloudflare → GCP VM 上的 Nginx → Flask`；部分静态资源由 Nginx 直接提供。
 - 笔记更新：`knowledge-base push → content-sync workflow → articles-sync → web-app 整批生成后一次切换`；生成失败时保留上一版，每日定时同步会重试。
-- 笔记编辑：`登录后在网页上修改或新建 → 提交到 GitHub 上的 knowledge-base → 按上面的笔记更新流程同步回来`；网站自己不另存笔记。
+- 笔记编辑：`登录后在网页上修改、新建或删除 → 提交到 GitHub 上的 knowledge-base → 按上面的笔记更新流程同步回来`；网站自己不另存笔记。
 - 简报发布：`独立 Daily Brief 生成器 → 认证发布接口 → JSON 存储 → 页面与公开 API`。
 
 ## Repository Layout

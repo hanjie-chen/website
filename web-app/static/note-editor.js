@@ -479,6 +479,8 @@ window.createNoteEditor = (template) => {
     saveSays(text.saving);
     try {
       ({ sha } = await (await ask("save", { text: content, sha })).json());
+      // What a deletion from here on is about.
+      template.dataset.sha = sha;
       saved = content;
       saveSays(text.saved);
       followSync();

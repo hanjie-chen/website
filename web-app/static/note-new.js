@@ -131,8 +131,18 @@
     else open(add);
   });
 
+  // note-delete.js leads here.
+  const deleted = sessionStorage.getItem("note-deleted");
+  if (deleted) {
+    sessionStorage.removeItem("note-deleted");
+    const line = Object.assign(document.createElement("li"), { className: "notes-deleted", role: "status", textContent: deleted });
+    view.querySelector(".notes-list")?.prepend(line);
+  }
+
   // Coming back to the list finds it without the line.
   window.addEventListener("pageshow", (event) => {
+    // A list kept from before a deletion still has the note.
+    if (event.persisted && sessionStorage.getItem("note-deleted-at") > performance.timeOrigin) location.reload();
     const add = view.querySelector('.notes-add[aria-expanded="true"]');
     if (event.persisted && add) close(add);
   });

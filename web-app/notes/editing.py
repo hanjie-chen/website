@@ -1,19 +1,21 @@
 """What the note editor asks for: a note's source, a preview, a save, and whether the
 site has caught up. A note that does not exist yet has all of these too, and its first
-save creates it. All of it is for the signed-in owner only.
+save creates it. Deleting a note is here as well. All of it is for the signed-in owner
+only.
 
-The browser side is static/note-editor.js.
+The browser side is static/note-editor.js and static/note-delete.js.
 """
 
+import posixpath
 from dataclasses import replace
 
-from flask import Blueprint, abort, current_app, request
+from flask import Blueprint, abort, current_app, request, url_for
 
 from i18n import require_language
 from notes.build import new_note, parse_note, render_body
-from notes.github import GitHubError, read_file, write_file
+from notes.github import GitHubError, delete_file, read_file, write_file
 from notes.routes import render_note
-from notes.store import Note, find_note
+from notes.store import Note, drop_note, find_note
 from owner_auth import owner_signed_in
 
 editing = Blueprint("editing", __name__, url_prefix="/api/notes")
@@ -24,7 +26,8 @@ STATUS = {"missing": 404, "conflict": 409}
 
 @editing.before_request
 def owner_only():
-    # Nginx passes the two POST endpoints on unchecked, so nothing is read before this.
+    # Nginx passes the two endpoints with a note's text on unchecked, so nothing is read
+    # before this.
     if (
         request.method == "POST"
         and request.headers.get("Origin") != current_app.config["AUTH_ORIGIN"]
@@ -122,3 +125,23 @@ def save():
     # One note that cannot be rendered keeps every later change off the site.
     _render(note, text)
     return {"sha": write_file(f"{note.path}.md", text, sent["sha"])}
+
+
+# The path is in the address, where the WAF does not take names such as "bash" for
+# commands.
+@editing.post("/<lang>/delete/<path:note_path>")
+def delete(lang, note_path):
+    """Delete a note and say where to go: its folder, or the nearest one still there."""
+    lang = require_language(lang)
+    note = _note(note_path)
+    sent = request.get_json(silent=True)
+    if not isinstance(sent, dict) or not isinstance(sent.get("sha"), str):
+        abort(400)
+    delete_file(f"{note.path}.md", sent["sha"])
+    others = drop_note(current_app.config["RENDERED_ARTICLES_DIRECTORY"], note.path)
+    folder = note.category
+    while folder and not any(other.path.startswith(f"{folder}/") for other in others):
+        folder = posixpath.dirname(folder)
+    if not folder:
+        return {"next": url_for("notes.index", lang=lang)}
+    return {"next": url_for("notes.category", lang=lang, category_path=folder)}

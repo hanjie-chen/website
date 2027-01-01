@@ -90,6 +90,24 @@ def read_file(path: str) -> tuple[str, str]:
     return base64.b64decode(file["content"]).decode("utf-8"), file["sha"]
 
 
+def delete_file(path: str, shown_sha: str) -> None:
+    """Commit a file's deletion, unless it is no longer the one that was shown."""
+    change = {"message": f"Delete {path} on the website", "sha": shown_sha}
+    try:
+        _contents("DELETE", path, change)
+    except GitHubError as refusal:
+        try:
+            _text, current_sha = read_file(path)
+        except GitHubError as absence:
+            # Gone is what was asked for, also when only the answer was lost.
+            if absence.reason == "missing":
+                return
+            raise refusal from None
+        if current_sha != shown_sha:
+            raise GitHubError("conflict") from refusal
+        raise
+
+
 def write_file(path: str, text: str, opened_sha: str) -> str:
     """Commit a file's new text and return its new blob SHA.
 

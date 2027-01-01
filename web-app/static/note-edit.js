@@ -32,11 +32,11 @@
   };
 
   document.addEventListener("note-edit", open);
-  document.querySelector("[data-note-edit] button").addEventListener("click", () => {
+  document.querySelectorAll("[data-note-actions] button").forEach((button) => button.addEventListener("click", () => {
     // The toggle closes its own menu.
     document.querySelector(".site-nav-toggle").click();
-    open();
-  });
+    document.dispatchEvent(new Event(button.dataset.event));
+  }));
 
   // The page was reloaded in the middle of an edit, by the owner, by signing in again
   // or by a phone that had dropped it from memory: carry on. A new note has nothing

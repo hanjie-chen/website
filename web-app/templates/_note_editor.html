@@ -57,11 +57,11 @@
         <button type="button" data-action="copy">{{ t('note.edit.copy') }}</button>
         <button type="button" data-action="latest">{{ t('note.edit.latest') }}</button>
     </p>
-    <dialog class="edit-dialog" aria-labelledby="edit-dialog-text">
+    <dialog class="note-dialog" aria-labelledby="edit-dialog-text">
         <p id="edit-dialog-text">{{ t('note.edit.unsaved') }}</p>
         <div>
-            <button type="button" class="edit-button" data-discard>{{ t('note.edit.discard') }}</button>
-            <button type="button" class="edit-button is-primary" data-keep autofocus>{{ t('note.edit.keep') }}</button>
+            <button type="button" class="note-dialog-button" data-discard>{{ t('note.edit.discard') }}</button>
+            <button type="button" class="note-dialog-button is-primary" data-keep autofocus>{{ t('note.edit.keep') }}</button>
         </div>
     </dialog>
 </template>

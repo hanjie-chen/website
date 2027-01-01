@@ -1,18 +1,30 @@
-"""Editing and creating notes: who may, what GitHub is asked, what its answers mean."""
+"""Editing, creating and deleting notes: who may, what GitHub is asked, what its
+answers mean.
+"""
 
 import base64
 import io
 import json
+from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import date
 from email.message import Message
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.parse import unquote
 
 import pytest
 from bs4 import BeautifulSoup
 
 from notes import editing, github, routes
-from notes.store import Note, git_blob_sha, html_path, write_index
+from notes.store import (
+    Note,
+    build_lock,
+    drop_note,
+    git_blob_sha,
+    html_path,
+    load_notes,
+    write_index,
+)
 
 ORIGIN = "https://hanjie-chen.com"
 PATH = "tools/docker learn/命令"
@@ -49,9 +61,16 @@ class GitHub:
             raise failure
         if failure:
             self.refuse(request, *failure)
-        sent = json.loads(request.data) if method == "PUT" else {}
+        sent = json.loads(request.data) if method != "GET" else {}
         if self.text is None and (method == "GET" or "sha" in sent):
             self.refuse(request, 404)
+        if method == "DELETE":
+            if sent["sha"] != sha(self.text):
+                self.refuse(request, 409)
+            self.text = None
+            if self.loses_answers:
+                raise TimeoutError
+            return io.BytesIO(b"{}")
         if method == "PUT":
             if self.text is not None and "sha" not in sent:
                 self.refuse(request, 422)
@@ -97,6 +116,10 @@ def post(client, endpoint, origin=ORIGIN, **sent):
     )
 
 
+def delete(client, shown=OLD, path=PATH, lang="zh"):
+    return post(client, f"{lang}/delete/{path}", sha=sha(shown))
+
+
 def save(client, text=NEW, opened=OLD, path=PATH):
     return post(client, "save", path=path, text=text, sha=sha(opened))
 
@@ -107,6 +130,7 @@ def test_strangers_get_nothing(client, knowledge_base):
         client.get(f"/api/notes/shown/{PATH}"),
         post(client, "zh/preview", path=PATH, text=NEW),
         save(client),
+        delete(client),
     ]
 
     for answer in answers:
@@ -409,7 +433,11 @@ def test_note_pages_offer_the_editor_only_through_scripts(client, knowledge_base
     page = BeautifulSoup(client.get(f"/zh/notes/{PATH}").text, "html.parser")
 
     # Hidden until passkeys.js knows the owner is signed in.
-    assert page.select_one("[data-note-edit]").has_attr("hidden")
+    menu = page.select_one("[data-note-actions]")
+    assert menu.has_attr("hidden")
+    events = [button["data-event"] for button in menu.select("button")]
+    assert events == ["note-edit", "note-delete"]
+    assert page.select_one("dialog[data-note-delete]")
     editor = page.select_one("template[data-note-editor]")
     assert editor["data-path"] == PATH
     assert editor["data-sha"] == sha(OLD)
@@ -417,7 +445,105 @@ def test_note_pages_offer_the_editor_only_through_scripts(client, knowledge_base
     # A reader's browser does not fetch the editor.
     fetched = [script["src"] for script in page.select("script[src]")]
     assert not [src for src in fetched if "codemirror" in src or "note-editor" in src]
-    assert "/edit" in page.select_one("[data-auth-dialog]")["data-command-hint"]
+
+
+def test_a_deleted_note_is_gone_at_once(app, client, knowledge_base, owner):
+    rendered = app.config["RENDERED_ARTICLES_DIRECTORY"]
+    other = Note("tools/docker learn/other", "Other")
+    write_index(Path(rendered) / "current", [*load_notes(rendered), other], source=None)
+
+    answer = delete(client)
+
+    [request] = knowledge_base.requests
+    assert request.get_method() == "DELETE"
+    sent = json.loads(request.data)
+    assert sent["sha"] == sha(OLD)
+    assert sent["message"] == f"Delete {PATH}.md on the website"
+    assert unquote(answer.get_json()["next"]) == (
+        "/zh/notes/category/tools/docker learn"
+    )
+    # Without waiting for the next build.
+    assert client.get(f"/zh/notes/{PATH}").status_code == 404
+    assert load_notes(rendered) == [other]
+
+
+@pytest.mark.parametrize(
+    ("left", "place"),
+    [("tools/git/x", "/en/notes/category/tools"), ("toolsmith/x", "/en/notes")],
+)
+def test_after_the_last_note_of_a_folder_comes_the_one_above(
+    app, client, knowledge_base, owner, left, place
+):
+    rendered = app.config["RENDERED_ARTICLES_DIRECTORY"]
+    notes = [*load_notes(rendered), Note(left, "X")]
+    write_index(Path(rendered) / "current", notes, source=None)
+
+    assert delete(client, lang="en").get_json() == {"next": place}
+    assert client.get(place).status_code == 200
+
+
+def test_a_note_changed_since_it_was_shown_is_not_deleted(
+    client, knowledge_base, owner
+):
+    knowledge_base.text = NEW
+
+    answer = delete(client)
+
+    assert answer.status_code == 409
+    assert answer.get_json() == {"error": "conflict"}
+    assert knowledge_base.text == NEW
+    assert client.get(f"/zh/notes/{PATH}").status_code == 200
+
+
+def test_deletions_wait_for_a_build_and_for_each_other(app, knowledge_base):
+    rendered = Path(app.config["RENDERED_ARTICLES_DIRECTORY"])
+    notes = [Note(f"tools/{number}", str(number)) for number in range(9)]
+
+    with ThreadPoolExecutor() as pool, build_lock(rendered):
+        deletions = [pool.submit(drop_note, rendered, n.path) for n in notes[1:]]
+        assert not wait(deletions, timeout=0.2).done
+        # What the build under way brings back.
+        write_index(rendered / "current", notes, source=None)
+
+    for deletion in deletions:
+        deletion.result()
+    assert load_notes(rendered) == notes[:1]
+
+
+@pytest.mark.parametrize("already_gone", [True, False])
+def test_a_note_that_is_gone_counts_as_deleted(
+    client, knowledge_base, owner, already_gone
+):
+    if already_gone:
+        knowledge_base.text = None
+    knowledge_base.loses_answers = True
+
+    assert delete(client).status_code == 200
+    assert client.get(f"/zh/notes/{PATH}").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("failure", "reason"), [((404,), "token"), ((500,), "unreachable")]
+)
+def test_a_refused_deletion_says_why(client, knowledge_base, owner, failure, reason):
+    knowledge_base.failures["DELETE"] = failure
+
+    answer = delete(client)
+
+    assert answer.status_code == 503
+    assert answer.get_json() == {"error": reason}
+    assert client.get(f"/zh/notes/{PATH}").status_code == 200
+
+
+@pytest.mark.parametrize("path", ["tools/README", ".github/workflows/x", "category/x"])
+def test_nothing_but_notes_can_be_deleted(client, knowledge_base, owner, path):
+    assert delete(client, path=path).status_code == 404
+    assert knowledge_base.requests == []
+
+
+def test_a_deletion_names_the_version_shown(client, knowledge_base, owner):
+    assert post(client, f"zh/delete/{PATH}").status_code == 400
+    assert knowledge_base.requests == []
 
 
 def test_every_view_of_the_notes_page_can_create_a_note(client, knowledge_base):
@@ -433,5 +559,7 @@ def test_every_view_of_the_notes_page_can_create_a_note(client, knowledge_base):
 def test_other_pages_have_no_editor(client):
     page = BeautifulSoup(client.get("/zh/notes").text, "html.parser")
 
-    assert not page.select("[data-note-editor], [data-note-edit]")
-    assert "/edit" not in page.select_one("[data-auth-dialog]")["data-command-hint"]
+    # passkeys.js offers /edit and /delete only where it finds the first of these.
+    assert not page.select(
+        "[data-note-editor], [data-note-actions], [data-note-delete]"
+    )

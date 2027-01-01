@@ -7,13 +7,17 @@
         html/<note path>.html     note bodies
         assets/<folder>/...       images
 
-A build is never changed once `current` points at it. Nginx serves only
+A build is not changed once `current` points at it, except that a note deleted on the
+site leaves its index at once. Nginx serves only
 `current/assets`, as /rendered-articles/, so nothing else here is public.
 """
 
+import fcntl
 import hashlib
 import json
+import os
 import posixpath
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -58,6 +62,18 @@ def assets_path(build: Path) -> Path:
     return build / "assets"
 
 
+@contextmanager
+def build_lock(rendered_dir: Path):
+    """Let one at a time change what the site serves."""
+    # The lock is on the directory itself and ends with the process that holds it.
+    descriptor = os.open(rendered_dir, os.O_RDONLY)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(descriptor)
+
+
 def write_index(build: Path, notes: list[Note], source: dict) -> None:
     entries = [
         {
@@ -70,7 +86,10 @@ def write_index(build: Path, notes: list[Note], source: dict) -> None:
         for note in notes
     ]
     text = json.dumps({"source": source, "notes": entries}, ensure_ascii=False)
-    (build / INDEX).write_text(text, encoding="utf-8")
+    # In one step, as the site may be reading it.
+    unfinished = build / f"{INDEX}.new"
+    unfinished.write_text(text, encoding="utf-8")
+    os.replace(unfinished, build / INDEX)
 
 
 def _read_index(build: Path) -> dict:
@@ -103,6 +122,17 @@ def load_notes(rendered_dir) -> list[Note]:
     return [
         _as_note(entry) for entry in _read_index(Path(rendered_dir) / CURRENT)["notes"]
     ]
+
+
+def drop_note(rendered_dir, note_path: str) -> list[Note]:
+    """Take a note off the site before the next build does, and return the others."""
+    with build_lock(Path(rendered_dir)):
+        # After a build that was under way, as it may have brought the note back.
+        build = (Path(rendered_dir) / CURRENT).resolve()
+        index = _read_index(build)
+        others = [_as_note(e) for e in index["notes"] if e["path"] != note_path]
+        write_index(build, others, index["source"])
+    return others
 
 
 def find_note(rendered_dir, note_path: str) -> Note | None:

@@ -153,6 +153,17 @@ owner can do, such as writing down their own experience.
 - Then it is the same editor. Leaving without a save goes back to the list, as if
   nothing had been there.
 
+### Deleting a Note
+
+- It starts on the note itself, like editing: a command on a computer, the menu on a
+  phone. The page shows no button for it.
+- One question names the note and says that it can be brought back. Cancel has the
+  focus, so a second Enter deletes nothing.
+- Afterwards the list the note was in says once that it is gone, where its row would
+  be looked for. If nothing else was in the folder, it is the nearest one that is left.
+- An undo button was left out: it would be a new commit, and the note would come back
+  as the most recently changed one.
+
 ## Daily Brief
 
 A brief is a reading page in the same column as a note. Its date is a position in
